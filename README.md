@@ -13,3 +13,11 @@ of Markovianity (Section 3), a non-Markov counterexample (Figure 2a), and the
 large-population asymptotics of the steady-state Kalman gain of Appendix B
 (`KₙCₙ → I` a.s., with the random-matrix coercivity bound stated as an explicit
 hypothesis).
+
+[`kondor_trivedi_gcnn_2018/`](kondor_trivedi_gcnn_2018/) — Lean 4 + Mathlib formalization of the
+finite-group core of **"On the Generalization of Equivariance and Convolution in Neural Networks
+to the Action of Compact Groups"** by Risi Kondor & Shubhendu Trivedi (*ICML 2018;
+[arXiv:1802.03690](https://arxiv.org/abs/1802.03690)). It covers induced actions and equivariance,
+left/right/double-coset lifts, quotient-space convolution and its descent, linear convolutional
+layers, the forward equivariance theorem for a layer and pointwise nonlinearities, and the
+finite-group matrix Fourier convolution theorem.
