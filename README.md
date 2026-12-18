@@ -14,10 +14,12 @@ large-population asymptotics of the steady-state Kalman gain of Appendix B
 (`KₙCₙ → I` a.s., with the random-matrix coercivity bound stated as an explicit
 hypothesis).
 
-[`kondor_trivedi_gcnn_2018/`](kondor_trivedi_gcnn_2018/) — Lean 4 + Mathlib formalization of the
-finite-group core of **"On the Generalization of Equivariance and Convolution in Neural Networks
-to the Action of Compact Groups"** by Risi Kondor & Shubhendu Trivedi (*ICML 2018;
-[arXiv:1802.03690](https://arxiv.org/abs/1802.03690)). It covers induced actions and equivariance,
-left/right/double-coset lifts, quotient-space convolution and its descent, linear convolutional
-layers, the forward equivariance theorem for a layer and pointwise nonlinearities, and the
-finite-group matrix Fourier convolution theorem.
+[`kondor_trivedi_gcnn_2018/`](kondor_trivedi_gcnn_2018/) — Lean 4 + Mathlib formalization of
+**"On the Generalization of Equivariance and Convolution in Neural Networks to the Action of Compact
+Groups"** by Risi Kondor & Shubhendu Trivedi (*ICML 2018;
+[arXiv:1802.03690](https://arxiv.org/abs/1802.03690)). It **proves** the finite scalar
+single-layer forward equivariance theorem for concrete `ofFilter` layers and the finite
+group-case matrix Fourier convolution theorem. It also **defines** generic, finite, and compact single-layer and multilayer network
+specifications, with unproved goals clearly marked as `forwardStatement` propositions. See the
+[project README](kondor_trivedi_gcnn_2018/README.md) for the file-by-file paper map and exact
+proof status.
