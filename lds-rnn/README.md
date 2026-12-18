@@ -7,9 +7,10 @@ Low-Rank Recurrent Neural Network Models* (Valente, Ostojic & Pillow,
 
 ## Scope
 
-The formalization covers the deterministic linear-algebra core of the paper
-(Section 2, Section 3.1, Section 4, and Appendix C). The probabilistic
-asymptotics of Appendix B (large-population limits) are out of scope.
+The formalization covers the core of the paper: Sections 2–4, Appendix C, and
+Appendix B (the large-population asymptotics of the steady-state Kalman gain).
+For Appendix B, the random-matrix lower bound on `λ_min(CᵀC)` is imported as an
+explicit coercivity hypothesis rather than derived from the i.i.d. hypothesis.
 
 ### `LdsRnn.Basic`
 
@@ -53,6 +54,30 @@ The mapping from a low-rank linear RNN to a latent LDS:
   `Cov(y_2, y_0) = 1/4 ≠ 1/8 = Cov(y_2, y_1) Var(y_1)⁻¹ Cov(y_1, y_0)`, so
   the LDS observations are not Markov and no low-rank linear RNN matches
   them exactly (Figure 2a of the paper).
+
+### `LdsRnn/Asymptotic/` — Appendix B
+
+The large-population limit of the steady-state Kalman gain, split into three modules
+under `LdsRnn.Asymptotic`:
+
+- **`KalmanGain`** — the deterministic core:
+  - the steady-state Kalman gain of eq. (A.9), `K = V Cᵀ (CVCᵀ + R)⁻¹`;
+  - eq. (B.1): in whitened coordinates `V = R = 1`, `K C = Cᵀ(1 + CCᵀ)⁻¹C`;
+  - the exact identity `K C = 1 − (1 + CᵀC)⁻¹` (the quantitative shadow of the
+    appendix's `K_t C = I + O(1/√n)`);
+  - the quadratic-form bound `(1 + μ)⁻¹` for `X = (1 + CᵀC)⁻¹` under the coercivity
+    hypothesis `∀ v, μ vᵀv ≤ (Cv)ᵀ(Cv)`, and the resulting asymptotic statements
+    `KₙCₙ → I` (in quadratic form) as the coercivity constants `μₙ → ∞`.
+- **`Whitening`** — the change-of-basis reduction: the gain transforms covariantly
+  under a change of latent/observation bases (`K' = L K Bᵀ⁻¹`, `K'C'` conjugate to
+  `KC`), and the Markovianity criterion `K C = I` is basis-independent, justifying
+  the "without loss of generality" whitening. (Existence of whitening bases, which
+  needs the spectral theorem, is not formalized.)
+- **`Probabilistic`** — the probabilistic layer: the entrywise strong law for i.i.d.
+  ensembles (via Mathlib's Etemadi-type strong LLN), and the a.s. versions of the
+  asymptotic statements under an almost-sure coercivity hypothesis `μₙ → ∞`
+  (a documented stand-in for the random-matrix bound `λ_min(CₙᵀCₙ) ≳ n`,
+  cf. Wainwright, Thm 6.1).
 
 ## Building
 
