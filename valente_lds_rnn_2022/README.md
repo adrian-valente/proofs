@@ -3,7 +3,8 @@
 A Lean 4 + Mathlib formalization of the core linear-algebra results of
 *Probing the Relationship between Latent Linear Dynamical Systems and
 Low-Rank Recurrent Neural Network Models* (Valente, Ostojic & Pillow,
-*Neural Computation* 34, 2022).
+*Neural Computation* 34, 2022) — paper:
+[arXiv:2110.09804](https://arxiv.org/abs/2110.09804).
 
 ## Scope
 
