@@ -117,10 +117,24 @@ declaration, line number, or permalink.
 ### 4. Build the document
 
 Discover the available TeX engine; Tectonic is a convenient reproducible choice
-when already available. From the document directory, run, for example:
+when already available. It resolves required packages and reruns TeX when
+needed. The reference build used the installed binary at
+`$HOME/.local/bin/tectonic`; using `tectonic` from `PATH` is equivalent. From
+the repository root, the Cybenko command was:
 
 ```bash
-tectonic main.tex
+cd cybenko_approximation_1989/latex
+"$HOME/.local/bin/tectonic" cybenko-proof.tex
+```
+
+For another document, substitute its directory and master filename. For an
+isolated template or macro test, use a temporary output directory so that
+auxiliary files stay out of the repository. The skill template was tested with:
+
+```bash
+"$HOME/.local/bin/tectonic" \
+  --outdir /tmp/lean-latex-skill-build \
+  /tmp/lean-latex-skill-test.tex
 ```
 
 Resolve every error and inspect warnings. In particular, check overfull boxes,
