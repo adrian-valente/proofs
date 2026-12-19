@@ -1,7 +1,7 @@
 module
 
 public import Mathlib
-public import CompactGroupCNN.Basic
+public import CompactGroupCNN.Core.Basic
 public import Mathlib.GroupTheory.GroupAction.Quotient
 
 @[expose] public section

@@ -1,5 +1,11 @@
 module
 
-public import CompactGroupCNN.Basic
-public import CompactGroupCNN.Quotient
-public import CompactGroupCNN.Fourier
+public import CompactGroupCNN.Core.Basic
+public import CompactGroupCNN.Network.Generic
+public import CompactGroupCNN.Finite.QuotientConvolution
+public import CompactGroupCNN.Finite.Fourier
+public import CompactGroupCNN.Finite.SingleLayer
+public import CompactGroupCNN.Finite.Multilayer
+public import CompactGroupCNN.Compact.Convolution
+public import CompactGroupCNN.Compact.SingleLayer
+public import CompactGroupCNN.Compact.Multilayer
