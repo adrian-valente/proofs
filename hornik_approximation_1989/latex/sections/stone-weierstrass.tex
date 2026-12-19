@@ -109,12 +109,12 @@ yields a $\Sigma\Pi$ network $g$ with $\sup_{x\in K}|g(x)-f(x)|<\varepsilon$.
 \begin{leanbox}
 The subalgebra
 \leanref{sigmaPiSubalgebra}{StoneWeierstrass}{192-L194} is defined as a
-\texttt{Subalgebra ℝ C(Fin r → ℝ, ℝ)} whose carrier is the set of continuous
+\texttt{Subalgebra} $\R$ \texttt{C(Fin r} $\to$ $\R$, $\R$) whose carrier is the set of continuous
 maps whose underlying function lies in \texttt{sigmaPiClass G r}. The algebra
-fields (\texttt{add_mem'}, \texttt{mul_mem'}, \texttt{algebraMap_mem'}, etc.)
+fields (\texttt{add\_mem'}, \texttt{mul\_mem'}, \texttt{algebraMap\_mem'}, etc.)
 are discharged by the closure lemmas above. The Stone--Weierstrass application
 is Mathlib's
-\texttt{ContinuousMap.exists_mem_subalgebra_near_continuous_of_isCompact_of_separatesPoints},
+\texttt{ContinuousMap.exists\_mem\_subalgebra\_near\_continuous\_of\_isCompact\_of\_separatesPoints},
 which works on a compact subset of a not-necessarily-compact space---exactly
 the ``uniform density on compacta'' setting.
 \end{leanbox}
