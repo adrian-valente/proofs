@@ -1,29 +1,25 @@
 \section{The $\rho_\mu$ metric and convergence lemmas}
 \label{sec:metrics}
 
-This section develops the metric $\rho_\mu$ (Definition~2.9 of the paper) on
-measurable functions, proves the equivalence of three notions of convergence
+This section develops the properties of the metric $\rho_\mu$
+(Definition~2.9, defined in Section~\ref{sec:foundations}), proves the
+equivalence of three notions of convergence
 (Lemma~2.1), shows that uniform convergence on compacta implies
 $\rho_\mu$-convergence (Lemma~2.2), and establishes that continuous functions
 are $\rho_\mu$-dense in the measurable functions (Lemma~A.1). These results
 are the measure-theoretic foundation for the approximation theorems in the
 $\rho_\mu$ and $L_p$ settings.
 
-\subsection{The $\rho_\mu$ metric}
+\subsection{Basic properties of $\rho_\mu$}
 
-Let $\mu$ be a probability measure on $\R^r$. For measurable functions
-$f, g : \R^r \to \R$, the metric $\rho_\mu$ measures the probability that $f$
-and $g$ differ significantly:
+Recall from Section~\ref{sec:foundations} that for a probability measure $\mu$
+on $\R^r$ and measurable $f,g:\R^r\to\R$,
 \[
   \rho_\mu(f, g)
-  \;=\;
-  \inf\bigl\{\,\varepsilon > 0 \;:\;
-  \mu\{x : |f(x) - g(x)| > \varepsilon\} < \varepsilon\,\bigr\}.
+  =\inf\bigl\{\varepsilon>0:\;
+    \mu\{x:\abs{f(x)-g(x)}>\varepsilon\}<\varepsilon\bigr\}.
 \]
-Two functions are close in this metric if there is only a small probability
-that they differ by more than a small amount. The formal definition is
-\leanref{rhoMu}{Basic}{291-L293}, which takes the infimum over the set of
-$\varepsilon > 0$ satisfying the measure condition.
+The formal definition is \leanref{rhoMu}{Basic}{291-L293}.
 
 \begin{leanbox}
 The definition uses $\texttt{sInf}$ over a set of reals. The set is nonempty
