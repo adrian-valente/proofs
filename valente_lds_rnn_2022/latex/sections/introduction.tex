@@ -1,0 +1,104 @@
+\section{Introduction and scope}
+\label{sec:intro}
+
+This document accompanies a Lean~4 formalization of the core linear-algebra
+results of \emph{Probing the Relationship between Latent Linear Dynamical
+Systems and Low-Rank Recurrent Neural Network Models} by Adrian Valente,
+Srdjan Ostojic, and Jonathan W.~Pillow, \emph{Neural Computation} 34 (2022),
+\href{https://arxiv.org/abs/2110.09804}{arXiv:2110.09804}. The paper asks a
+sharp question: when can the activity of a low-rank recurrent neural network
+(RNN) be described exactly by a latent linear dynamical system (LDS), and
+conversely, when can a latent LDS be realized by a low-rank RNN?
+
+The answer turns on a single criterion. Both model classes generate centered
+Gaussian processes, so their laws are determined by second-order statistics.
+A linear RNN is always first-order Markovian in its observations. A latent
+LDS is Markovian precisely when its steady-state Kalman gain $K$ satisfies
+$K C = I$, where $C$ is the observation matrix. The paper maps each model
+class into the other and identifies exactly where the mapping is exact, where
+it is approximate, and where it fails.
+
+\subsection{What is formalized}
+
+The Lean project formalizes Sections~2--4, Appendix~C, and Appendix~B of the
+paper:
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Section~2 (models).} Parameter structures for both model
+  classes---\leanref{LdsParams}{Basic}{42-L56} for the latent LDS and
+  \leanref{RnnParams}{Basic}{57-L68} for the low-rank RNN---together with
+  the Moore--Penrose-style pseudoinverse
+  \leanref{pinv}{Basic}{75-L79} used throughout the paper.
+
+  \item \textbf{Section~4 and Appendix~C (RNN $\to$ LDS).} Every low-rank
+  linear RNN can be converted into a latent LDS. The deterministic reduction
+  (equations~4.2--4.4) confines the activity to the column space of the
+  recurrence factor; the noisy reduction (equations~4.5--4.7 and
+  Appendix~C) extends the latent space to dimension $d$ with $r \le d \le 2r$
+  and decomposes the noise covariance.
+
+  \item \textbf{Section~3 (LDS $\to$ RNN).} Gaussian filtering recurrences
+  for the marginal and conditional covariances (equations~3.11--3.14), the
+  matched low-rank factorization of the observable statistics
+  (equation~3.16), and the Kalman-gain characterization of the Markov step
+  ($K C = I$), including the rank-zero special case (equations~3.17, 3.18,
+  A.13).
+
+  \item \textbf{Section~3.1 (Markovianity).} The second-order Markov
+  criterion for observed statistics, a proof that the RNN covariance kernel
+  always satisfies it (equation~3.6), and an explicit one-dimensional
+  counterexample showing that a generic LDS does not
+  (\leanref{lds\_not\_markov}{Markov}{176-L204}, Figure~2a of the paper).
+
+  \item \textbf{Appendix~B (asymptotics).} The large-population limit of the
+  steady-state Kalman gain: the exact identity
+  $K C = 1 - (1 + C^{\top}C)^{-1}$ in whitened coordinates, the quadratic-form
+  bound under a coercivity hypothesis, and the asymptotic statement
+  $K_n C_n \to I$ as the coercivity constants tend to infinity.
+\end{itemize}
+
+\subsection{What is not formalized}
+
+Several parts of the paper remain outside the formalization's scope, and
+Section~\ref{sec:scope} itemizes them in a table. The most important are:
+
+\begin{itemize}[leftmargin=1.5em]
+  \item The \emph{existence} of whitening bases for Appendix~B (which needs
+  the spectral theorem for real symmetric matrices) is not formalized; only
+  the covariance of the Kalman gain under a change of basis is proved.
+  \item The random-matrix lower bound $\lambda_{\min}(C^{\top}C) \gtrsim n$
+  for i.i.d.~ensembles is imported as an explicit coercivity hypothesis
+  rather than derived from first principles.
+  \item The paper's simulations, figures beyond the one-dimensional
+  counterexample, and discussions of nonlinear extensions are not
+  formalized.
+\end{itemize}
+
+\subsection{How to use the Lean links}
+
+Blue declaration names are clickable links to the exact project source at
+commit \texttt{c84b365}. For example,
+\leanref{kalmanGain\_mulC\_eq}{Asymptotic/KalmanGain}{159-L186}
+is the exact identity $K C = 1 - (1 + C^{\top}C)^{-1}$ proved in
+Appendix~B. The links use a fixed commit rather than a moving branch, so
+later edits cannot silently change the code to which this document refers.
+Line ranges identify coherent proof blocks, not merely the theorem statement.
+Long identifiers break only at underscores.
+
+References marked \textcolor{gray!55!black}{[Mathlib]} are external
+ingredients from Mathlib. Their links go to the project line where the
+Mathlib declaration is used, not to the Mathlib declaration itself. This
+distinguishes library results (matrix inversion, the strong law of large
+numbers, finite-dimensional rank arguments) from the custom project glue,
+which is proved in the project and linked to its own source.
+
+\subsection{Conventions}
+
+Vectors are column vectors in $\R^n$ or $\R^d$; matrices act on the left.
+The transpose of a matrix $M$ is $M^{\top}$. The identity matrix of
+appropriate size is $I$ (or $1$ in Lean, where the type class provides the
+right dimension). For a square matrix $M$, we write $M^{-1}$ for the inverse
+when it exists and $M^{+}$ for the pseudoinverse
+$M^{+} = (M^{\top}M)^{-1}M^{\top}$ used in the paper. The inner product of
+$v, w \in \R^d$ is $v^{\top} w = \sum_i v_i w_i$, also written
+$\ip{v}{w}$.

@@ -1,0 +1,155 @@
+\section{Markovianity: RNNs versus latent LDS models (Section~3.1)}
+\label{sec:markov}
+
+This section formalizes the central distinction of the paper: the observation
+process of a linear RNN is always first-order Markovian, while that of a
+generic latent LDS is not. The difference is visible already at the level of
+second-order statistics.
+
+\subsection{The second-order Markov criterion}
+
+Both model classes generate centered Gaussian processes, whose law is
+determined by the covariance kernel $K(t, s) = \Cov(y_t, y_s)$. For a
+centered Gaussian process, the first-order Markov property---conditional
+independence of $y_{t+1}$ and $y_s$ given $y_t$ for all $s \le t$---is
+equivalent to the second-order identity
+\[
+  K(t+1, s) \;=\; K(t+1, t)\, K(t, t)^{-1}\, K(t, s)
+  \qquad \text{for all } s \le t.
+  \label{eq:markov-criterion}
+\]
+This says that the linear regression of $y_{t+1}$ on the whole history
+$\{y_0, \dots, y_t\}$ coincides with the regression on $y_t$ alone. The paper
+uses this form to compare the two model classes (equations~3.10--3.13).
+
+\begin{leanbox}
+The criterion is defined as
+\leanref{MarkovAt}{Markov}{44-L47}: a predicate on a covariance kernel $K$
+and a time $t$, quantifying over all $s \le t$. The ``Markovian at every
+time'' predicate is \leanref{IsMarkov}{Markov}{48-L54}.
+\end{leanbox}
+
+\subsection{The RNN is always Markovian (equation~3.6)}
+
+For a linear RNN $y_{t+1} = J y_t + \varepsilon_t$ with fresh noise
+$\varepsilon_t$ uncorrelated with the past, the covariance kernel has a
+simple form. The marginal covariance evolves as
+$V_{t+1} = J V_t J^{\top} + P$, and the cross-covariance for $s \le t$ is
+\[
+  \Cov(y_t, y_s) \;=\; J^{t-s} V_s.
+\]
+
+\begin{theorem}[RNN observations are Markovian]
+\label{thm:rnn-markov}
+For any linear RNN with $J$, $P$, $V_0$ such that each $V_t$ is nonsingular,
+the covariance kernel satisfies the Markov criterion \eqref{eq:markov-criterion}
+at every time step, regardless of the rank of $J$.
+\end{theorem}
+
+\begin{proof}
+Compute both sides of \eqref{eq:markov-criterion} for $s \le t$:
+\begin{align*}
+  K(t+1, s) &= J^{t+1-s} V_s, \\
+  K(t+1, t)\, K(t, t)^{-1}\, K(t, s)
+    &= (J V_t)\, V_t^{-1} \,(J^{t-s} V_s)
+     = J \,(V_t V_t^{-1})\, J^{t-s} V_s
+     = J \cdot J^{t-s} V_s
+     = J^{t+1-s} V_s.
+\end{align*}
+The two sides agree. The key algebraic step is
+$V_t V_t^{-1} = I$, which uses the nonsingularity of $V_t$.
+\end{proof}
+
+\begin{leanbox}
+The marginal covariance recursion is
+\leanref{rnnVar}{Markov}{55-L59}; the cross-covariance for $s \le t$ is
+\leanref{rnnCovLE}{Markov}{69-L72}; the full kernel (symmetrized) is
+\leanref{rnnCov}{Markov}{73-L79}. The Markov property proof is
+\leanref{rnn\_markov}{Markov}{80-L103}.
+\end{leanbox}
+
+\subsection{The LDS covariance kernel}
+
+For the latent LDS, the observation covariance is more complicated because
+the latent state mediates the temporal dependencies. For $s \le t$:
+\[
+  \Cov(y_t, y_s) \;=\; C A^{t-s} \Sigma_s C^{\top} + \delta_{s=t} R,
+\]
+where $\Sigma_s$ is the latent marginal covariance at time $s$ and the
+Kronecker delta term adds the observation noise covariance on the diagonal.
+
+\begin{leanbox}
+The LDS cross-covariance is \leanref{ldsCovLE}{Markov}{104-L107}; the
+symmetrized kernel is \leanref{ldsCov}{Markov}{108-L115}.
+\end{leanbox}
+
+\subsection{A one-dimensional non-Markovian LDS (Figure~2a)}
+
+The paper's Figure~2a exhibits a one-dimensional LDS whose observations are
+not Markovian. The formalization constructs this example explicitly and
+proves that the Markov criterion fails.
+
+\begin{example}[The scalar counterexample]
+\label{ex:scalar-lds}
+Consider the one-dimensional stationary LDS with parameters
+\[
+  A = \tfrac{1}{2}, \qquad C = 1, \qquad Q = \tfrac{3}{4}, \qquad
+  R = 1, \qquad \Sigma_0 = 1.
+\]
+The latent marginal covariance is stationary at $\Sigma_t = 1$ for all $t$
+(check: $\Sigma = A \Sigma A^{\top} + Q = \tfrac{1}{4} + \tfrac{3}{4} = 1$).
+The observation covariance kernel evaluates to:
+\begin{align*}
+  \Cov(y_2, y_0) &= C A^2 \Sigma_0 C^{\top} = \tfrac{1}{4}, \\
+  \Cov(y_2, y_1) &= C A \Sigma_1 C^{\top} = \tfrac{1}{2}, \\
+  \Var(y_1) &= C \Sigma_1 C^{\top} + R = 1 + 1 = 2, \\
+  \Cov(y_1, y_0) &= C A \Sigma_0 C^{\top} = \tfrac{1}{2}.
+\end{align*}
+The Markov criterion \eqref{eq:markov-criterion} at $t = 1$, $s = 0$ would
+require
+\[
+  \Cov(y_2, y_0) \;=\; \Cov(y_2, y_1)\, \Var(y_1)^{-1}\, \Cov(y_1, y_0),
+\]
+but the left-hand side is $\tfrac{1}{4}$ while the right-hand side is
+$\tfrac{1}{2} \cdot \tfrac{1}{2} \cdot \tfrac{1}{2} = \tfrac{1}{8}$.
+Since $\tfrac{1}{4} \neq \tfrac{1}{8}$, the LDS observations are not
+Markovian.
+\end{example}
+
+\begin{theorem}[A latent LDS need not be Markovian]
+\label{thm:lds-not-markov}
+The one-dimensional LDS of Example~\ref{ex:scalar-lds} does not satisfy the
+Markov criterion. Consequently, no low-rank linear RNN can reproduce its
+observation statistics exactly.
+\end{theorem}
+
+\begin{proof}
+The proof computes both sides of \eqref{eq:markov-criterion} at $t = 1$,
+$s = 0$ using the explicit values from
+Example~\ref{ex:scalar-lds} and observes that they differ. The
+nonsingularity of $\Var(y_1) = 2$ is immediate.
+\end{proof}
+
+\begin{leanbox}
+The scalar parameter set is
+\leanref{scalarTheta}{Markov}{116-L122}. The stationarity of the latent
+covariance is \leanref{marginalCov\_scalar}{Markov}{131-L146}. The powers
+$A^k = (1/2)^k$ are \leanref{scalarTheta\_pow}{Markov}{147-L154}. The
+off-diagonal and diagonal covariance entries are
+\leanref{ldsCovLE\_scalar\_lt}{Markov}{155-L161} and
+\leanref{ldsCovLE\_scalar\_self}{Markov}{162-L175}. The final
+non-Markovianity theorem is
+\leanref{lds\_not\_markov}{Markov}{176-L204}.
+\end{leanbox}
+
+\subsection{Interpretation}
+
+The contrast between Theorem~\ref{thm:rnn-markov} and
+Theorem~\ref{thm:lds-not-markov} is the paper's central negative result. A
+linear RNN, whatever its rank, always produces Markovian observations. A
+latent LDS produces Markovian observations only in special cases---most
+notably when the observation noise vanishes (Section~\ref{sec:lds-to-rnn})
+or asymptotically in the large-population limit
+(Section~\ref{sec:asymptotic}). The one-dimensional counterexample shows
+that this is a genuine restriction, not a technicality: there exist latent
+LDS models whose statistics cannot be matched by any linear RNN.

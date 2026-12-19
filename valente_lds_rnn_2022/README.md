@@ -91,6 +91,29 @@ Mathlib is downloaded and prebuilt automatically by `lake` on the first build
 lake build
 ```
 
+## LaTeX companion
+
+A self-contained mathematical companion document is available in
+[`latex/`](latex/). It explains the formalized definitions and theorems,
+links each declaration to its exact Lean source at a fixed commit, and
+records which parts of the paper are and are not formalized.
+
+### Building the PDF
+
+Requires [Tectonic](https://tectonic-typesetting.github.io/) (or any LaTeX
+engine with `amsmath`, `mathtools`, `booktabs`, `tabularx`, `xstring`, and
+`hyperref`):
+
+```sh
+cd latex
+tectonic valente-lds-rnn.tex
+```
+
+The compiled PDF is committed as `latex/valente-lds-rnn.pdf`. All source
+links in the document point to the fixed commit
+`c84b36550fe76aeec295b98c5089fee7bf36d7fe`; regenerate the document after
+pulling if the Lean sources have changed.
+
 ## License
 
 Apache License 2.0.

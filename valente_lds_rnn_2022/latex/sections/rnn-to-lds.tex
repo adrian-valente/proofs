@@ -1,0 +1,215 @@
+\section{From low-rank RNN to latent LDS (Section~4 and Appendix~C)}
+\label{sec:rnn-to-lds}
+
+This section formalizes the first direction of the paper's mapping: every
+low-rank linear RNN can be converted into a latent LDS. The deterministic
+case (Section~4, equations~4.1--4.4) is a clean linear-algebra argument. The
+noisy case (Appendix~C) requires extending the latent space and decomposing
+the noise covariance.
+
+\subsection{The deterministic reduction (equations~4.1--4.4)}
+
+Consider a noise-free low-rank RNN:
+\[
+  y_{t+1} = J y_t = M N^{\top} y_t, \qquad J = M N^{\top}.
+\]
+From time $1$ on, the activity $y_t$ lies in the $r$-dimensional column
+space of $M$, because $y_{t+1} = M (N^{\top} y_t)$ is always a linear
+combination of the columns of $M$. The latent state is recovered by applying
+the pseudoinverse:
+\[
+  x_t \;=\; M^{+} y_t \;\in\; \R^r.
+\]
+
+\begin{theorem}[Deterministic RNN $\to$ LDS mapping]
+\label{thm:det-mapping}
+Suppose $M^{\top}M$ is nonsingular and $y_{t+1} = M N^{\top} y_t$ for all
+$t$. Define $x_t = M^{+} y_t$. Then for all $t$:
+\begin{align}
+  y_{t+1} &= M x_{t+1}, \label{eq:det-recover} \\
+  x_{t+2} &= (N^{\top} M)\, x_{t+1}. \label{eq:det-latent-step}
+\end{align}
+That is, the activity is recovered from the latent state by $M$, and the
+latent state obeys linear dynamics with recurrence matrix
+$A = N^{\top} M \in \R^{r \times r}$. The RNN is exactly an LDS with latent
+dimension $r$.
+\end{theorem}
+
+\begin{proof}
+The key computation is that applying $M^{+}$ to a vector in the column space
+of $M$ recovers the coordinates. If $y = M N^{\top} v$, then
+$M^{+} y = M^{+} M N^{\top} v = N^{\top} v$ because $M^{+} M = I$
+(\leanref{pinv\_mulVec\_rec}{RnnToLds}{45-L50}).
+
+For \eqref{eq:det-recover}, compute
+$x_{t+1} = M^{+} y_{t+1} = M^{+} M N^{\top} y_t = N^{\top} y_t$, so
+$M x_{t+1} = M N^{\top} y_t = y_{t+1}$
+(\leanref{y\_succ\_eq}{RnnToLds}{51-L61}).
+
+For \eqref{eq:det-latent-step}, apply the same identity one step further:
+$x_{t+2} = M^{+} y_{t+2} = N^{\top} y_{t+1} = N^{\top} M x_{t+1}$
+(\leanref{det\_latent\_step}{RnnToLds}{62-L69}).
+
+The combined statement is
+\leanref{det\_mapping}{RnnToLds}{70-L75}.
+\end{proof}
+
+\begin{leanbox}
+The latent state $x_t = M^{+} y_t$ is
+\leanref{detLatent}{RnnToLds}{40-L44}. The full mapping---recovery of the
+activity and the latent recursion---is packaged as
+\leanref{det\_mapping}{RnnToLds}{70-L75}.
+\end{leanbox}
+
+\subsection{The orthogonal projector onto the column space}
+
+The noisy case works with an orthonormal basis $C \in \R^{n \times r}$ of a
+subspace $F \subseteq \R^n$ (satisfying $C^{\top} C = I_r$). The orthogonal
+projector onto $F$ is $P_F = C C^{\top}$. The formalization proves the
+standard projector identities:
+
+\begin{align}
+  C C^{\top} C &= C, \label{eq:proj-fixes} \\
+  (C C^{\top})(C C^{\top}) &= C C^{\top}, \label{eq:proj-idem} \\
+  (I - C C^{\top})\, C &= 0, \label{eq:proj-annihilates} \\
+  (C C^{\top})^{\top} &= C C^{\top}. \label{eq:proj-symmetric}
+\end{align}
+
+\begin{leanbox}
+These are \leanref{projC\_mul}{RnnToLds}{85-L88},
+\leanref{proj\_mul\_self}{RnnToLds}{93-L97},
+\leanref{one\_sub\_proj\_mul\_C}{RnnToLds}{98-L102}, and
+\leanref{proj\_transpose}{RnnToLds}{107-L109}. The companion identities
+\leanref{Ct\_mul\_proj}{RnnToLds}{89-L92} and
+\leanref{Ct\_mul\_one\_sub\_proj}{RnnToLds}{103-L106} give the row-space
+versions.
+\end{leanbox}
+
+\subsection{The noisy reduction (equations~4.5--4.7 and Appendix~C)}
+
+Now suppose the RNN is driven by noise:
+\[
+  y_{t+1} = J y_t + \varepsilon_t, \qquad J = M N^{\top}.
+\]
+The activity no longer stays in the column space of $M$ alone. Appendix~C of
+the paper extends the latent space to the subspace $F$ spanned jointly by the
+columns of $M$ and $N$, of dimension $d$ with $r \le d \le 2r$. Let
+$C \in \R^{n \times d}$ be an orthonormal basis of $F$ (so $C^{\top} C = I_d$
+and the columns of $M$ and $N$ lie in the column space of $C$).
+
+The equivalent LDS is defined by:
+\begin{align}
+  x_t &= C^{\top} y_t \quad \text{(latent state, eq.~4.5)}, \label{eq:noisy-latent} \\
+  x_{t+1} &= (C^{\top} J C)\, x_t + C^{\top} \varepsilon_t
+    \quad \text{(latent dynamics, eq.~4.6)}, \label{eq:noisy-dynamics} \\
+  y_{t+1} &= C x_{t+1} + (I - C C^{\top})\, \varepsilon_t
+    \quad \text{(observation, eq.~4.7)}. \label{eq:noisy-obs}
+\end{align}
+The latent dynamics matrix is $A_{\mathrm{lat}} = C^{\top} J C$, the latent
+noise covariance is $Q = C^{\top} P C$, and the observation noise covariance
+is $R = (I - C C^{\top})\, P\, (I - C C^{\top})$.
+
+\begin{theorem}[Noisy RNN $\to$ LDS mapping]
+\label{thm:noisy-mapping}
+Under the hypotheses above, the latent state $x_t = C^{\top} y_t$ obeys
+\eqref{eq:noisy-dynamics} and the activity satisfies \eqref{eq:noisy-obs}.
+Moreover, if $P$ is symmetric and maps $F$ into itself (i.e.
+$(I - C C^{\top})\, P\, C = 0$), then the noise covariance decomposes as
+\[
+  P \;=\; C\, Q\, C^{\top} + R
+  \;=\; (C C^{\top})\, P\, (C C^{\top}) \;+\; (I - C C^{\top})\, P\, (I - C C^{\top}).
+\]
+\end{theorem}
+
+\begin{proof}
+The proof splits the activity into its component in $F$ and its orthogonal
+complement: $y_t = C C^{\top} y_t + (I - C C^{\top}) y_t$
+(\leanref{split\_mulVec}{RnnToLds}{222-L226}). The recurrence $J$ annihilates
+the orthogonal complement because the columns of $M$ and $N$ lie in $F$:
+$J (I - C C^{\top}) = 0$
+(\leanref{J\_mul\_one\_sub\_proj}{RnnToLds}{143-L151}). Substituting the
+split into the RNN recursion and projecting by $C^{\top}$ gives the latent
+dynamics \eqref{eq:noisy-dynamics}
+(\leanref{noisy\_latent\_recursion}{RnnToLds}{234-L246}).
+
+For the observation equation, the component of $y_{t+1}$ orthogonal to $F$ is
+exactly the freshly injected noise projected orthogonally:
+$(I - C C^{\top})\, y_{t+1} = (I - C C^{\top})\, \varepsilon_t$
+(\leanref{noisy\_obs\_noise\_eq}{RnnToLds}{255-L265}). Adding the in-$F$
+and orthogonal components gives \eqref{eq:noisy-obs}
+(\leanref{noisy\_observation}{RnnToLds}{266-L280}).
+
+The covariance decomposition uses the hypothesis that $P$ maps $F$ into
+itself. The cross-term vanishes:
+$C^{\top} P (I - C C^{\top}) = 0$
+(\leanref{obs\_latent\_noise\_uncorrelated}{RnnToLds}{303-L310}), which
+forces the block-diagonal structure
+(\leanref{noise\_cov\_decomposition}{RnnToLds}{322-L340}). In terms of
+$Q = C^{\top} P C$ and $R = (I - C C^{\top}) P (I - C C^{\top})$, this reads
+$P = C Q C^{\top} + R$
+(\leanref{noise\_cov\_decomposition'}{RnnToLds}{341-L347}).
+\end{proof}
+
+\begin{leanbox}
+The definitions of the equivalent LDS parameters are:
+\leanref{noisyLatent}{RnnToLds}{188-L191} (latent state),
+\leanref{noisyLatentDynamics}{RnnToLds}{200-L203} ($A = C^{\top} J C$),
+\leanref{noisyLatentNoiseCov}{RnnToLds}{204-L207} ($Q = C^{\top} P C$), and
+\leanref{noisyObsNoiseCov}{RnnToLds}{208-L212}
+($R = (I - C C^{\top}) P (I - C C^{\top})$). The central identity
+$C C^{\top} J C C^{\top} = J$ (Appendix~C, eq.~C.1) is
+\leanref{proj\_recurrence}{RnnToLds}{152-L187}.
+\end{leanbox}
+
+\subsection{Subsampling preserves the LDS form (Section~4.1)}
+
+Section~4.1 of the paper observes that subsampling the activity of a low-rank
+RNN---recording only $k$ of the $n$ neurons via a selection matrix
+$D \in \R^{k \times n}$---preserves the LDS form. The subsampled activity
+$o_t = D y_t$ satisfies:
+\[
+  o_t = (D C)\, x_t + D v_t,
+\]
+where $x_t$ is the same latent state and $v_t$ is the observation noise.
+The subsampled process is therefore still a noisy observation of a latent
+LDS---in general non-Markovian---rather than an RNN with $k$ units.
+
+\begin{leanbox}
+This is \leanref{noisy\_subsampled\_observation}{RnnToLds}{281-L290}.
+\end{leanbox}
+
+\subsection{Dimension bound: $r \le d \le 2r$}
+
+The extended latent space $F = \operatorname{col}(M) + \operatorname{col}(N)$
+has dimension at most $2r$ (it is spanned by $2r$ columns) and at least $r$
+(it contains the $r$-dimensional column space of $M$, assuming $M$ has full
+column rank).
+
+\begin{theorem}[Dimension of the extended latent space]
+\label{thm:dim-bound}
+Let $M, N \in \R^{n \times r}$ have full column rank, and let
+$C \in \R^{n \times d}$ be an orthonormal basis of a subspace containing
+$\operatorname{col}(M) \cup \operatorname{col}(N)$ and contained in
+$\operatorname{col}(M) + \operatorname{col}(N)$. Then $r \le d \le 2r$.
+\end{theorem}
+
+\begin{proof}
+The lower bound follows because
+$\operatorname{col}(M) \subseteq \operatorname{col}(C)$ and
+$\dim \operatorname{col}(M) = r$ (full column rank), so
+$r \le \dim \operatorname{col}(C) = d$. The upper bound follows because
+$\operatorname{col}(C) \subseteq \operatorname{col}(M) + \operatorname{col}(N)$
+and $\dim(\operatorname{col}(M) + \operatorname{col}(N)) \le
+\dim \operatorname{col}(M) + \dim \operatorname{col}(N) = 2r$.
+\end{proof}
+
+\begin{leanbox}
+The injectivity of a full-column-rank matrix acting on vectors is
+\leanref{mulVec\_injective}{RnnToLds}{357-L365}. The dimension of its column
+space is
+\leanref{finrank\_range\_mulVecLin}{RnnToLds}{366-L373}. The sum bound
+$\dim(U + V) \le \dim U + \dim V$ applied to the column spaces is
+\leanref{finrank\_span\_le}{RnnToLds}{374-L386}. The final two-sided bound
+$r \le d \le 2r$ is
+\leanref{dim\_le\_twice\_rank}{RnnToLds}{387-L415}.
+\end{leanbox}

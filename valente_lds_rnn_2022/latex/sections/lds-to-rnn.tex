@@ -1,0 +1,171 @@
+\section{From latent LDS to low-rank RNN (Section~3)}
+\label{sec:lds-to-rnn}
+
+This section formalizes the reverse direction: which latent LDS models can be
+converted into linear low-rank RNNs? The answer involves Gaussian filtering
+(Kalman gain), a stationarity fixed point, and a sharp Markovianity
+criterion.
+
+\subsection{The marginal covariance recursion (equation~3.14)}
+
+For the latent LDS of Section~\ref{sec:models}, the marginal covariance
+$\Sigma_t = \Cov(x_t)$ of the latent state obeys the discrete Lyapunov-type
+recursion:
+\[
+  \Sigma_0 = \Sigma_0, \qquad
+  \Sigma_{t+1} = A \Sigma_t A^{\top} + Q.
+\]
+This is equation~(3.14) of the paper.
+
+\begin{leanbox}
+The recursion is defined as
+\leanref{marginalCov}{LdsToRnn}{45-L48}, with the base case
+\leanref{marginalCov\_zero}{LdsToRnn}{49-L51} and the step case
+\leanref{marginalCov\_succ}{LdsToRnn}{52-L61}.
+\end{leanbox}
+
+\subsection{One-step conditional statistics (equations~3.11--3.12)}
+
+The one-step-ahead prediction of the observation $y_{t+1}$ given the history
+up to time $t$ is Gaussian. Its mean and covariance depend on the history
+only through the current marginal covariance $\Sigma_t$:
+\begin{align}
+  J_t &= C A \Sigma_t C^{\top} \,(C \Sigma_t C^{\top} + R)^{-1},
+  \label{eq:cond-mean} \\
+  P_t &= C (A \Sigma_t A^{\top} + Q) C^{\top} + R
+    - C A \Sigma_t C^{\top} (C \Sigma_t C^{\top} + R)^{-1}
+      (C \Sigma_t A^{\top} C^{\top}).
+  \label{eq:cond-cov}
+\end{align}
+Here $J_t$ is the conditional mean matrix (the optimal linear predictor of
+$y_{t+1}$ from $y_t$) and $P_t$ is the conditional covariance. These are
+equations~(3.11)--(3.12).
+
+\begin{leanbox}
+The conditional mean matrix at a given $\Sigma$ is
+\leanref{condMeanAt}{LdsToRnn}{62-L67}; the conditional covariance is
+\leanref{condCovAt}{LdsToRnn}{68-L75}. The time-indexed versions
+\leanref{condMean}{LdsToRnn}{76-L78} and
+\leanref{condCov}{LdsToRnn}{79-L85} substitute $\Sigma = \Sigma_t$.
+\end{leanbox}
+
+\subsection{The matched factorization (equation~3.16)}
+
+In the stationary regime, $\Sigma$ satisfies the discrete Lyapunov equation
+\[
+  \Sigma = A \Sigma A^{\top} + Q
+  \qquad \text{(equation~3.15).}
+\]
+The one-step conditional mean matrix then factors through the latent
+dimension:
+\[
+  J \;=\; C A \Sigma C^{\top} (C \Sigma C^{\top} + R)^{-1}
+  \;=\; \underbrace{C}_{n \times d}\;
+      \underbrace{\big(A \Sigma C^{\top} (C \Sigma C^{\top} + R)^{-1}\big)^{\top}}_{d \times n}^{\top}.
+\]
+This is a low-rank factorization $J = M N^{\top}$ with $M = C$ (an
+$n \times d$ matrix) and
+$N^{\top} = A \Sigma C^{\top} (C \Sigma C^{\top} + R)^{-1}$. The rank of the
+matched RNN is at most $d$, the latent dimension of the LDS.
+
+\begin{leanbox}
+The factorization is
+\leanref{matched\_factorization}{LdsToRnn}{86-L98}.
+\end{leanbox}
+
+\subsection{The stationarity fixed point}
+
+At stationarity, the observable covariance $S = C \Sigma C^{\top} + R$ is a
+fixed point of the RNN covariance recursion $V \mapsto J V J^{\top} + P$:
+\[
+  J S J^{\top} + P \;=\; S.
+\]
+This means the first-order RNN approximation reproduces the one-step
+marginals of the LDS exactly at stationarity.
+
+\begin{theorem}[Matched covariance fixed point]
+\label{thm:matched-fixed-point}
+Suppose $\Sigma = A \Sigma A^{\top} + Q$, $\Sigma$ and $R$ are symmetric, and
+$S = C \Sigma C^{\top} + R$ is nonsingular. Then with $J$ and $P$ defined by
+\eqref{eq:cond-mean}--\eqref{eq:cond-cov},
+\[
+  J S J^{\top} + P \;=\; S.
+\]
+\end{theorem}
+
+\begin{proof}
+The proof is a direct matrix computation. First,
+$J S = C A \Sigma C^{\top}$ because the inverse cancels. Second,
+$J^{\top} = (C \Sigma C^{\top} + R)^{-1} C \Sigma A^{\top} C^{\top}$ by
+symmetry of $\Sigma$ and $R$. Substituting into $J S J^{\top} + P$ and using
+the stationarity condition $\Sigma = A \Sigma A^{\top} + Q$, all terms
+combine to $C \Sigma C^{\top} + R = S$.
+\end{proof}
+
+\begin{leanbox}
+The formal proof is
+\leanref{matched\_cov\_fixed\_point}{LdsToRnn}{99-L134}.
+\end{leanbox}
+
+\subsection{The Kalman-gain Markov criterion (Section~3.3)}
+
+The central criterion of the paper is the following. The filtered latent
+state estimate evolves as
+\[
+  \hat{x}_{t+1} = A \big(\hat{x}_t + K_t (y_t - C \hat{x}_t)\big),
+\]
+where $K_t$ is the Kalman gain. The key observation is that when
+$K_t C = I$, the filter update simplifies dramatically:
+\[
+  \hat{x}_t + K_t (y_t - C \hat{x}_t)
+  = \hat{x}_t + K_t y_t - K_t C \hat{x}_t
+  = \hat{x}_t + K_t y_t - \hat{x}_t
+  = K_t y_t.
+\]
+The prediction depends on the observation history only through the last
+observation $y_t$: the LDS is \emph{Markovian}.
+
+\begin{theorem}[Kalman-gain Markov step]
+\label{thm:kalman-markov}
+If $K C = I$, then for any $\hat{x} \in \R^d$ and $y \in \R^n$,
+\[
+  A \big(\hat{x} + K (y - C \hat{x})\big) \;=\; (A K)\, y.
+\]
+\end{theorem}
+
+\begin{proof}
+Expand the left-hand side:
+$A \hat{x} + A K y - A K C \hat{x}$. Since $K C = I$, the first and third
+terms cancel: $A \hat{x} - A (K C) \hat{x} = A \hat{x} - A \hat{x} = 0$.
+The result is $A K y$.
+\end{proof}
+
+\begin{leanbox}
+The formal proof is
+\leanref{kalman\_markov\_step}{LdsToRnn}{135-L145}.
+\end{leanbox}
+
+\subsection{The rank-zero special case: $R = 0$ (equations~3.17, 3.18, A.13)}
+
+When the observation noise vanishes ($R = 0$), the observation is noiseless:
+$y_t = C x_t$. If $C$ has full column rank, the latent state is recovered
+exactly by the pseudoinverse: $x_t = C^{+} y_t$. The Kalman gain reduces to
+the pseudoinverse $K_t = C^{+}$, which satisfies $K_t C = I$ automatically.
+The LDS is then exactly equivalent to a linear RNN:
+\begin{align}
+  y_{t+1} &= C A C^{+}\, y_t + C w_t, \label{eq:rzero-rnn} \\
+  J &= C A (C^{\top} C)^{-1} C^{\top} = C A C^{+}, \label{eq:rzero-J} \\
+  P &= C Q C^{\top}. \label{eq:rzero-P}
+\end{align}
+These are equations~(3.17), (3.18), and (A.13) of the paper.
+
+\begin{leanbox}
+The recovery of the latent state from a noiseless observation is
+\leanref{pinv\_mulVec\_of\_eq}{LdsToRnn}{146-L152}. The Kalman gain reducing
+to the pseudoinverse is
+\leanref{kalmanGain\_rzero}{LdsToRnn}{153-L160}. The exact RNN recursion
+\eqref{eq:rzero-rnn} is
+\leanref{rzero\_rnn\_recursion}{LdsToRnn}{161-L171}, and the low-rank
+factorization of $J$ is
+\leanref{rzero\_factorization}{LdsToRnn}{172-L176}.
+\end{leanbox}

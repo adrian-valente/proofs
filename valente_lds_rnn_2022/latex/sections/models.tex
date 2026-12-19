@@ -1,0 +1,98 @@
+\section{The two model classes}
+\label{sec:models}
+
+This section presents the two model classes of Section~2 of the paper: the
+latent linear dynamical system (LDS) and the low-rank linear RNN. Both are
+centered Gaussian processes, so their laws are completely determined by their
+second-order statistics---means are zero and only covariance matrices matter.
+
+\subsection{The latent LDS model}
+
+A \emph{latent linear dynamical system} evolves a hidden state
+$x_t \in \R^d$ according to linear dynamics with Gaussian noise, observed
+through a linear measurement with independent Gaussian noise:
+\begin{align}
+  x_{t+1} &= A x_t + w_t, \qquad w_t \sim \mathcal N(0, Q),
+  \label{eq:lds-latent} \\
+  y_t &= C x_t + v_t, \qquad v_t \sim \mathcal N(0, R),
+  \label{eq:lds-obs} \\
+  x_0 &\sim \mathcal N(0, \Sigma_0).
+  \label{eq:lds-init}
+\end{align}
+Here $A \in \R^{d \times d}$ is the latent dynamics matrix,
+$C \in \R^{n \times d}$ is the observation (emissions) matrix,
+$Q \in \R^{d \times d}$ and $R \in \R^{n \times n}$ are the latent and
+observation noise covariances, and $\Sigma_0 \in \R^{d \times d}$ is the
+initial latent covariance. These are equations~(2.1)--(2.3) of the paper.
+
+\begin{leanbox}
+The formal structure
+\leanref{LdsParams}{Basic}{42-L56} bundles exactly these five matrices as
+fields \code{A}, \code{C}, \code{Q}, \code{R}, \code{Sigma0}, with
+\code{A} and \code{Q} of shape $d \times d$, \code{C} of shape $n \times d$,
+and \code{R} of shape $n \times n$. The probabilistic content is carried
+entirely by these covariance matrices; the Lean development works with
+second-order statistics throughout.
+\end{leanbox}
+
+\subsection{The low-rank linear RNN}
+
+A \emph{low-rank linear RNN} is an autoregressive model on the observed
+activity $y_t \in \R^n$ whose recurrence matrix factors through a
+low-dimensional bottleneck:
+\begin{align}
+  y_{t+1} &= J y_t + \varepsilon_t, \qquad \varepsilon_t \sim \mathcal N(0, P),
+  \label{eq:rnn-recursion} \\
+  J &= M N^{\top}, \qquad M, N \in \R^{n \times r},
+  \label{eq:rnn-factor} \\
+  y_0 &\sim \mathcal N(0, V_0).
+  \label{eq:rnn-init}
+\end{align}
+The integer $r$ is the \emph{rank} of the recurrence: $J$ is an $n \times n$
+matrix of rank at most $r \ll n$. The matrices $M$ and $N$ are the left and
+right factors, $P \in \R^{n \times n}$ is the recurrent noise covariance, and
+$V_0 \in \R^{n \times n}$ is the initial activity covariance. These are
+equations~(2.4)--(2.6) of the paper.
+
+\begin{leanbox}
+The formal structure \leanref{RnnParams}{Basic}{57-L68} bundles
+\code{M}, \code{N}, \code{P}, \code{V0}. The factorized recurrence matrix
+$J = M N^{\top}$ is defined as
+\leanref{RnnParams.J}{Basic}{69-L74}.
+\end{leanbox}
+
+\subsection{The pseudoinverse}
+
+Both directions of the paper's mapping use the Moore--Penrose-style
+pseudoinverse of a tall matrix $M \in \R^{n \times r}$ with full column rank:
+\[
+  M^{+} \;=\; (M^{\top} M)^{-1} M^{\top} \;\in\; \R^{r \times n}.
+\]
+When $M^{\top} M$ is invertible (equivalently, when $M$ has linearly
+independent columns), this satisfies the defining left-inverse property
+\[
+  M^{+} M \;=\; I_r.
+\]
+
+\begin{leanbox}
+The pseudoinverse is
+\leanref{pinv}{Basic}{75-L79}, defined as
+\code{(Mᵀ * M)⁻¹ * Mᵀ}. The left-inverse property
+$M^{+} M = I$ under the hypothesis $\det(M^{\top} M) \neq 0$ is
+\leanref{pinv\_mul\_eq\_one}{Basic}{80-L85}. This hypothesis---nonsingularity
+of $M^{\top}M$---is the formal counterpart of the paper's ``full column
+rank'' assumption and appears wherever the pseudoinverse is used.
+\end{leanbox}
+
+\subsection{Second-order statistics as the common language}
+
+Because both models are centered Gaussian processes, two models with the same
+covariance kernel $K(t, s) = \Cov(y_t, y_s)$ have the same law. The paper
+therefore compares the model classes at the level of covariance kernels, and
+the formalization does the same. The Markov property, the mapping between
+model classes, and the asymptotic analysis are all expressed as identities
+and inequalities between covariance matrices. This is why the Lean
+formalization can work entirely with finite-dimensional matrices over
+$\R$---represented as \code{Matrix (Fin n) (Fin m) ℝ}---without developing
+any measure-theoretic probability beyond what Appendix~B needs for the
+strong law of large numbers.

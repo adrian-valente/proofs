@@ -1,0 +1,158 @@
+\clearpage
+\section{Formalization scope and proof audit}
+\label{sec:scope}
+
+\subsection{Result-by-result scope}
+
+The word ``formalized'' below means that a Lean declaration proves the stated
+result from the listed hypotheses, without \code{sorry} or a custom axiom. It
+does not mean that every theorem appearing anywhere in the paper has been
+proved.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.16\textwidth}>{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Paper result} & \textbf{Status} & \textbf{Formal statement and comment} \\
+\midrule
+Eqs.~(2.1)--(2.3) (LDS model) & Full &
+\leanref{LdsParams}{Basic}{42-L56}. Parameter structure with \code{A},
+\code{C}, \code{Q}, \code{R}, \code{Sigma0}.\\
+\midrule
+Eqs.~(2.4)--(2.6) (RNN model) & Full &
+\leanref{RnnParams}{Basic}{57-L68} and
+\leanref{RnnParams.J}{Basic}{69-L74}. Factorized recurrence $J = M N^{\top}$.\\
+\midrule
+Pseudoinverse $M^{+} = (M^{\top}M)^{-1}M^{\top}$ & Full &
+\leanref{pinv}{Basic}{75-L79}; left-inverse property
+\leanref{pinv\_mul\_eq\_one}{Basic}{80-L85} under $\det(M^{\top}M) \neq 0$.\\
+\midrule
+Eqs.~(4.2)--(4.4) (deterministic RNN $\to$ LDS) & Full &
+\leanref{det\_mapping}{RnnToLds}{70-L75}. Latent dimension $r$.\\
+\midrule
+Eqs.~(4.5)--(4.7) + App.~C (noisy RNN $\to$ LDS) & Full &
+\leanref{noisy\_latent\_recursion'}{RnnToLds}{247-L254},
+\leanref{noisy\_observation}{RnnToLds}{266-L280}. Latent dimension $d$ with
+$r \le d \le 2r$.\\
+\midrule
+App.~C noise covariance decomposition & Full &
+\leanref{noise\_cov\_decomposition}{RnnToLds}{322-L340} and
+\leanref{noise\_cov\_decomposition'}{RnnToLds}{341-L347}. Requires $P$
+symmetric and mapping $F$ into itself.\\
+\midrule
+Section~4.1 (subsampling) & Full &
+\leanref{noisy\_subsampled\_observation}{RnnToLds}{281-L290}.\\
+\midrule
+Dimension bound $r \le d \le 2r$ & Full &
+\leanref{dim\_le\_twice\_rank}{RnnToLds}{387-L415}.\\
+\midrule
+Eq.~(3.14) (marginal covariance recursion) & Full &
+\leanref{marginalCov}{LdsToRnn}{45-L48}.\\
+\midrule
+Eqs.~(3.11)--(3.12) (conditional statistics) & Full &
+\leanref{condMeanAt}{LdsToRnn}{62-L67},
+\leanref{condCovAt}{LdsToRnn}{68-L75}.\\
+\midrule
+Eq.~(3.16) (matched factorization) & Full &
+\leanref{matched\_factorization}{LdsToRnn}{86-L98}. Rank $\le d$.\\
+\midrule
+Stationarity fixed point & Full &
+\leanref{matched\_cov\_fixed\_point}{LdsToRnn}{99-L134}.\\
+\midrule
+Section~3.3: $KC = I$ Markov criterion & Full &
+\leanref{kalman\_markov\_step}{LdsToRnn}{135-L145}.\\
+\midrule
+Eqs.~(3.17), (3.18), (A.13) ($R = 0$ case) & Full &
+\leanref{rzero\_rnn\_recursion}{LdsToRnn}{161-L171},
+\leanref{rzero\_factorization}{LdsToRnn}{172-L176}.\\
+\midrule
+Eq.~(3.6) (RNN is Markovian) & Full &
+\leanref{rnn\_markov}{Markov}{80-L103}. Requires nonsingular $V_t$.\\
+\midrule
+Figure~2a (LDS not Markovian) & Full &
+\leanref{lds\_not\_markov}{Markov}{176-L204}. Explicit 1D counterexample.\\
+\midrule
+Eq.~(A.9) (steady-state Kalman gain) & Full &
+\leanref{kalmanGain}{Asymptotic/KalmanGain}{143-L149}.\\
+\midrule
+Eq.~(B.1) + exact identity $KC = I - (I+C^{\top}C)^{-1}$ & Full &
+\leanref{kalmanGain\_one\_mulC}{Asymptotic/KalmanGain}{150-L158},
+\leanref{kalmanGain\_mulC\_eq}{Asymptotic/KalmanGain}{159-L186}.\\
+\midrule
+Coercivity bound & Full &
+\leanref{le\_dot\_inv}{Asymptotic/KalmanGain}{187-L227},
+\leanref{kalmanGain\_mulC\_dot\_le}{Asymptotic/KalmanGain}{228-L250}.\\
+\midrule
+Deterministic asymptotics $K_n C_n \to I$ & Full &
+\leanref{tendsto\_invCtC\_dot}{Asymptotic/KalmanGain}{264-L290},
+\leanref{tendsto\_kalmanGain\_mulC\_dot}{Asymptotic/KalmanGain}{291-L316}.\\
+\midrule
+Whitening change-of-basis covariance & Full &
+\leanref{kalmanGain\_basisChange\_mulB}{Asymptotic/Whitening}{100-L120},
+\leanref{kalmanGain\_mulC\_basisChange\_eq\_one}{Asymptotic/Whitening}{135-L151}.\\
+\midrule
+Existence of whitening bases & Not formalized & Requires the spectral theorem
+for real symmetric matrices.\\
+\midrule
+Entrywise strong LLN & Full &
+\leanref{entrywiseStrongLaw}{Asymptotic/Probabilistic}{46-L60}.\\
+\midrule
+A.s.~asymptotics $K_n C_n \to I$ & Full (under hypothesis) &
+\leanref{aeTendstoKalmanGainMulC}{Asymptotic/Probabilistic}{101-L118}.
+Coercivity $\mu_n \to \infty$ is assumed, not derived.\\
+\midrule
+Random-matrix bound $\lambda_{\min}(C^{\top}C) \gtrsim n$ & Not formalized &
+Imported as an explicit coercivity hypothesis (cf.~Wainwright, Thm~6.1).\\
+\midrule
+Simulations, nonlinear extensions & Not formalized & Outside the scope of the
+linear-algebra formalization.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Differences from the paper's presentation}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Second-order Markov criterion.} The paper states the Markov
+  property as conditional independence of the full distributions. The
+  formalization uses the equivalent second-order form
+  $K(t+1,s) = K(t+1,t)\,K(t,t)^{-1}\,K(t,s)$ for centered Gaussian processes,
+  which is the form in which the paper actually compares the two model
+  classes (equations~3.10--3.13).
+
+  \item \textbf{Coercivity as a hypothesis.} The random-matrix lower bound
+  $\lambda_{\min}(C^{\top}C) \gtrsim n$ for i.i.d.~ensembles is not derived;
+  it is imported as an explicit coercivity hypothesis
+  $\mu \cdot \ip{v}{v} \le \ip{Cv}{Cv}$. The deterministic and
+  almost-sure asymptotic statements are proved \emph{from} this hypothesis.
+
+  \item \textbf{Whitening without existence.} The change-of-basis covariance
+  of the Kalman gain is proved, justifying the ``without loss of
+  generality'' reduction. The existence of whitening bases (which needs the
+  spectral theorem) is not formalized.
+
+  \item \textbf{Nonsingularity hypotheses.} Many theorems assume
+  $\det(M^{\top}M) \neq 0$ or $\det(V_t) \neq 0$ where the paper says
+  ``full rank'' or ``nonsingular.'' These are the exact formal counterparts
+  and are stated explicitly in each declaration.
+\end{itemize}
+
+\subsection{Verification at the permalink commit}
+
+At commit \texttt{c84b365}, the Lean sources were audited as follows:
+
+\begin{itemize}[leftmargin=1.5em]
+  \item A search for \code{sorry}, \code{admit}, custom \code{axiom}, and
+  \code{unsafe} across all project \code{.lean} files returned no matches.
+  Every theorem is proved without placeholders.
+
+  \item The project builds with \code{lake build} using toolchain
+  \texttt{leanprover/lean4:v4.37.0} and Mathlib (see the project
+  \href{https://github.com/adrian-valente/proofs/tree/c84b36550fe76aeec295b98c5089fee7bf36d7fe/valente_lds_rnn_2022}{README}
+  for build instructions).
+\end{itemize}
+
+The source and build instructions are in the
+\href{https://github.com/adrian-valente/proofs/tree/c84b36550fe76aeec295b98c5089fee7bf36d7fe/valente_lds_rnn_2022}{project
+at the same permalink commit}. This LaTeX document adds exposition only; it
+does not change the formal statements or their hypotheses.

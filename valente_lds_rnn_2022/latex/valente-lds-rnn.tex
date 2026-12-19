@@ -1,0 +1,82 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{geometry}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{xstring}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!70!black,citecolor=blue!60!black,breaklinks=true]{hyperref}
+
+\geometry{margin=1in}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
+\microtypesetup{protrusion=true,expansion=false}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{notation}[theorem]{Notation}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\leancodesha}{c84b36550fe76aeec295b98c5089fee7bf36d7fe}
+\newcommand{\leanurl}[2]{https://github.com/adrian-valente/proofs/blob/\leancodesha/valente_lds_rnn_2022/LdsRnn/#1.lean\#L#2}
+\newcommand{\code}[1]{\texttt{\footnotesize\StrSubstitute{\detokenize{#1}}{\string_}{\_\allowbreak}}}
+\newcommand{\leanref}[3]{\href{\leanurl{#2}{#3}}{\code{#1}}}
+\newcommand{\externalref}[3]{{\color{gray!55!black}\footnotesize[Mathlib] }\leanref{#1}{#2}{#3}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
+\newcommand{\ip}[2]{\left\langle #1,#2 \right\rangle}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\diag}{\operatorname{diag}}
+\newenvironment{leanbox}{\begin{quote}\small\textbf{Lean correspondence.}}{\end{quote}}
+
+\title{Latent Linear Dynamical Systems and Low-Rank RNNs:\\[0.2em]
+A Mathematical Companion to the Lean Formalization\\[0.4em]
+\large With declaration-level links to the formal proof}
+\author{Companion to the Lean project \texttt{valente\_lds\_rnn\_2022}}
+\date{Code permalink: \texttt{c84b365}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This document is a self-contained mathematical companion to the Lean~4
+formalization of the core linear-algebra results of
+\emph{Probing the Relationship between Latent Linear Dynamical Systems and
+Low-Rank Recurrent Neural Network Models} (Valente, Ostojic \& Pillow,
+\emph{Neural Computation} 34, 2022). It explains the mathematics behind the
+formalized definitions and theorems, provides precise links to the exact Lean
+declarations at a fixed commit, and records explicitly which parts of the paper
+are formalized, which are only partially formalized, and which remain outside
+the formalization's scope.
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+\input{sections/introduction}
+\input{sections/models}
+\input{sections/rnn-to-lds}
+\input{sections/lds-to-rnn}
+\input{sections/markov}
+\input{sections/asymptotic}
+\input{sections/scope}
+
+\end{document}

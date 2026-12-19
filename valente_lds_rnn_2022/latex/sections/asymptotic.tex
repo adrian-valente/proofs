@@ -1,0 +1,182 @@
+\section{The large-population limit of the Kalman gain (Appendix~B)}
+\label{sec:asymptotic}
+
+Appendix~B of the paper studies the steady-state Kalman gain in the
+large-population limit, where the number of observed neurons $n$ grows while
+the latent dimension $d$ stays fixed. The main conclusion is that the LDS
+becomes \emph{asymptotically Markovian}: $K_n C_n \to I$ as $n \to \infty$.
+The formalization splits this into three modules: a deterministic core, a
+change-of-basis (whitening) justification, and a probabilistic layer.
+
+\subsection{The steady-state Kalman gain (eq.~A.9)}
+
+At stationarity, the Kalman gain for the latent LDS is
+\[
+  K \;=\; V C^{\top} (C V C^{\top} + R)^{-1},
+\]
+where $V$ is the stationary conditional covariance of the latent state given
+the observations. This is equation~(A.9) of the paper.
+
+\begin{leanbox}
+The steady-state gain is
+\leanref{kalmanGain}{Asymptotic/KalmanGain}{143-L149}.
+\end{leanbox}
+
+\subsection{Whitened coordinates and the exact identity (eq.~B.1)}
+
+Appendix~B reduces to \emph{whitened coordinates} where $V = I$ and $R = I$
+(the justification for this reduction is the change-of-basis covariance
+proved in Section~\ref{subsec:whitening} below). In these coordinates, the
+steady-state gain satisfies $K C = C^{\top} (I + C C^{\top})^{-1} C$
+(equation~B.1), and a Woodbury-identity computation yields the exact
+identity:
+\[
+  K C \;=\; I \;-\; (I + C^{\top} C)^{-1}.
+  \label{eq:exact-identity}
+\]
+The appendix's asymptotic statement $K_t C = I + O(1/\sqrt{n})$ is the
+quantitative shadow of this exact identity: as the eigenvalues of
+$C^{\top}C$ grow, the correction term $(I + C^{\top}C)^{-1}$ shrinks.
+
+\begin{leanbox}
+Equation~(B.1) is
+\leanref{kalmanGain\_one\_mulC}{Asymptotic/KalmanGain}{150-L158}. The
+Woodbury identity $(I + C C^{\top})^{-1} = I - C (I + C^{\top}C)^{-1} C^{\top}$
+is \leanref{inv\_I\_add\_CCt}{Asymptotic/KalmanGain}{99-L133}, relying on the
+nonsingularity of $I + C^{\top}C$
+(\leanref{det\_add\_CtC\_ne\_zero}{Asymptotic/KalmanGain}{81-L98}). The exact
+identity \eqref{eq:exact-identity} is
+\leanref{kalmanGain\_mulC\_eq}{Asymptotic/KalmanGain}{159-L186}.
+\end{leanbox}
+
+\subsection{The coercivity bound}
+
+The deterministic counterpart of the random-matrix lower bound
+$\lambda_{\min}(C^{\top}C) \ge \mu$ is the \emph{coercivity hypothesis}:
+there exists $\mu \ge 0$ such that for all $v \in \R^d$,
+\[
+  \mu \,\ip{v}{v} \;\le\; \ip{C v}{C v}.
+\]
+Under this hypothesis, the correction term in \eqref{eq:exact-identity} is
+bounded in quadratic form:
+\[
+  (1 + \mu) \cdot \big\langle (I + C^{\top}C)^{-1} v,\, v \big\rangle
+  \;\le\; \ip{v}{v},
+  \qquad
+  0 \;\le\; \big\langle (I + C^{\top}C)^{-1} v,\, v \big\rangle.
+\]
+Equivalently, the Kalman gain satisfies
+\[
+  \frac{\mu}{1 + \mu}\, \ip{v}{v}
+  \;\le\; \big\langle K C\, v,\, v \big\rangle
+  \;\le\; \ip{v}{v}.
+\]
+
+\begin{leanbox}
+The quadratic-form bound for $X = (I + C^{\top}C)^{-1}$ is
+\leanref{le\_dot\_inv}{Asymptotic/KalmanGain}{187-L227}. The Kalman-gain form
+of the bound is
+\leanref{kalmanGain\_mulC\_dot\_le}{Asymptotic/KalmanGain}{228-L250}.
+\end{leanbox}
+
+\subsection{Deterministic asymptotics: $K_n C_n \to I$}
+
+For a sequence of observation matrices $C_n \in \R^{f(n) \times d}$ with
+coercivity constants $\mu_n \to \infty$, the correction term vanishes:
+\[
+  \big\langle (I + C_n^{\top} C_n)^{-1} v,\, v \big\rangle
+  \;\longrightarrow\; 0,
+  \qquad
+  \big\langle K_n C_n\, v,\, v \big\rangle
+  \;\longrightarrow\; \ip{v}{v}.
+\]
+The LDS is asymptotically Markovian in quadratic form.
+
+\begin{leanbox}
+The vanishing of the error term is
+\leanref{tendsto\_invCtC\_dot}{Asymptotic/KalmanGain}{264-L290}. The
+Kalman-gain form $K_n C_n \to I$ is
+\leanref{tendsto\_kalmanGain\_mulC\_dot}{Asymptotic/KalmanGain}{291-L316}.
+The auxiliary lemma that adding a constant preserves divergence to $+\infty$
+is
+\leanref{tendsto\_const\_add\_atTop}{Asymptotic/KalmanGain}{251-L263}.
+\end{leanbox}
+
+\subsection{Change of basis and whitening}
+\label{subsec:whitening}
+
+The ``without loss of generality'' whitening reduction of Appendix~B is
+justified by proving that the Kalman gain transforms covariantly under an
+invertible change of latent basis ($x \mapsto L x$) and observation basis
+($y \mapsto B y$). The transformed system has
+$V' = L V L^{\top}$, $C' = B C L^{-1}$, $R' = B R B^{\top}$, and the gain
+satisfies:
+\begin{align}
+  K' B &= L K, \qquad \text{i.e.} \quad K' = L K B^{\top -1},
+  \label{eq:basis-change-K} \\
+  K' C' &= L (K C) L^{-1}. \label{eq:basis-change-KC}
+\end{align}
+In particular, the Markovianity criterion $K C = I$ is invariant under
+change of bases: $K' C' = I$ if and only if $K C = I$.
+
+\begin{remark}[What is not formalized]
+The \emph{existence} of whitening bases---that for positive definite $V$ and
+$R$ one can choose $L$, $B$ with $L V L^{\top} = I$ and $B R B^{\top} = I$---follows
+from the spectral theorem for real symmetric matrices and is \emph{not}
+formalized. The covariance laws \eqref{eq:basis-change-K}--\eqref{eq:basis-change-KC}
+are what the whitening argument actually needs.
+\end{remark}
+
+\begin{leanbox}
+The auxiliary inverse identities are in the \code{Aux} section
+(\leanref{leftInv\_eq\_nonsingInv}{Asymptotic/Whitening}{38-L44},
+\leanref{inv\_mul\_eq}{Asymptotic/Whitening}{60-L67}). The transformed
+innovation covariance is
+\leanref{transformed\_quadratic}{Asymptotic/Whitening}{77-L87}. The main
+covariance law \eqref{eq:basis-change-K} is
+\leanref{kalmanGain\_basisChange\_mulB}{Asymptotic/Whitening}{100-L120};
+the similarity transformation \eqref{eq:basis-change-KC} is
+\leanref{kalmanGain\_mulC\_basisChange}{Asymptotic/Whitening}{121-L134};
+and the invariance of $K C = I$ is
+\leanref{kalmanGain\_mulC\_basisChange\_eq\_one}{Asymptotic/Whitening}{135-L151}.
+\end{leanbox}
+
+\subsection{The probabilistic layer}
+
+The final module connects the deterministic asymptotics to the probabilistic
+setting of the paper, where $C_n$ is a random matrix with i.i.d.~mean-zero,
+unit-variance entries. Two ingredients are formalized:
+
+\begin{enumerate}[label=\emph{(\alph*)}]
+  \item \textbf{Entrywise strong law.} For an infinite random array whose
+  entries in each column form a pairwise independent, identically
+  distributed, integrable sequence, the column averages converge almost
+  surely to the common mean. This is the law-of-large-numbers ingredient of
+  Appendix~B, proved via Mathlib's Etemadi-type strong LLN.
+
+  \item \textbf{Almost-sure asymptotics.} The deterministic asymptotic
+  statements are lifted to almost-sure statements for random observation
+  matrices, under an almost-sure coercivity hypothesis $\mu_n(\omega) \to
+  \infty$.
+\end{enumerate}
+
+\begin{remark}[The coercivity hypothesis as a stand-in]
+The coercivity hypothesis $\mu_n \cdot \ip{v}{v} \le \ip{C_n v}{C_n v}$ is a
+documented stand-in for the random-matrix lower bound
+$\lambda_{\min}(C_n^{\top} C_n) \gtrsim n$ holding almost surely for large
+$n$ (cf.~Wainwright, \emph{High-Dimensional Statistics}, Thm~6.1, used in the
+second proof of Appendix~B). It is \emph{assumed} rather than derived from
+the i.i.d.~hypothesis, which would require a formal development of
+random-matrix theory beyond the scope of this module.
+\end{remark}
+
+\begin{leanbox}
+The entrywise strong law is
+\leanref{entrywiseStrongLaw}{Asymptotic/Probabilistic}{46-L60} (and its
+mean-zero specialization
+\leanref{entrywiseStrongLaw\_zero}{Asymptotic/Probabilistic}{61-L71}). The
+almost-sure vanishing of the error term is
+\leanref{aeTendstoInvCtCDot}{Asymptotic/Probabilistic}{83-L100}; the
+almost-sure convergence $K_n C_n \to I$ is
+\leanref{aeTendstoKalmanGainMulC}{Asymptotic/Probabilistic}{101-L118}.
+\end{leanbox}
