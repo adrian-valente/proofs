@@ -880,11 +880,11 @@ theorem lemma_A_2 {F Ψ : ℝ → ℝ} (hF : IsSquashing F) (hFcont : Continuous
         have h_eq_filter : ((Finset.univ : Finset (Fin Q)).filter (fun j => j.val ≤ m)) =
             ((Finset.univ : Finset (Fin Q)).filter (fun j => j.val < m + 1)) := by
           refine Finset.filter_congr (fun j _ => ?_)
-          simp; omega
+          simp
         rw [h_eq_filter]
         by_cases hm1 : m + 1 < Q
         · rw [h_sum_β_lt (m+1) hm1]
-          push_cast; ring
+          
         · have hm1_eq_Q : m + 1 = Q := by omega
           have h_all : ((Finset.univ : Finset (Fin Q)).filter (fun j => j.val < m + 1)) = Finset.univ := by
             rw [hm1_eq_Q]
@@ -948,7 +948,7 @@ theorem lemma_A_2 {F Ψ : ℝ → ℝ} (hF : IsSquashing F) (hFcont : Continuous
         -- Bound sum over s: each term ≤ β_j
         have h_s_upper : (∑ j ∈ s, β j * Ψ (a j * x + b j)) ≤ ∑ j ∈ s, β j := by
           refine Finset.sum_le_sum (fun j _ => ?_)
-          refine mul_le_mul_of_nonneg_left (hΨ.le_one _) (hβ_nonneg j)
+          simpa [mul_one] using mul_le_mul_of_nonneg_left (hΨ.le_one _) (hβ_nonneg j)
         -- Bound sum over sᶜ: each term ≤ β_j * ε/(2Q)
         have h_compl_upper : (∑ j ∈ sᶜ, β j * Ψ (a j * x + b j)) ≤ (∑ j ∈ sᶜ, β j) * (ε/(2*(Q:ℝ))) := by
           calc
