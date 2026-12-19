@@ -1,7 +1,6 @@
 module
 
-public import HornikApproximation.Basic
-public import HornikApproximation.Squashing
+public import HornikApproximation.Approximation
 
 /-!
 # Gallant & White (1988): the cosine squasher
@@ -39,6 +38,8 @@ through `1/2` at `x = 0`.
 * `cos_scaling_on_Icc` — for any `M > 0`, scaling the argument gives an
 explicit finite linear combination of shifted copies of `Ψ` that equals
 `cos(π·x/(2M))` on `[-M, M]`.
+* `lemma_A_3` — every squashing function uniformly approximates `cos` on
+arbitrary intervals `[-M, M]`, using finite tilings by cosine bumps.
 -/
 
 @[expose] public section
@@ -303,8 +304,9 @@ copies of `Ψ` (with coefficients `2, -2, -2` and affine arguments
 `Ψ(0) = 1/2`.
 
 By composing with the affine map `x ↦ 2M·x/π`, one recovers `cos x` on
-`[-π/2, π/2]`.  For larger intervals, one can tile using the `2π`-periodicity
-of `cos` and sum the contributions from each period. -/
+`[-π/2, π/2]`.  For larger intervals, `exists_sum_cosineBump` below formalizes
+a finite tiling using the `2π`-periodicity of `cos`; `lemma_A_3` then applies
+the general network approximation theorem. -/
 theorem cos_scaling_on_Icc (M : ℝ) (hM : M > 0) (x : ℝ) (hx : x ∈ Set.Icc (-M) M) :
     Real.cos (π * x / (2 * M)) =
       2 * cosineSquasher (π * x / (2 * M) + π / 2)
@@ -332,5 +334,276 @@ theorem cos_scaling_on_Icc (M : ℝ) (hM : M > 0) (x : ℝ) (hx : x ∈ Set.Icc 
   dsimp [t] at hcos ⊢
   -- Now hcos gives exactly the goal (after moving the -1 to the other side)
   linarith [hcos]
+
+/-! ## From approximation of an activation to approximation of its networks
+
+Lemma A.2 approximates one continuous squashing activation by networks using an
+arbitrary squashing activation.  The following closure and error-bound lemmas
+extend that approximation termwise to every finite one-dimensional `Σ` network.
+-/
+
+theorem sigmaClassℝ_add_lambda {Ψ : ℝ → ℝ} {f g : ℝ → ℝ}
+    (hf : f ∈ sigmaClassℝ Ψ) (hg : g ∈ sigmaClassℝ Ψ) :
+    (fun x => f x + g x) ∈ sigmaClassℝ Ψ := by
+  rcases hf with ⟨N, β, a, b, rfl⟩
+  rcases hg with ⟨M, γ, c, d, rfl⟩
+  refine ⟨N + M, Fin.addCases β γ, Fin.addCases a c, Fin.addCases b d, ?_⟩
+  ext x
+  simp [sigmaNetworkℝ, Fin.sum_univ_add, Fin.addCases]
+
+theorem sigmaClassℝ_comp_affineMapℝ {Ψ : ℝ → ℝ} {h : ℝ → ℝ}
+    (hh : h ∈ sigmaClassℝ Ψ) (c d : ℝ) :
+    (fun x => h (c * x + d)) ∈ sigmaClassℝ Ψ := by
+  rcases hh with ⟨N, β, a, b, rfl⟩
+  refine ⟨N, β, fun j => a j * c, fun j => a j * d + b j, ?_⟩
+  ext x
+  simp only [sigmaNetworkℝ_apply]
+  apply Finset.sum_congr rfl
+  intro j _
+  congr 2
+  ring
+
+theorem sigmaClassℝ_sum {Ψ : ℝ → ℝ} {ι : Type*} [Fintype ι]
+    (β : ι → ℝ) (g : ι → ℝ → ℝ) (hg : ∀ j, g j ∈ sigmaClassℝ Ψ) :
+    (fun x => ∑ j, β j * g j x) ∈ sigmaClassℝ Ψ := by
+  classical
+  have h : ∀ s : Finset ι, (fun x => ∑ j ∈ s, β j * g j x) ∈ sigmaClassℝ Ψ := by
+    intro s
+    induction s using Finset.induction_on with
+    | empty =>
+        refine ⟨0, Fin.elim0, Fin.elim0, Fin.elim0, ?_⟩
+        ext x
+        simp [sigmaNetworkℝ]
+    | @insert i s hi ih =>
+        have hterm : (fun x => β i * g i x) ∈ sigmaClassℝ Ψ := by
+          exact sigmaClassℝ_smul (Ψ := Ψ) (β i) (hg i)
+        have hadd := sigmaClassℝ_add_lambda hterm ih
+        simpa [hi] using hadd
+  simpa using h Finset.univ
+
+theorem sigmaClassℝ_approx {F Ψ : ℝ → ℝ}
+    (hF : IsSquashing F) (hFcont : Continuous F) (hΨ : IsSquashing Ψ)
+    {h : ℝ → ℝ} (hh : h ∈ sigmaClassℝ F) {ε : ℝ} (hε : ε > 0) :
+    ∃ g ∈ sigmaClassℝ Ψ, ∀ x, |g x - h x| < ε := by
+  rcases hh with ⟨N, β, a, b, rfl⟩
+  let C : ℝ := ∑ j, |β j|
+  have hC : 0 ≤ C := by
+    dsimp [C]
+    exact Finset.sum_nonneg fun j _ => abs_nonneg (β j)
+  let δ : ℝ := ε / (C + 1)
+  have hδ : 0 < δ := by
+    dsimp [δ]
+    exact div_pos hε (by linarith)
+  have h_each : ∀ j : Fin N, ∃ H ∈ sigmaClassℝ Ψ, ∀ y, |F y - H y| < δ := by
+    intro j
+    rcases lemma_A_2 hF hFcont hΨ hδ with ⟨H, hHmem, hH, _⟩
+    exact ⟨H, hHmem, hH⟩
+  choose H hHmem hH using h_each
+  let g : ℝ → ℝ := fun x => ∑ j, β j * H j (a j * x + b j)
+  have hgmem : g ∈ sigmaClassℝ Ψ := by
+    apply sigmaClassℝ_sum β (fun j x => H j (a j * x + b j))
+    intro j
+    exact sigmaClassℝ_comp_affineMapℝ (hHmem j) (a j) (b j)
+  refine ⟨g, hgmem, ?_⟩
+  intro x
+  have hterm (j : Fin N) :
+      |β j * H j (a j * x + b j) - β j * F (a j * x + b j)| ≤ |β j| * δ := by
+    rw [← mul_sub, abs_mul]
+    apply mul_le_mul_of_nonneg_left _ (abs_nonneg (β j))
+    rw [abs_sub_comm]
+    exact (hH j (a j * x + b j)).le
+  have hdiff : g x - sigmaNetworkℝ F β a b x =
+      ∑ j, (β j * H j (a j * x + b j) - β j * F (a j * x + b j)) := by
+    dsimp [g]
+    rw [Finset.sum_sub_distrib]
+  have htriangle : |g x - sigmaNetworkℝ F β a b x| ≤ C * δ := by
+    calc
+      |g x - sigmaNetworkℝ F β a b x| =
+          |∑ j, (β j * H j (a j * x + b j) - β j * F (a j * x + b j))| := by rw [hdiff]
+      _ ≤ ∑ j, |β j * H j (a j * x + b j) - β j * F (a j * x + b j)| :=
+        Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ j, |β j| * δ := Finset.sum_le_sum fun j _ => hterm j
+      _ = C * δ := by rw [Finset.sum_mul]
+  have hCδ : C * δ < ε := by
+    dsimp [δ]
+    rw [show C * (ε / (C + 1)) = (C * ε) / (C + 1) by ring]
+    apply (div_lt_iff₀ (by linarith : 0 < C + 1)).mpr
+    nlinarith
+  exact lt_of_le_of_lt htriangle hCδ
+
+/-! ## Exact cosine networks on arbitrary bounded intervals
+
+The bump `cosineBump x = 2F(x+π/2) - 2F(x-π/2)` equals `1 + cos x` on
+`[-π, π]` and vanishes outside.  Its `2π`-shifted copies therefore tile the
+real line.  On any bounded interval, finitely many copies sum to `1 + cos x`;
+subtracting the constant network `1 = 2F(0)` gives an exact cosine network.
+-/
+
+noncomputable def cosineBump (x : ℝ) : ℝ :=
+  2 * cosineSquasher (x + π / 2) - 2 * cosineSquasher (x - π / 2)
+
+theorem cosineBump_eq_on_Icc {x : ℝ} (hx : x ∈ Set.Icc (-π) π) :
+    cosineBump x = 1 + Real.cos x := by
+  have h := cos_eq_on_Icc_neg_pi_pi hx
+  dsimp [cosineBump]
+  linarith
+
+theorem cosineBump_eq_zero_of_le_neg_pi {x : ℝ} (hx : x ≤ -π) :
+    cosineBump x = 0 := by
+  have h₁ : x + π / 2 ≤ -(π / 2) := by linarith
+  have h₂ : x - π / 2 ≤ -(π / 2) := by linarith [Real.pi_pos]
+  simp [cosineBump, cosineSquasher_of_le_neg_pi_div_two h₁,
+    cosineSquasher_of_le_neg_pi_div_two h₂]
+
+theorem cosineBump_eq_zero_of_ge_pi {x : ℝ} (hx : π ≤ x) :
+    cosineBump x = 0 := by
+  have h₁ : π / 2 ≤ x + π / 2 := by linarith [Real.pi_pos]
+  have h₂ : π / 2 ≤ x - π / 2 := by linarith
+  simp [cosineBump, cosineSquasher_of_ge_pi_div_two h₁,
+    cosineSquasher_of_ge_pi_div_two h₂]
+
+theorem exists_sum_cosineBump (M : ℝ) (_hM : M > 0) :
+    ∃ K : ℕ, ∀ x ∈ Set.Icc (-M) M,
+      (∑ j : Fin (2 * K + 1),
+        cosineBump (x - 2 * π * ((j.val : ℝ) - (K : ℝ)))) = 1 + Real.cos x := by
+  obtain ⟨K, hK⟩ := exists_nat_gt ((M + π) / (2 * π))
+  refine ⟨K, ?_⟩
+  intro x hx
+  have hπ : 0 < π := Real.pi_pos
+  have h2π : 0 < 2 * π := by positivity
+  let n : ℤ := ⌊x / (2 * π) + 1 / 2⌋
+  have hn_le : (n : ℝ) ≤ x / (2 * π) + 1 / 2 := by
+    exact Int.floor_le _
+  have hn_lt : x / (2 * π) + 1 / 2 < (n : ℝ) + 1 := by
+    exact Int.lt_floor_add_one _
+  have hn_lower' : ((n : ℝ) - 1 / 2) * (2 * π) ≤ x := by
+    apply (le_div_iff₀ h2π).mp
+    linarith
+  have hn_upper' : x < ((n : ℝ) + 1 / 2) * (2 * π) := by
+    apply (div_lt_iff₀ h2π).mp
+    linarith
+  have hy_lower : -π ≤ x - 2 * π * (n : ℝ) := by
+    nlinarith
+  have hy_upper : x - 2 * π * (n : ℝ) ≤ π := by
+    nlinarith
+  have hn_upper_real : (n : ℝ) < (K : ℝ) := by
+    have hprod : 2 * π * (n : ℝ) ≤ M + π := by
+      rcases hx with ⟨hxleft, hxright⟩
+      nlinarith
+    have hdiv : (n : ℝ) ≤ (M + π) / (2 * π) := by
+      apply (le_div_iff₀ h2π).mpr
+      nlinarith
+    linarith
+  have hn_lower_real : -(K : ℝ) < (n : ℝ) := by
+    have hprod : -(M + π) ≤ 2 * π * (n : ℝ) := by
+      rcases hx with ⟨hxleft, hxright⟩
+      nlinarith
+    have hdiv : -((M + π) / (2 * π)) ≤ (n : ℝ) := by
+      rw [← neg_div]
+      apply (div_le_iff₀ h2π).mpr
+      nlinarith
+    linarith
+  have hn_lower : -(K : ℤ) ≤ n := by
+    exact_mod_cast (show -(K : ℝ) ≤ (n : ℝ) by linarith)
+  have hn_upper : n ≤ (K : ℤ) := by
+    exact_mod_cast (show (n : ℝ) ≤ (K : ℝ) by linarith)
+  let j : Fin (2 * K + 1) := ⟨(n + (K : ℤ)).toNat, by omega⟩
+  have hj_shift : (j.val : ℝ) - (K : ℝ) = (n : ℝ) := by
+    have hnK : 0 ≤ n + (K : ℤ) := by omega
+    have hval : (j.val : ℤ) = n + (K : ℤ) := by
+      exact Int.toNat_of_nonneg hnK
+    exact_mod_cast (show (j.val : ℤ) - (K : ℤ) = n by omega)
+  have hsum : (∑ k : Fin (2 * K + 1),
+      cosineBump (x - 2 * π * ((k.val : ℝ) - (K : ℝ)))) =
+      cosineBump (x - 2 * π * ((j.val : ℝ) - (K : ℝ))) := by
+    apply Finset.sum_eq_single j
+    · intro k _ hkj
+      have hkv : k.val ≠ j.val := by
+        intro h
+        apply hkj
+        ext
+        exact h
+      rcases Nat.lt_or_ge k.val j.val with hlt | hge
+      · have hreal : (k.val : ℝ) + 1 ≤ (j.val : ℝ) := by
+          exact_mod_cast (show k.val + 1 ≤ j.val by omega)
+        have hshift : ((k.val : ℝ) - (K : ℝ)) + 1 ≤ (j.val : ℝ) - (K : ℝ) := by
+          linarith
+        have hmul := mul_le_mul_of_nonneg_left hshift (show 0 ≤ 2 * π by positivity)
+        apply cosineBump_eq_zero_of_ge_pi
+        nlinarith
+      · have hgt : j.val < k.val := by omega
+        have hreal : (j.val : ℝ) + 1 ≤ (k.val : ℝ) := by
+          exact_mod_cast (show j.val + 1 ≤ k.val by omega)
+        have hshift : ((j.val : ℝ) - (K : ℝ)) + 1 ≤ (k.val : ℝ) - (K : ℝ) := by
+          linarith
+        have hmul := mul_le_mul_of_nonneg_left hshift (show 0 ≤ 2 * π by positivity)
+        apply cosineBump_eq_zero_of_le_neg_pi
+        nlinarith
+    · intro hj
+      exact (hj (Finset.mem_univ j)).elim
+  rw [hsum, hj_shift]
+  have hb := cosineBump_eq_on_Icc (show x - 2 * π * (n : ℝ) ∈ Set.Icc (-π) π from
+    ⟨hy_lower, hy_upper⟩)
+  rw [hb]
+  have hcos : Real.cos (x - 2 * π * (n : ℝ)) = Real.cos x := by
+    rw [show x - 2 * π * (n : ℝ) = x - (n : ℝ) * (2 * π) by ring]
+    exact Real.cos_sub_int_mul_two_pi x n
+  rw [hcos]
+
+
+theorem cosineBump_mem_sigmaClassℝ :
+    cosineBump ∈ sigmaClassℝ cosineSquasher := by
+  refine ⟨2, ![2, -2], ![1, 1], ![π / 2, -(π / 2)], ?_⟩
+  ext x
+  simp [cosineBump, sigmaNetworkℝ, Fin.sum_univ_two]
+  ring_nf
+
+noncomputable def cosineTilingNetwork (K : ℕ) : ℝ → ℝ :=
+  fun x => (∑ j : Fin (2 * K + 1),
+    cosineBump (x - 2 * π * ((j.val : ℝ) - (K : ℝ)))) - 1
+
+theorem cosineTilingNetwork_mem_sigmaClassℝ (K : ℕ) :
+    cosineTilingNetwork K ∈ sigmaClassℝ cosineSquasher := by
+  have hterm : ∀ j : Fin (2 * K + 1),
+      (fun x => cosineBump (x - 2 * π * ((j.val : ℝ) - (K : ℝ)))) ∈
+        sigmaClassℝ cosineSquasher := by
+    intro j
+    have h := sigmaClassℝ_comp_affineMapℝ cosineBump_mem_sigmaClassℝ 1
+      (-(2 * π * ((j.val : ℝ) - (K : ℝ))))
+    simpa only [one_mul, sub_eq_add_neg] using h
+  have hsum : (fun x => ∑ j : Fin (2 * K + 1),
+      cosineBump (x - 2 * π * ((j.val : ℝ) - (K : ℝ)))) ∈
+      sigmaClassℝ cosineSquasher := by
+    have h := sigmaClassℝ_sum (fun _ : Fin (2 * K + 1) => (1 : ℝ))
+      (fun j x => cosineBump (x - 2 * π * ((j.val : ℝ) - (K : ℝ)))) hterm
+    simpa using h
+  have hconst : (fun _ : ℝ => (-1 : ℝ)) ∈ sigmaClassℝ cosineSquasher := by
+    refine ⟨1, fun _ => -2, fun _ => 0, fun _ => 0, ?_⟩
+    ext x
+    simp [sigmaNetworkℝ, cosineSquasher_zero]
+  have hadd := sigmaClassℝ_add_lambda hsum hconst
+  unfold cosineTilingNetwork
+  simpa only [sub_eq_add_neg] using hadd
+
+/-- **Lemma A.3** (Hornik, Stinchcombe & White 1989).
+For every squashing function `Ψ`, every `ε > 0`, and every `M > 0`, some
+one-dimensional `Σ'(Ψ)` network approximates `cos` uniformly on `[-M, M]`. -/
+theorem lemma_A_3 {Ψ : ℝ → ℝ} (hΨ : IsSquashing Ψ)
+    {ε M : ℝ} (hε : ε > 0) (hM : M > 0) :
+    ∃ f ∈ sigmaClassℝ Ψ, ∀ x ∈ Set.Icc (-M) M, |f x - Real.cos x| < ε := by
+  obtain ⟨K, hK⟩ := exists_sum_cosineBump M hM
+  let h := cosineTilingNetwork K
+  have hh : h ∈ sigmaClassℝ cosineSquasher := cosineTilingNetwork_mem_sigmaClassℝ K
+  obtain ⟨f, hfmem, hf⟩ := sigmaClassℝ_approx cosineSquasher_isSquashing
+    continuous_cosineSquasher hΨ hh hε
+  refine ⟨f, hfmem, ?_⟩
+  intro x hx
+  have hxeq : h x = Real.cos x := by
+    have hsum := hK x hx
+    dsimp [h, cosineTilingNetwork]
+    rw [hsum]
+    ring
+  rw [← hxeq]
+  exact hf x
 
 end HornikApproximation
