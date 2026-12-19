@@ -22,7 +22,7 @@ definitions in the project.
 |---|---|---|---|---|
 | Definitions | Done, scalar | Done, scalar | Done, function-level Haar formulation | Done, function-level Haar formulation |
 | Forward: convolution ⇒ equivariance | **Proved for arbitrary convolutional layers** | **Proved** | **Proved on integrable inputs** | **Proved on integrable activation sequences** |
-| Backward: equivariance ⇒ convolution | Not formalized | Not formalized | Not formalized | Not formalized |
+| Backward: equivariance ⇒ convolution | **Proved for complex-linear `φ`, before activation** | Not formalized | Not formalized | Not formalized |
 
 The compact arbitrary-layer theorems retain normalized-Haar/probability antecedents from their
 paper-facing specifications, although their proofs use only the convolution equation and explicit
@@ -46,6 +46,7 @@ theory, quotient `L²` decompositions, or analytic kernel reconstruction.
 | `CompactGroupCNN/Finite/QuotientConvolution.lean` | §4, Definition 4/equation (8), Case III; Appendix C, Lemma 1; §5 forward proof | Coset lifts, finite quotient convolution, descent, linearity, single-layer equivariance | **Proved definitions and theorems** |
 | `CompactGroupCNN/Finite/Fourier.lean` | §4.2, equations (13)–(14); Appendix D | Finite group convolution and matrix Fourier transform | **Proved group-case convolution theorem** |
 | `CompactGroupCNN/Finite/SingleLayer.lean` | §5, Definition 5 and Theorem 1, scalar single-layer specialization | Arbitrary and concrete finite convolutional layers | **Forward direction proved** |
+| `CompactGroupCNN/Finite/Converse.lean` | §5, Theorem 1, linear single-layer converse; Appendix E goal | Delta functions, kernel invariance, double-coset descent, filter reconstruction | **Complex-linear single-layer converse proved** |
 | `CompactGroupCNN/Finite/Multilayer.lean` | §3, Definition 3; §5, Definition 5 and Theorem 1 | Finite scalar network telescope, filters, activations, convolutional predicate | **Forward direction proved** |
 | `CompactGroupCNN/Compact/Convolution.lean` | §1, equation (1); §4, equation (6); §5 forward proof | Haar-integral convolution, bi-invariance, integrability, quotient descent | **Right invariance, descent, and equivariance proved** |
 | `CompactGroupCNN/Compact/SingleLayer.lean` | §5, scalar compact single-layer specialization | Compact layer, convolutional predicate, concrete integral filter layer | **Forward direction proved on integrable inputs** |
@@ -111,8 +112,40 @@ all satisfy `IsConvolutional` is activation-equivariant. It derives layerwise eq
 applies the generic telescope induction. `ofFilters_forward` gives the result directly for a
 network constructed from double-coset filters.
 
-These are scalar finite-group versions of the forward direction of Theorem 1. The converse is not
+These are scalar finite-group versions of the forward direction of Theorem 1. The linear
+single-layer converse is proved separately below; multilayer and compact converses are not
 formalized.
+
+### Finite linear single-layer converse
+
+`Finite/Converse.lean` proves `finite_singleLayer_converse`. For a complex-linear map
+
+```lean
+phi : (G ⧸ H → ℂ) →ₗ[ℂ] (G ⧸ K → ℂ)
+```
+
+on a finite group, equivariance of `phi` implies the existence of a double-coset filter `χ` such
+that
+
+```lean
+phi f (QuotientGroup.mk u) = quotientConvolution H K f χ u
+```
+
+for every `f` and `u`. The proof expands `f` in the identity-coset delta basis, defines the raw
+kernel by evaluating `phi` on that delta, and proves:
+
+- left-`H` invariance from equivariance and invariance of the identity-coset delta;
+- right-`K` invariance from the output quotient;
+- descent of the normalized kernel to `DoubleCoset H K`;
+- reconstruction of `phi` by linearity and finite-sum reindexing.
+
+Because `quotientConvolution` sums over every `v : G` without dividing by a coset size, the delta
+expansion counts each quotient representative `Nat.card H` times. The constructed filter therefore
+contains the factor `(Nat.card H : ℂ)⁻¹`.
+
+This converse concerns the **linear map `phi` before any pointwise activation**. It does not prove
+a converse for an arbitrary nonlinear map or for `σ ∘ phi` without additional hypotheses. For
+example, a nonzero constant map is equivariant but is not linear and need not be convolutional.
 
 ### Finite Fourier convolution
 
@@ -231,13 +264,13 @@ topological-group/Borel structures are explicit in the compact forward statement
 
 ## Next proof milestones
 
-1. Prove the finite single-layer converse directly using delta functions and kernel invariance.
-2. Add explicit layerwise hypotheses before attempting any multilayer converse.
-3. Develop an `L²` compact formulation with quotient measures and appropriate integrable or
+1. Add explicit layerwise linearity and activation hypotheses before attempting any nonlinear or
+   multilayer converse.
+2. Develop an `L²` compact formulation with quotient measures and appropriate integrable or
    square-integrable hypotheses.
-4. Develop or import the quotient `L²` and Peter–Weyl infrastructure needed for a compact
+3. Develop or import the quotient `L²` and Peter–Weyl infrastructure needed for a compact
    converse, including convergent double-coset kernel reconstruction.
-5. Add the paper's vector/matrix-valued channels (Definition 7) to the concrete specializations.
+4. Add the paper's vector/matrix-valued channels (Definition 7) to the concrete specializations.
 
 ## Building and checking
 
