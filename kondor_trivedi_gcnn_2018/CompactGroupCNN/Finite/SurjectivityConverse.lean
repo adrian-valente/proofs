@@ -1,7 +1,6 @@
 module
 
-public import CompactGroupCNN.Network.Reachability
-public import CompactGroupCNN.Finite.MultilayerConverse
+public import CompactGroupCNN.Finite.ReachabilityConverse
 
 @[expose] public section
 
@@ -17,8 +16,9 @@ theorem isConvolutional_of_fullLayerSurjective [Fintype G]
     (hSurjective : N.toGeneric.FullLayerSurjective)
     (hActivation : N.toGeneric.ActivationEquivariant) :
     N.IsConvolutional := by
-  apply N.isConvolutional_of_fullLayerEquivariant hLinear hInjective
-  exact CompactGroupCNN.Network.fullLayerEquivariant_of_activationEquivariant
-    N.toGeneric hSurjective hActivation
+  refine N.isConvolutional_of_reachable hLinear hInjective ?_ hActivation
+  intro ℓ
+  exact CompactGroupCNN.Network.reachable_of_fullLayerSurjective
+    N.toGeneric hSurjective ℓ.castSucc
 
 end CompactGroupCNN.Finite.Network

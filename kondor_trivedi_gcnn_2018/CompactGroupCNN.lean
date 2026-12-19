@@ -10,6 +10,7 @@ public import CompactGroupCNN.Finite.Converse
 public import CompactGroupCNN.Finite.InjectiveConverse
 public import CompactGroupCNN.Finite.Multilayer
 public import CompactGroupCNN.Finite.MultilayerConverse
+public import CompactGroupCNN.Finite.ReachabilityConverse
 public import CompactGroupCNN.Finite.SurjectivityConverse
 public import CompactGroupCNN.Finite.EndToEndCounterexample
 public import CompactGroupCNN.Compact.Convolution
