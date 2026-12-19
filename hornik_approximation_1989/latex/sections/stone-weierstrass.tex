@@ -1,0 +1,131 @@
+\section{Theorem 2.1: Stone--Weierstrass for $\Sigma\Pi$ networks}
+\label{sec:stone-weierstrass}
+
+The foundational result of Hornik--Stinchcombe--White is that $\Sigma\Pi$
+networks with \emph{any} continuous nonconstant activation are universally
+approximating. The proof is a direct application of the Stone--Weierstrass
+theorem, and it is the algebraic heart of the paper: unlike Cybenko's
+Hahn--Banach approach, no functional analysis beyond Stone--Weierstrass is
+needed.
+
+% =====================================================================
+\subsection{The mathematical idea}
+% =====================================================================
+
+The Stone--Weierstrass theorem states that a subalgebra of $C(K,\R)$, for $K$
+compact, is uniformly dense if and only if it separates points and vanishes
+nowhere. The strategy is therefore:
+
+\begin{enumerate}[label=\emph{(\alph*)},leftmargin=2em]
+  \item Show $\Sigma\Pi'(G)$ is an \emph{algebra}: closed under addition,
+    multiplication, and scalar multiplication. This is where the product units
+    are essential---the product of two sums of products is again a sum of
+    products.
+  \item Show $\Sigma\Pi'(G)$ \emph{contains all constants}. This uses only
+    that $G$ is nonconstant, hence takes some nonzero value.
+  \item Show $\Sigma\Pi'(G)$ \emph{separates points}: for any distinct
+    $x,y\in\R^r$, there is a $\Sigma\Pi$ network taking different values at
+    $x$ and $y$. This uses that $G$ is nonconstant, so there exist $a,b$ with
+    $G(a)\neq G(b)$, and that affine maps can send $x$ to $a$ and $y$ to $b$
+    simultaneously.
+\end{enumerate}
+
+Since $\R^r$ is not compact, one applies the Stone--Weierstrass theorem on
+each compact $K\subset\R^r$ separately, which is exactly what ``uniformly
+dense on compacta'' (Definition~2.7, Section~\ref{sec:foundations}) means.
+
+% =====================================================================
+\subsection{Theorem 2.1}
+% =====================================================================
+
+\begin{theorem}[Hornik--Stinchcombe--White, Theorem 2.1]
+\label{thm:2-1}
+Let $G:\R\to\R$ be any continuous nonconstant function. Then $\Sigma\Pi'(G)$
+is uniformly dense on compacta in $C'$: for every compact $K\subset\R^r$,
+every continuous $f:\R^r\to\R$, and every $\varepsilon>0$, there exists a
+$\Sigma\Pi$ network $g\in\Sigma\Pi'(G)$ with
+\[
+  \sup_{x\in K}\abs{g(x)-f(x)}<\varepsilon.
+\]
+\end{theorem}
+
+The formal statement is
+\leanref{theorem_2_1}{StoneWeierstrass}{282-L291}. Note that $G$ need only be
+continuous and nonconstant---no sigmoidal or squashing hypothesis is required.
+The price is that the result applies to $\Sigma\Pi$ networks (with product
+units), not yet to standard $\Sigma$ networks.
+
+% =====================================================================
+\subsection{Proof}
+% =====================================================================
+
+\begin{proof}
+We verify the three Stone--Weierstrass hypotheses for $\Sigma\Pi'(G)$ on each
+compact $K\subset\R^r$.
+
+\emph{Step 1: $\Sigma\Pi'(G)$ is an algebra.} Closure under addition,
+\leanref{sigmaPiClass_add}{StoneWeierstrass}{55-L57}, concatenates the two
+outer sums into a single sum over the disjoint union of index sets. Closure
+under scalar multiplication,
+\leanref{sigmaPiClass_smul}{StoneWeierstrass}{105-L107}, absorbs the scalar
+into the output weights $\beta_j$. Closure under multiplication,
+\leanref{sigmaPiClass_mul}{StoneWeierstrass}{118-L120}, expands the product
+of two sums into a double sum and observes that each cross-term
+$\bigl(\prod_k G(A_{jk})\bigr)\bigl(\prod_{k'} G(A'_{j'k'})\bigr)$ is itself a
+product of $G$-activations, hence a single $\Sigma\Pi$ term. This step is
+\emph{false} for $\Sigma$ networks: the product of two sums of activations is
+not a sum of activations. Product units are exactly what makes the algebra
+closure work.
+
+\emph{Step 2: constants.} Since $G$ is nonconstant, there exists $d\in\R$
+with $G(d)\neq0$
+(\leanref{exists_ne_zero_of_nonconstant}{StoneWeierstrass}{41-L43}). The
+constant function $x\mapsto G(d)$ is a $\Sigma\Pi$ network (a single term with
+one factor, zero weight vector, and bias $d$), and scaling by $c/G(d)$
+produces any constant $c$:
+\leanref{constant_mem_sigmaPiClass}{StoneWeierstrass}{175-L177}. In
+particular $\Sigma\Pi'(G)$ contains $1$ and vanishes nowhere.
+
+\emph{Step 3: point separation.} Let $x\neq y$ in $\R^r$. Pick a coordinate
+$i$ with $x_i\neq y_i$. Since $G$ is nonconstant, there exist $a,b$ with
+$G(a)\neq G(b)$
+(\leanref{exists_ne_of_nonconstant}{StoneWeierstrass}{34-L36}). Choose an
+affine map $A(z)=w\cdot z+c$ with $A(x)=a$ and $A(y)=b$: set $w$ to be zero in
+every coordinate except $i$, where $w_i=(a-b)/(x_i-y_i)$, and set
+$c=a-w_i x_i$. Then the single-unit network $z\mapsto G(A(z))$ belongs to
+$\Sigma\Pi'(G)$ and takes value $G(a)$ at $x$ and $G(b)$ at $y$, which differ.
+The formal proof is
+\leanref{sigmaPiSubalgebra_separatesPoints}{StoneWeierstrass}{230-L232}.
+
+\emph{Step 4: assemble via Stone--Weierstrass.} Package the continuous
+$\Sigma\Pi$ networks as a subalgebra of $C(\R^r,\R)$:
+\leanref{sigmaPiSubalgebra}{StoneWeierstrass}{192-L194}. By Steps 1--3 this
+subalgebra contains the constants and separates points. Applying the
+Stone--Weierstrass theorem on the compact set $K$ (Mathlib's
+\externalref{ContinuousMap.exists_mem_subalgebra_near_continuous_of_isCompact_of_separatesPoints}{StoneWeierstrass}{290-L291})
+yields a $\Sigma\Pi$ network $g$ with $\sup_{x\in K}|g(x)-f(x)|<\varepsilon$.
+\end{proof}
+
+\begin{leanbox}
+The subalgebra
+\leanref{sigmaPiSubalgebra}{StoneWeierstrass}{192-L194} is defined as a
+\texttt{Subalgebra ℝ C(Fin r → ℝ, ℝ)} whose carrier is the set of continuous
+maps whose underlying function lies in \texttt{sigmaPiClass G r}. The algebra
+fields (\texttt{add_mem'}, \texttt{mul_mem'}, \texttt{algebraMap_mem'}, etc.)
+are discharged by the closure lemmas above. The Stone--Weierstrass application
+is Mathlib's
+\texttt{ContinuousMap.exists_mem_subalgebra_near_continuous_of_isCompact_of_separatesPoints},
+which works on a compact subset of a not-necessarily-compact space---exactly
+the ``uniform density on compacta'' setting.
+\end{leanbox}
+
+\begin{remark}[What Theorem 2.1 does not provide]
+The theorem applies only to $\Sigma\Pi$ networks, not to standard $\Sigma$
+networks (which lack product units and do not form an algebra). Extending the
+result to $\Sigma$ networks requires the technical Lemmas A.2--A.5, which
+approximate cosine functions and trigonometric polynomials by $\Sigma$
+networks built from a squashing activation; see
+Section~\ref{sec:approximation}. The extension from continuous targets $C'$ to
+measurable targets $M'$ uses the $\rho_\mu$ metric of
+Section~\ref{sec:metrics}.
+\end{remark}

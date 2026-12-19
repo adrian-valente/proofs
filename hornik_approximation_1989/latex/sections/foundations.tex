@@ -1,0 +1,197 @@
+\section{Foundations: networks, squashing functions, and metrics}
+\label{sec:foundations}
+
+This section introduces the basic objects of Hornik--Stinchcombe--White's
+paper: affine maps, the network classes $\Sigma'(G)$ and $\Sigma\Pi'(G)$,
+squashing functions, and the modes of convergence in which the approximation
+theorems are stated. Throughout, $r\in\N$ is the input dimension and vectors
+in $\R^r$ are written $x=(x_1,\dots,x_r)$. In Lean, $\R^r$ is represented as
+the type `Fin r → ℝ` of functions from a finite index type to $\R$, matching
+the Cybenko formalization in the sibling project.
+
+% =====================================================================
+\subsection{Affine maps (Definition 2.1)}
+% =====================================================================
+
+\begin{definition}[Affine map]
+An \emph{affine map} on $\R^r$ is a function $A:\R^r\to\R$ of the form
+\[
+  A(x)=w\cdot x+b=\sum_{i=1}^{r}w_i\,x_i+b,
+\]
+where $w\in\R^r$ is a \emph{weight vector} and $b\in\R$ is a \emph{bias}. The
+set of all affine maps on $\R^r$ is denoted $A^r$.
+\end{definition}
+
+The formal definition is \leanref{affineMap}{Basic}{47-L48}. Every affine map
+is continuous (\leanref{continuous_affineMap}{Basic}{55-L57}) and therefore
+measurable (\leanref{measurable_affineMap}{Basic}{60-L61}). These facts are
+used silently throughout the formalization whenever a network output must be
+packaged as a continuous or measurable function on $\R^r$.
+
+% =====================================================================
+\subsection{$\Sigma$ networks (Definition 2.2)}
+% =====================================================================
+
+\begin{definition}[$\Sigma$ network]
+Let $G:\R\to\R$ be an \emph{activation function}. A \emph{$\Sigma$ network}
+(single hidden layer feedforward network) is a function $f:\R^r\to\R$ of the
+form
+\[
+  f(x)=\sum_{j=1}^{N}\beta_j\,G\bigl(A_j(x)\bigr),
+\]
+where $N\in\N$, the $\beta_j\in\R$ are \emph{output weights}, and each
+$A_j\in A^r$ is an affine pre-activation. The class of all such functions is
+denoted $\Sigma'(G)$.
+\end{definition}
+
+The explicit sum is formalized as
+\leanref{sigmaNetwork}{Basic}{69-L71}, and the full class $\Sigma'(G)$ as
+\leanref{sigmaClass}{Basic}{94-L96}. When $G$ is continuous, every $\Sigma$
+network is continuous:
+\leanref{continuous_sigmaNetworkAffine}{Basic}{84-L86}.
+
+% =====================================================================
+\subsection{Squashing functions (Definition 2.3)}
+% =====================================================================
+
+\begin{definition}[Squashing function]
+A function $\Psi:\R\to\R$ is a \emph{squashing function} if:
+\begin{enumerate}[label=\emph{(\roman*)},leftmargin=2em]
+  \item $\Psi$ maps into $[0,1]$: $\quad 0\le\Psi(t)\le1$ for all $t\in\R$;
+  \item $\Psi$ is non-decreasing: $\quad s\le t\implies\Psi(s)\le\Psi(t)$;
+  \item $\Psi(t)\to1$ as $t\to+\infty$;
+  \item $\Psi(t)\to0$ as $t\to-\infty$.
+\end{enumerate}
+\end{definition}
+
+The formal predicate is \leanref{IsSquashing}{Basic}{179-L184}. Note that
+\emph{continuity is not required}: a squashing function may have jump
+discontinuities. This is a key point of departure from Cybenko's setting,
+where the activation is assumed continuous and sigmoidal.
+
+Three elementary consequences of the definition are used repeatedly.
+
+\paragraph{Boundedness.} Since $\Psi$ takes values in $[0,1]$, it is bounded
+in absolute value by $1$:
+\leanref{IsSquashing.abs_le_one}{Squashing}{44-L45}. The explicit boundedness
+witness is \leanref{IsSquashing.bounded}{Squashing}{51-L53}.
+
+\paragraph{Thresholds.} For any $\varepsilon>0$ there exists $M>0$ such that
+$\Psi(-M)<\varepsilon$ and $\Psi(M)>1-\varepsilon$:
+\leanref{IsSquashing.exists_threshold}{Squashing}{107-L110}. This is the key
+property used to approximate step functions by scaled squashing functions: by
+taking $M$ large, $\Psi$ is arbitrarily close to $0$ on $(-\infty,-M]$ and
+arbitrarily close to $1$ on $[M,\infty)$. Monotonicity extends the pointwise
+bounds to whole rays
+(\leanref{IsSquashing.exists_threshold_ray}{Squashing}{135-L137}).
+
+\paragraph{Measurability.} A monotone function on $\R$ has at most countably
+many discontinuities and is therefore Borel measurable. Hence every squashing
+function is measurable:
+\leanref{IsSquashing.measurable}{Basic}{219-L220}. Composing with an affine
+map preserves measurability
+(\leanref{IsSquashing.ridge_measurable}{Squashing}{244-L246}), so ridge
+functions $x\mapsto\Psi(A(x))$ built from a squashing $\Psi$ are measurable
+even when $\Psi$ is discontinuous.
+
+\begin{leanbox}
+The predicate `IsSquashing` is a conjunction of four fields: the bounding
+condition, monotonicity, and the two limit statements. Individual properties
+are extracted by projection lemmas such as
+\leanref{IsSquashing.monotone}{Basic}{194-L195} and
+\leanref{IsSquashing.tendsto_atTop}{Basic}{198-L200}. The scaling behaviour
+$\Psi(kt+\varphi)\to 1$ (for $t>0$) or $\to 0$ (for $t<0$) as $k\to\infty$ is
+packaged in
+\leanref{IsSquashing.tendsto_scaling}{Squashing}{203-L205} and drives the
+approximation lemmas of Section~\ref{sec:approximation}.
+\end{leanbox}
+
+% =====================================================================
+\subsection{$\Sigma\Pi$ networks (Definition 2.4)}
+% =====================================================================
+
+\begin{definition}[$\Sigma\Pi$ network]
+A \emph{$\Sigma\Pi$ network} (sigma-pi network) is a function $f:\R^r\to\R$
+of the form
+\[
+  f(x)=\sum_{j=1}^{N}\beta_j\,\prod_{k=1}^{l_j}G\bigl(A_{jk}(x)\bigr),
+\]
+where $N,l_j\in\N$, $\beta_j\in\R$, and each $A_{jk}\in A^r$ is an affine
+map. The class of all such functions is denoted $\Sigma\Pi'(G)$.
+\end{definition}
+
+The explicit sum-of-products is formalized as
+\leanref{sigmaPiNetwork}{Basic}{111-L113}, and the full class $\Sigma\Pi'(G)$
+as \leanref{sigmaPiClass}{Basic}{143-L145}. The inner product index $l_j$ can
+vary with $j$, allowing each term in the outer sum to have a different number
+of factors. When $G$ is continuous, every $\Sigma\Pi$ network is continuous:
+\leanref{continuous_sigmaPiNetworkAffine}{Basic}{129-L131}.
+
+The crucial algebraic feature of $\Sigma\Pi$ networks---and the reason
+Theorem 2.1 is proved for them first---is that $\Sigma\Pi'(G)$ is closed
+under multiplication: the product of two sums of products is again a sum of
+products. This is developed in Section~\ref{sec:stone-weierstrass}.
+
+\paragraph{$\Sigma$ networks are a special case.} Taking $l_j=1$ for all $j$
+reduces a $\Sigma\Pi$ network to a $\Sigma$ network, so
+$\Sigma'(G)\subseteq\Sigma\Pi'(G)$:
+\leanref{sigmaClass_subset_sigmaPiClass}{Basic}{158-L160}.
+
+% =====================================================================
+\subsection{Function classes (Definition 2.5)}
+% =====================================================================
+
+\begin{definition}[Function classes $C'$ and $M'$]
+Write $C'$ (or $C^r$) for the class of continuous functions $\R^r\to\R$, and
+$M'$ (or $M^r$) for the class of Borel measurable functions $\R^r\to\R$.
+\end{definition}
+
+These are formalized as \leanref{continuousClass}{Basic}{242-L243} and
+\leanref{measurableClass}{Basic}{246-L247}. Since every continuous function is
+measurable, $C'\subseteq M'$
+(\leanref{continuousClass_subset_measurableClass}{Basic}{250-L252}).
+
+% =====================================================================
+\subsection{Uniform density on compacta (Definition 2.7)}
+% =====================================================================
+
+\begin{definition}[Uniform density on compacta]
+A class $S$ of functions $\R^r\to\R$ is \emph{uniformly dense on compacta} in
+a class $T$ if for every compact set $K\subset\R^r$, every $f\in T$, and every
+$\varepsilon>0$, there exists $g\in S$ such that
+\[
+  \sup_{x\in K}\abs{g(x)-f(x)}<\varepsilon.
+\]
+\end{definition}
+
+The formal predicate is
+\leanref{UniformDenseOnCompacta}{Basic}{262-L266}. This is the primary mode of
+convergence for the paper's approximation theorems: unlike Cybenko's setting
+on the unit cube, the domain here is all of $\R^r$, and density is required on
+every compact subset simultaneously. The predicate is antitone in the target
+class: if $S$ is dense in $T'$ and $T\subseteq T'$, then $S$ is dense in $T$
+(\leanref{UniformDenseOnCompacta.mono_right}{Basic}{269-L271}).
+
+% =====================================================================
+\subsection{The $\rho_\mu$ metric (Definition 2.9)}
+% =====================================================================
+
+Let $\mu$ be a probability measure on $(\R^r,\mathcal B^r)$.
+
+\begin{definition}[$\rho_\mu$ metric]
+For measurable $f,g:\R^r\to\R$, define
+\[
+  \rho_\mu(f,g)
+  =\inf\bigl\{\varepsilon>0:\;
+    \mu\{x:\abs{f(x)-g(x)}>\varepsilon\}<\varepsilon\bigr\}.
+\]
+\end{definition}
+
+The formal definition is \leanref{rhoMu}{Basic}{291-L293}. Two functions are
+close in $\rho_\mu$ when there is only a small probability that they differ
+significantly; $\rho_\mu$-convergence is equivalent to convergence in measure
+(or in probability). This metric allows the approximation theorems to cover
+merely \emph{measurable} target functions, not just continuous ones. Its
+properties---equivalence with convergence in measure, the implication from
+uniform convergence on compacta, and the density of continuous functions in
+$M'$ under $\rho_\mu$---are developed in Section~\ref{sec:metrics}.

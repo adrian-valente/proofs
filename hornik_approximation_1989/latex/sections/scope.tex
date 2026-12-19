@@ -1,0 +1,134 @@
+\clearpage
+\section{Formalization scope and proof audit}
+\label{sec:scope}
+
+\subsection{Result-by-result scope}
+
+The word ``formalized'' below means that a Lean declaration proves the stated
+result from the listed hypotheses, without ``sorry'' or a custom axiom. It does
+not mean that every theorem appearing anywhere in the paper has been proved.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Paper result} & \textbf{Status} & \textbf{Formal statement and comment} \\
+\midrule
+Theorem 2.1 & Full &
+\leanref{theorem_2_1}{StoneWeierstrass}{282-L291}.
+$\Sigma\Pi$ networks with any continuous nonconstant activation $G$; uniform
+density on compacta via Stone--Weierstrass.\\
+\midrule
+Theorem 2.2 & Full &
+\leanref{theorem_2_2}{Theorems}{128-L131}.
+$\rho_\mu$-density of $\Sigma\Pi(G)$ in the measurable class, for any
+probability measure $\mu$.\\
+\midrule
+Theorem 2.3 & Full &
+\leanref{theorem_2_3}{Theorems}{383-L386}.
+Squashing activations suffice for $\Sigma\Pi$ networks; uniform density on
+compacta and $\rho_\mu$-density are proved as a conjunction.\\
+\midrule
+Theorem 2.4 & Full &
+\leanref{theorem_2_4}{Theorems}{453-L456}.
+Standard $\Sigma$ networks with a squashing activation; both uniform density
+on compacta and $\rho_\mu$-density in the measurable class.\\
+\midrule
+Theorem 2.5 & Full &
+\leanref{theorem_2_5}{Corollaries}{232-L235}.
+Finite interpolation: if $\Psi$ attains $0$ and $1$, some $\Sigma(\Psi)$
+network fits any finite data set exactly.\\
+\midrule
+Corollary 2.1 & Full &
+\leanref{corollary_2_1}{Corollaries}{344-L347}.
+Uniform approximation on a compact set of measure $>1-\varepsilon$; the proof
+avoids Lusin and Tietze (see below).\\
+\midrule
+Corollary 2.7 & Full &
+\leanref{corollary_2_7}{Corollaries}{616-L619}.
+$l$-layer networks remain uniformly dense on compacta, by induction on
+depth via Lemma A.6.\\
+\midrule
+Lemma 2.1 & Full &
+\leanref{lemma_2_1}{Metrics}{333-L335}.
+$\rho_\mu$-convergence is equivalent to convergence in measure together with
+$\int\min(\abs{f_n-g},1)\dd\mu\to0$.\\
+\midrule
+Lemma 2.2 & Full &
+\leanref{lemma_2_2}{Metrics}{349-L351}.
+Uniform convergence on compacta implies $\rho_\mu$-convergence, using inner
+regularity of $\mu$.\\
+\midrule
+Lemma A.1 & Full &
+\leanref{lemma_A_1}{Metrics}{588-L590}.
+Continuous functions are $\rho_\mu$-dense in the measurable class; includes a
+truncation argument for non-integrable $f$.\\
+\midrule
+Lemma A.2 & Full &
+\leanref{lemma_A_2}{Approximation}{737-L740}.
+A continuous squashing function is uniformly approximable on $\R$ by
+$\Sigma(\Psi)$ networks bounded in $[0,1]$.\\
+\midrule
+Lemma A.3 & Full &
+\leanref{lemma_A_3}{CosineSquasher}{591-L594}.
+Cosine is approximable uniformly on $[-M,M]$ by $\Sigma(\Psi)$ networks, via a
+finite period tiling (see below).\\
+\midrule
+Lemma A.4 & Full &
+\leanref{lemma_A_4}{CosineSquasher}{616-L619}.
+Finite sums of cosines of affine maps are approximable on compacta by
+$\Sigma(\Psi)$ networks.\\
+\midrule
+Lemma A.5 & Full &
+\leanref{lemma_A_5}{LemmaA5}{189-L191}.
+Key reduction from $\Sigma\Pi$ to $\Sigma$: $\Sigma(\Psi)$ is uniformly dense
+on compacta in the continuous class, via Theorem 2.1 applied to cosine.\\
+\midrule
+Lemma A.6 & Full &
+\leanref{lemma_A_6}{Approximation}{482-L485}.
+Composition lemma: density of $F$ and of $G$ yields density of
+$\{f\circ g\}$; the engine behind the multi-layer Corollary 2.7.\\
+\midrule
+Corollary 2.2 & Not formalized & $L_p$-approximation for $1\le p<\infty$.\\
+\midrule
+Corollary 2.3 & Not formalized & $L_p$-approximation on the unit cube
+$[0,1]^r$.\\
+\midrule
+Corollaries 2.4--2.6 & Not formalized & Finite-support functions, Boolean
+functions, and multi-output networks.\\
+\midrule
+$\Sigma\Pi_l^{r,s}$ variant & Not formalized & The multi-layer, multi-output
+$\Sigma\Pi$ architecture discussed in the paper's Section 2.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Differences from the paper's presentation}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Lemma A.2.} The paper builds the approximating threshold
+  sequence iteratively. The formal proof instead applies the intermediate
+  value theorem independently at each step and uses a monotonicity argument to
+  order the thresholds, which is cleaner in Lean's dependent type system.
+  \item \textbf{Lemma A.3.} The paper rescales a single cosine squasher. The
+  formal proof tiles the interval $[-M,M]$ with finitely many shifted cosine
+  bumps, handling arbitrary interval sizes uniformly.
+  \item \textbf{Corollary 2.1.} The paper invokes Lusin's theorem and the
+  Tietze extension theorem. The formalization avoids both, combining Lemma A.1
+  (continuous $\rho_\mu$-density) with inner regularity of the measure.
+\end{itemize}
+
+\subsection{Verification at the permalink commit}
+
+During the formalization review at commit \texttt{bd38dcd}, the reviewers ran
+\texttt{lake build} and reported 18{,}503 jobs with zero errors. Every file was
+checked for \texttt{sorry}: there are zero occurrences across the project. The
+principal declarations were also audited with \texttt{\#print axioms}. Their
+only axiomatic dependencies are Lean's standard \texttt{propext},
+\texttt{Classical.choice}, and \texttt{Quot.sound}; there is no
+\texttt{sorryAx} or project-specific axiom.
+
+The source and build instructions are in the
+\href{https://github.com/adrian-valente/proofs/tree/bd38dcd97660319bddf8678010f74ca2494b66ca/hornik_approximation_1989}{project
+at the same permalink commit}. This LaTeX document adds exposition only; it does
+not change the formal statements or their hypotheses.

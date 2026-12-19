@@ -1,0 +1,155 @@
+\section{Corollaries and extensions}
+\label{sec:corollaries}
+
+The main theorems establish density of network classes in $C'$ and $M'$. This
+section derives three consequences that appear separately in the paper:
+approximation on a compact set of arbitrarily large measure (Corollary~2.1),
+exact representation on finite point sets (Theorem~2.5), and universality of
+multi-layer architectures (Corollary~2.7).
+
+% =====================================================================
+\subsection{Corollary 2.1: approximation on large-measure compact sets}
+% =====================================================================
+
+\begin{corollary}[Hornik's Corollary 2.1]
+\label{cor:2-1}
+Let $\Psi$ be a squashing function, let $\mu$ be a probability measure on
+$\R^r$, and let $g:\R^r\to\R$ be measurable. For every $\varepsilon>0$, there
+exist a compact set $K\subset\R^r$ and a network $f\in\Sigma'(\Psi)$ such that
+$\mu(K)>1-\varepsilon$ and $|f(x)-g(x)|<\varepsilon$ for all $x\in K$.
+\end{corollary}
+
+\begin{proof}
+The paper derives this from Lusin's theorem and the Tietze extension theorem.
+The formalization avoids both, using Lemma~\ref{lem:A-1} and inner regularity
+instead. By Lemma~\ref{lem:A-1}, pick a continuous $h$ with
+$\rho_\mu(g,h)<\varepsilon/2$. From the definition of $\rho_\mu$, there is
+$\delta\in(0,\varepsilon/2)$ with
+$\mu\{x:\delta<|g(x)-h(x)|\}<\delta$. Let $B=\{x:\delta<|g(x)-h(x)|\}$; then
+$\mu(B)<\varepsilon/2$. By inner regularity, pick a compact $K\subset B^c$
+with $\mu(B^c\setminus K)<\varepsilon/2$. Then
+$K^c=B\cup(B^c\setminus K)$, so $\mu(K^c)<\varepsilon$ and therefore
+$\mu(K)>1-\varepsilon$ since $\mu$ is a probability measure. By the uniform
+density of $\Sigma'(\Psi)$ in $C'$ (Theorem~\ref{thm:2-4}), pick
+$f\in\Sigma'(\Psi)$ with $|f(x)-h(x)|<\varepsilon/2$ for all $x\in K$. For
+$x\in K\subset B^c$ we have $|g(x)-h(x)|\le\delta<\varepsilon/2$, so the
+triangle inequality gives $|f(x)-g(x)|<\varepsilon$.
+\end{proof}
+
+The formal statement is
+\leanref{corollary_2_1}{Corollaries}{344-L347}.
+
+\begin{remark}[Avoiding Lusin and Tietze]
+The paper's proof uses Lusin's theorem to find a large compact set on which
+$g$ is continuous, then Tietze extension to extend $g|_K$ to a continuous
+function on $\R^r$. Neither theorem is readily available in Mathlib. The
+formal proof replaces them with Lemma~\ref{lem:A-1} (which produces a
+continuous $h$ close to $g$ in the $\rho_\mu$ metric) and inner regularity
+(which extracts a large compact set where $g$ and $h$ are uniformly close).
+The final approximation step---uniform density of $\Sigma'(\Psi)$ on $K$---is
+identical to the paper's.
+\end{remark}
+
+% =====================================================================
+\subsection{Theorem 2.5: exact representation on finite points}
+% =====================================================================
+
+Density results say that networks can approximate any function arbitrarily
+well. Theorem~2.5 shows that, under a mild additional hypothesis, networks can
+\emph{interpolate} any finite data set exactly.
+
+\begin{theorem}[Hornik's Theorem 2.5]
+\label{thm:2-5}
+Let $\Psi$ be a squashing function that achieves the values $0$ and $1$: there
+exist $a,b\in\R$ with $\Psi(a)=0$ and $\Psi(b)=1$. Given $n$ distinct points
+$x_1,\dots,x_n\in\R^r$ and target values $y_1,\dots,y_n\in\R$, there exists
+$f\in\Sigma'(\Psi)$ such that $f(x_i)=y_i$ for all $i=1,\dots,n$.
+\end{theorem}
+
+\begin{proof}
+The proof reduces to the one-dimensional case by projection. Choose a linear
+functional $p:\R^r\to\R$ that separates the points: $p\cdot x_i\ne p\cdot x_j$
+for $i\ne j$. Such a $p$ exists because the set of ``bad'' functionals (those
+with $p\cdot(x_i-x_j)=0$ for some pair $i\ne j$) is a finite union of
+hyperplanes, hence cannot cover $\R^r$. Set $t_i=p\cdot x_i$; the $t_i$ are
+distinct real numbers. The one-dimensional case
+\leanref{exists_sigmaClassℝ_exact}{Corollaries}{83-L86} produces
+$h\in\Sigma'(\Psi)$ on $\R$ with $h(t_i)=y_i$, and composing with the affine
+map $x\mapsto p\cdot x$ lifts $h$ to $f=h\circ(p\cdot)\in\Sigma'(\Psi)$ on
+$\R^r$ with $f(x_i)=y_i$.
+
+The one-dimensional case proceeds by induction on $n$. Remove the maximum
+point $t_{\max}$, apply the induction hypothesis to the remaining $n-1$ points
+to get $h'$, then add a steeply scaled squashing function
+$c\cdot\Psi(M(x-t_{\max})+b)$ that vanishes at all remaining points and
+adjusts the value at $t_{\max}$. The helpers
+\leanref{IsSquashing.eq_zero_of_le}{Corollaries}{30-L32} and
+\leanref{IsSquashing.eq_one_of_ge}{Corollaries}{39-L41} ensure that once
+$\Psi$ achieves $0$ at $a$ and $1$ at $b$, it stays at $0$ on $(-\infty,a]$
+and at $1$ on $[b,\infty)$ by monotonicity; choosing $M$ large enough forces
+the argument $M(t_i-t_{\max})+b\le a$ for all $i$ with $t_i<t_{\max}$.
+\end{proof}
+
+The formal statement is
+\leanref{theorem_2_5}{Corollaries}{232-L235}.
+The hypothesis that $\Psi$ achieves $0$ and $1$ is satisfied by any
+\emph{continuous} squashing function (by the intermediate value theorem) but
+not by all squashing functions; a discontinuous squashing function may jump
+over $0$ or $1$.
+
+% =====================================================================
+\subsection{Corollary 2.7: multi-layer networks}
+% =====================================================================
+
+Theorem~2.4 shows that one hidden layer suffices. Corollary~2.7 shows that
+\emph{adding} layers preserves universality: networks with any number $l\ge1$
+of hidden layers are also universal approximators.
+
+The class of $2$-layer networks is defined as
+\leanref{sigmaClass2Layer}{Corollaries}{536-L538}:
+$\Sigma_2^{r,1}(\Psi)=\{f\circ g : g\in\Sigma'(\Psi)\text{ on }\R^r,\
+f\in\Sigma'(\Psi)\text{ on }\R\}$. The general $l$-layer class is defined
+recursively by
+\leanref{sigmaClassLayer}{Corollaries}{592-L594}:
+$\Sigma_1^{r,1}(\Psi)=\Sigma'(\Psi)$ and
+$\Sigma_{l+1}^{r,1}(\Psi)=\{f\circ g : g\in\Sigma_l^{r,1}(\Psi),\
+f\in\Sigma'(\Psi)\text{ on }\R\}$.
+
+\begin{corollary}[Hornik's Corollary 2.7]
+\label{cor:2-7}
+Let $\Psi$ be a squashing function. For every $l\ge1$, every $r\in\N$, and
+every probability measure $\mu$ on $\R^r$, the class $\Sigma_l^{r,1}(\Psi)$ of
+$l$-layer feedforward networks is uniformly dense on compacta in $C'$ and
+$\rho_\mu$-dense in $M'$.
+\end{corollary}
+
+\begin{proof}
+The key ingredient is the composition lemma
+Lemma~\ref{lem:A-6}: if $F$ is a class of functions $\R\to\R$ uniformly dense
+on compacta in $C^1$ and $G$ is a class of functions $\R^r\to\R$ uniformly
+dense on compacta in $C^r$, then the composition class
+$\{f\circ g:g\in G,f\in F\}$ is uniformly dense on compacta in $C^r$. The
+proof approximates a target $h$ first by $g\in G$ within $\varepsilon/2$ on
+$K$, then approximates the identity on a compact interval containing $g(K)$ by
+$f\in F$ within $\varepsilon/2$, and combines by the triangle inequality.
+
+For $l=2$, take $F=\Sigma'(\Psi)$ on $\R$ (dense by the one-dimensional
+analogue of Theorem~\ref{thm:2-4}) and $G=\Sigma'(\Psi)$ on $\R^r$ (dense by
+Theorem~\ref{thm:2-4}). Lemma~\ref{lem:A-6} then gives the two-layer case
+\leanref{corollary_2_7_two_layers}{Corollaries}{577-L580}. The general case
+follows by induction on $l$: the base case $l=1$ is Theorem~\ref{thm:2-4}, and
+the inductive step applies Lemma~\ref{lem:A-6} with $F=\Sigma'(\Psi)$ on $\R$
+and $G=\Sigma_l^{r,1}(\Psi)$. The formal statement for all $l$ is
+\leanref{corollary_2_7}{Corollaries}{616-L619}. The $\rho_\mu$-density version
+\leanref{corollary_2_7_rhoMu}{Corollaries}{649-L652} follows from uniform
+density via \leanref{uniformDenseOnCompacta_imp_rhoMuDense}{Theorems}{68-L71}
+and Lemma~\ref{lem:A-1}, exactly as in Theorem~\ref{thm:2-2}.
+\end{proof}
+
+\begin{remark}[One layer is enough]
+Corollary~2.7 shows that depth does not enlarge the class of approximable
+functions---one hidden layer already suffices. Depth can, however, reduce the
+\emph{number of units} needed for a given accuracy, which is the subject of
+later work on approximation rates and is outside the scope of this
+formalization.
+\end{remark}

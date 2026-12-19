@@ -1,0 +1,272 @@
+\section{The $\rho_\mu$ metric and convergence lemmas}
+\label{sec:metrics}
+
+This section develops the metric $\rho_\mu$ (Definition~2.9 of the paper) on
+measurable functions, proves the equivalence of three notions of convergence
+(Lemma~2.1), shows that uniform convergence on compacta implies
+$\rho_\mu$-convergence (Lemma~2.2), and establishes that continuous functions
+are $\rho_\mu$-dense in the measurable functions (Lemma~A.1). These results
+are the measure-theoretic foundation for the approximation theorems in the
+$\rho_\mu$ and $L_p$ settings.
+
+\subsection{The $\rho_\mu$ metric}
+
+Let $\mu$ be a probability measure on $\R^r$. For measurable functions
+$f, g : \R^r \to \R$, the metric $\rho_\mu$ measures the probability that $f$
+and $g$ differ significantly:
+\[
+  \rho_\mu(f, g)
+  \;=\;
+  \inf\bigl\{\,\varepsilon > 0 \;:\;
+  \mu\{x : |f(x) - g(x)| > \varepsilon\} < \varepsilon\,\bigr\}.
+\]
+Two functions are close in this metric if there is only a small probability
+that they differ by more than a small amount. The formal definition is
+\leanref{rhoMu}{Basic}{291-L293}, which takes the infimum over the set of
+$\varepsilon > 0$ satisfying the measure condition.
+
+\begin{leanbox}
+The definition uses $\texttt{sInf}$ over a set of reals. The set is nonempty
+because $\mu$ is a probability measure: for any $\varepsilon > 1$, the measure
+of $\{x : |f(x)-g(x)| > \varepsilon\}$ is at most $1 < \varepsilon$. This is
+proved in \leanref{rhoMu\_set\_nonempty}{Metrics}{27-L39}.
+\end{leanbox}
+
+The two most basic properties are nonnegativity and boundedness by $1$:
+
+\begin{proposition}
+For all measurable $f, g$, we have $0 \le \rho_\mu(f, g) \le 1$.
+\end{proposition}
+
+\begin{proof}
+Nonnegativity
+(\leanref{rhoMu\_nonneg}{Metrics}{45-L46})
+follows because every $\varepsilon$ in the defining set is positive, so the
+infimum is nonnegative. The upper bound
+(\leanref{rhoMu\_le\_one}{Metrics}{50-L51})
+holds because for any $\delta > 0$, the value $1 + \delta$ belongs to the
+defining set: $\mu\{x : |f(x)-g(x)| > 1+\delta\} \le 1 < 1+\delta$. Hence
+$\rho_\mu(f,g) \le 1+\delta$ for all $\delta > 0$, giving
+$\rho_\mu(f,g) \le 1$.
+\end{proof}
+
+A useful characterization of strict inequality is
+\leanref{rhoMu\_lt\_iff}{Metrics}{67-L78}: for $\varepsilon > 0$,
+$\rho_\mu(f,g) < \varepsilon$ if and only if there exists
+$\delta \in (0, \varepsilon)$ with
+$\mu\{x : |f(x)-g(x)| > \delta\} < \delta$.
+
+\subsection{Lemma 2.1: equivalence of convergence notions}
+
+Lemma~2.1 of the paper states that three notions of convergence for a sequence
+of measurable functions $f_n \to f$ are equivalent:
+\begin{enumerate}[label=\emph{(\alph*)},leftmargin=2em]
+  \item $\rho_\mu(f_n, f) \to 0$;
+  \item convergence in measure: for every $\varepsilon > 0$,
+    $\mu\{x : |f_n(x) - f(x)| > \varepsilon\} \to 0$;
+  \item $\int \min(|f_n - f|, 1) \, d\mu \to 0$.
+\end{enumerate}
+
+\begin{lemma}[Lemma 2.1]
+\label{lem:2-1}
+Let $f_n, f$ be measurable. Then (a), (b), and (c) above are equivalent.
+\end{lemma}
+
+The formal statement
+(\leanref{lemma\_2\_1}{Metrics}{333-L335})
+packages (a)$\leftrightarrow$(b) and (b)$\leftrightarrow$(c) together. We
+prove each direction separately.
+
+\paragraph{(a) $\leftrightarrow$ (b): $\rho_\mu$-convergence iff convergence in measure.}
+
+\begin{proof}
+The forward direction
+(\leanref{tendsto\_rhoMu\_iff\_tendsto\_measure}{Metrics}{104-L106})
+proceeds as follows. Given $\varepsilon, \delta > 0$, set
+$\eta = \min(\varepsilon, \delta)$. For sufficiently large $n$ we have
+$\rho_\mu(f_n, f) < \eta$. By the characterization
+\leanref{rhoMu\_lt\_iff}{Metrics}{67-L78}, there exists
+$\theta \in (0, \eta)$ with
+$\mu\{x : |f_n(x)-f(x)| > \theta\} < \theta$. Since
+$\{x : |f_n(x)-f(x)| > \varepsilon\} \subseteq
+ \{x : |f_n(x)-f(x)| > \theta\}$ (because $\theta < \eta \le \varepsilon$),
+monotonicity of measure gives
+$\mu\{x : |f_n(x)-f(x)| > \varepsilon\} < \theta < \delta$.
+
+For the reverse direction, given $\delta > 0$, apply the hypothesis with
+$\varepsilon = \delta/2$. For large $n$ we have
+$\mu\{x : |f_n(x)-f(x)| > \delta/2\} < \delta/2$. Then $\delta/2$ itself
+belongs to the defining set for $\rho_\mu(f_n, f)$, so
+$\rho_\mu(f_n, f) \le \delta/2 < \delta$ by
+\leanref{rhoMu\_le\_of\_measure\_lt}{Metrics}{81-L84}.
+\end{proof}
+
+\paragraph{(b) $\to$ (c): convergence in measure implies $L_1$ convergence of the truncated difference.}
+
+\begin{proof}
+The proof
+(\leanref{tendsto\_integral\_min\_of\_tendsto\_measure}{Metrics}{180-L182})
+splits the integral over the set
+$A_n = \{x : |f_n(x)-f(x)| > \varepsilon\}$ and its complement. On the
+complement, $|f_n(x)-f(x)| \le \varepsilon$, so
+$\min(|f_n(x)-f(x)|, 1) \le \varepsilon$. On $A_n$, we use the trivial bound
+$\min(|f_n(x)-f(x)|, 1) \le 1$. Integrating the pointwise inequality
+\[
+  \min(|f_n(x)-f(x)|, 1)
+  \;\le\;
+  \varepsilon + \mathbf{1}_{A_n}(x)
+\]
+gives
+\[
+  \int \min(|f_n-f|, 1) \, d\mu
+  \;\le\;
+  \varepsilon + \mu(A_n).
+\]
+Given $\delta > 0$, choose $\varepsilon = \delta/2$. For large $n$,
+convergence in measure gives $\mu(A_n) < \delta/2$, so the integral is
+bounded by $\delta/2 + \delta/2 = \delta$.
+\end{proof}
+
+\paragraph{(c) $\to$ (b): $L_1$ convergence of the truncated difference implies convergence in measure.}
+
+\begin{proof}
+The proof
+(\leanref{tendsto\_measure\_of\_tendsto\_integral\_min}{Metrics}{249-L251})
+uses Markov's inequality. Set $\varepsilon' = \min(\varepsilon, 1)$. The key
+observation is the set inclusion
+\[
+  \{x : |f_n(x)-f(x)| > \varepsilon\}
+  \;\subseteq\;
+  \{x : \min(|f_n(x)-f(x)|, 1) \ge \varepsilon'\},
+\]
+because when $|f_n(x)-f(x)| > \varepsilon \ge \varepsilon'$, we have
+$\min(|f_n(x)-f(x)|, 1) \ge \min(\varepsilon', 1) = \varepsilon'$ (using
+$\varepsilon' \le 1$). Markov's inequality applied to the nonnegative
+function $h_n(x) = \min(|f_n(x)-f(x)|, 1)$ gives
+\[
+  \varepsilon' \cdot \mu\{x : h_n(x) \ge \varepsilon'\}
+  \;\le\;
+  \int h_n \, d\mu.
+\]
+For large $n$, the right-hand side is $< \varepsilon' \delta$, so
+$\mu\{x : h_n(x) \ge \varepsilon'\} < \delta$, and hence
+$\mu\{x : |f_n(x)-f(x)| > \varepsilon\} < \delta$ by the set inclusion.
+\end{proof}
+
+\subsection{Lemma 2.2: uniform convergence on compacta implies $\rho_\mu$-convergence}
+
+\begin{lemma}[Lemma 2.2]
+\label{lem:2-2}
+If $f_n \to f$ uniformly on every compact set, then $\rho_\mu(f_n, f) \to 0$.
+\end{lemma}
+
+\begin{proof}
+The formal proof is
+\leanref{lemma\_2\_2}{Metrics}{349-L351}.
+By Lemma~\ref{lem:2-1}(a)$\leftrightarrow$(b), it suffices to show convergence
+in measure. Fix $\varepsilon, \delta > 0$.
+
+\emph{Step 1: find a compact set with small complement.} By inner regularity
+of the probability measure $\mu$, there exists a compact set $K$ with
+$\mu(K^c) < \delta$.
+
+\emph{Step 2: uniform convergence on $K$.} Since $f_n \to f$ uniformly on
+$K$, for sufficiently large $n$ we have $|f_n(x)-f(x)| < \varepsilon$ for all
+$x \in K$.
+
+\emph{Step 3: bound the measure.} For such $n$, the set
+$\{x : |f_n(x)-f(x)| > \varepsilon\}$ is contained in $K^c$, so its measure
+is at most $\mu(K^c) < \delta$. This establishes convergence in measure.
+\end{proof}
+
+\subsection{The triangle inequality for $\rho_\mu$}
+
+The full triangle inequality $\rho_\mu(f,g) \le \rho_\mu(f,h) + \rho_\mu(h,g)$
+holds, but the formalization proves a specialized version that avoids the
+degenerate case at $0$:
+
+\begin{lemma}[Specialized triangle inequality]
+If $\rho_\mu(f, h) < \varepsilon_1$ and $\rho_\mu(h, g) < \varepsilon_2$ with
+$\varepsilon_1, \varepsilon_2 > 0$, then
+$\rho_\mu(f, g) < \varepsilon_1 + \varepsilon_2$.
+\end{lemma}
+
+\begin{proof}
+The proof
+(\leanref{rhoMu\_lt\_add}{Metrics}{520-L522})
+uses the characterization \leanref{rhoMu\_lt\_iff}{Metrics}{67-L78} to obtain
+$a \in (0, \varepsilon_1)$ and $b \in (0, \varepsilon_2)$ satisfying the
+measure conditions for $(f,h)$ and $(h,g)$ respectively. The key set
+inclusion is
+\[
+  \{x : |f(x)-g(x)| > a+b\}
+  \;\subseteq\;
+  \{x : |f(x)-h(x)| > a\} \cup \{x : |h(x)-g(x)| > b\},
+\]
+which follows from the triangle inequality $|f-g| \le |f-h| + |h-g|$. The
+subadditivity lemma
+\leanref{rhoMu\_measure\_add}{Metrics}{475-L518}
+then gives $\mu\{x : |f(x)-g(x)| > a+b\} < a+b$, so
+$\rho_\mu(f,g) \le a+b < \varepsilon_1 + \varepsilon_2$.
+\end{proof}
+
+\subsection{Lemma A.1: continuous functions are $\rho_\mu$-dense in measurable functions}
+
+\begin{lemma}[Lemma A.1]
+\label{lem:A-1}
+For every measurable $f$ and every $\varepsilon > 0$, there exists a continuous
+$g$ such that $\rho_\mu(f, g) < \varepsilon$.
+\end{lemma}
+
+This lemma states that the continuous functions $C'$ are $\rho_\mu$-dense in
+the measurable functions $M'$. It is the key ingredient for extending
+approximation results from continuous functions to measurable functions in
+the $\rho_\mu$ metric.
+
+\begin{proof}
+The formal proof is
+\leanref{lemma\_A\_1}{Metrics}{588-L590}. There are two cases.
+
+\emph{Case 1: $f$ is integrable.} The proof
+(\leanref{lemma\_A\_1\_integrable}{Metrics}{535-L583})
+uses the fact that integrable functions can be approximated in $L_1$ by
+continuous functions with compact support. Given $\varepsilon > 0$, choose a
+continuous $g$ with $\int |f-g| \, d\mu \le \varepsilon^2/8$. By Markov's
+inequality with $\eta = \varepsilon/2$:
+\[
+  \eta \cdot \mu\{x : |f(x)-g(x)| \ge \eta\}
+  \;\le\;
+  \int |f-g| \, d\mu
+  \;\le\;
+  \varepsilon^2/8
+  \;=\;
+  \eta \cdot (\varepsilon/4),
+\]
+so $\mu\{x : |f(x)-g(x)| \ge \eta\} \le \varepsilon/4 < \eta$. Hence
+$\rho_\mu(f,g) \le \eta = \varepsilon/2 < \varepsilon$.
+
+\emph{Case 2: $f$ is not integrable.} We use a truncation argument. First,
+by
+\leanref{exists\_M\_measure\_abs\_lt}{Metrics}{451-L473}
+(which follows from continuity of measure from above), pick $M$ large enough
+that $\mu\{x : |f(x)| > M\} < \varepsilon/4$. Define the truncated function
+$f_M(x) = \max(-M, \min(f(x), M))$, which is bounded by $M$ and hence
+integrable. Apply Case~1 to $f_M$ with $\varepsilon/2$ to get a continuous
+$g$ with $\rho_\mu(f_M, g) < \varepsilon/2$.
+
+The key identity
+$|f(x) - f_M(x)| = \max(0, |f(x)| - M)$
+shows that $\{x : |f(x)-f_M(x)| > \varepsilon/4\} \subseteq
+\{x : |f(x)| > M\}$, so $\rho_\mu(f, f_M) < \varepsilon/2$. The specialized
+triangle inequality
+\leanref{rhoMu\_lt\_add}{Metrics}{520-L522}
+then gives $\rho_\mu(f, g) < \varepsilon/2 + \varepsilon/2 = \varepsilon$.
+\end{proof}
+
+\begin{leanbox}
+Lemma~A.1 replaces the paper's use of Lusin's theorem and Tietze extension.
+The formalization avoids both, using instead the $L_1$ approximation by
+continuous compactly-supported functions (a standard Mathlib result) and
+inner regularity of the measure. This is noted in
+Section~\ref{sec:foundations} of this companion.
+\end{leanbox}

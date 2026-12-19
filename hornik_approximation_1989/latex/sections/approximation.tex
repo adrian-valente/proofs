@@ -1,0 +1,341 @@
+\section{The technical lemmas A.2--A.6: from $\Sigma\Pi$ to $\Sigma$ networks}
+\label{sec:approximation}
+
+This section proves the technical heart of the paper: the chain of lemmas
+that reduces the universal approximation theorem for $\Sigma\Pi$ networks
+(which have product units and form an algebra, so Stone--Weierstrass
+applies directly) to standard $\Sigma$ networks (which have only summation
+units). The route is:
+\[
+  \text{Lemma A.2}
+  \;\Longrightarrow\;
+  \text{Lemma A.3}
+  \;\Longrightarrow\;
+  \text{Lemma A.4}
+  \;\Longrightarrow\;
+  \text{Lemma A.5},
+\]
+with Lemma~A.6 providing the composition step for multi-layer architectures.
+Throughout, $\Psi$ denotes an arbitrary squashing function (Definition~2.3:
+non-decreasing, mapping into $[0,1]$, with $\Psi(t)\to 1$ as $t\to+\infty$
+and $\Psi(t)\to 0$ as $t\to-\infty$; see
+Section~\ref{sec:foundations}).
+
+% =====================================================================
+\subsection{Lemma A.2: continuous squashing approximated by arbitrary squashing}
+% =====================================================================
+
+\begin{lemma}[Lemma A.2]
+\label{lem:A-2}
+Let $F$ be a \emph{continuous} squashing function and $\Psi$ an arbitrary
+(possibly discontinuous) squashing function. For every $\varepsilon > 0$
+there exists a one-dimensional $\Sigma'(\Psi)$ network $H$ such that
+$\sup_{t\in\R} |F(t) - H(t)| < \varepsilon$ and $0 \le H(t) \le 1$ for all
+$t$.
+\end{lemma}
+
+This lemma says that any continuous squashing function can be uniformly
+approximated on all of $\R$ by a finite $\Sigma$ network built from an
+arbitrary squashing function. The proof constructs $H$ as a weighted sum of
+steeply-scaled, shifted copies of $\Psi$ that together form a ``staircase''
+approximating $F$.
+
+\begin{proof}
+The formal proof is
+\leanref{lemma\_A\_2}{Approximation}{737-L740}. The construction has six
+steps.
+
+\emph{Step 1: discretize the range.} Pick an integer $Q \ge 2$ with
+$1/Q < \varepsilon/2$. This partitions $[0,1]$ into $Q$ equal subintervals.
+
+\emph{Step 2: find the domain bounds.} Since $F$ is a squashing function,
+there exists $R > 0$ with $F(-R) < 1/Q$ and $F(R) > 1 - 1/Q$
+(\leanref{IsSquashing.exists\_threshold}{Squashing}{107-L130}).
+
+\emph{Step 3: construct the threshold sequence.} Using the intermediate
+value theorem, construct points
+$-R = r_0 < r_1 < \dots < r_Q = R$
+such that $F(r_j) = j/Q$ for $0 < j < Q$. The formal construction
+(\leanref{exists\_threshold\_sequence}{Approximation}{572-L575})
+picks each $r_j$ independently via IVT on $[-R, R]$, then uses monotonicity
+of $F$ to prove the points are strictly increasing. (The paper uses an
+iterative construction; the formalization uses independent IVT applications
+plus a monotonicity argument, which is cleaner in Lean's dependent type
+system.)
+
+\emph{Step 4: steepen $\Psi$.} Pick $M > 0$ with $\Psi(-M) < \varepsilon/(2Q)$
+and $\Psi(M) > 1 - \varepsilon/(2Q)$.
+
+\emph{Step 5: build affine maps.} For each $j = 0, \dots, Q-1$, construct a
+strictly increasing affine map $A_j(x) = a_j x + b_j$ with $A_j(r_j) = -M$
+and $A_j(r_{j+1}) = M$ (using
+\leanref{exists\_affineMap\_R\_inc}{Approximation}{113-L130}).
+
+\emph{Step 6: define the network.} Set
+\[
+  H(x) \;=\; \sum_{j=0}^{Q-1} \frac{1}{Q} \, \Psi\bigl(A_j(x)\bigr).
+\]
+Then $H \in \Sigma'(\Psi)$ by construction.
+
+\emph{Error analysis.} For any $x \in \R$, there are three cases:
+\begin{itemize}[leftmargin=2em]
+  \item If $x \le r_0 = -R$: every $A_j(x) \le -M$, so each
+    $\Psi(A_j(x)) < \varepsilon/(2Q)$ and $H(x) < \varepsilon/2$. Also
+    $F(x) \le F(-R) < 1/Q < \varepsilon/2$. Since both are in $[0, \varepsilon/2)$,
+    $|F(x)-H(x)| < \varepsilon$.
+  \item If $x \ge r_Q = R$: every $A_j(x) \ge M$, so each
+    $\Psi(A_j(x)) > 1 - \varepsilon/(2Q)$ and $H(x) > 1 - \varepsilon/2$.
+    Also $F(x) \ge F(R) > 1 - 1/Q > 1 - \varepsilon/2$. Both are in
+    $(1-\varepsilon/2, 1]$, so $|F(x)-H(x)| < \varepsilon$.
+  \item If $r_0 < x < r_Q$: by
+    \leanref{exists\_interval}{Approximation}{680-L683}
+    there exists $k < Q$ with $r_k \le x < r_{k+1}$. For $j < k$ we have
+    $A_j(x) \ge M$ (so $\Psi(A_j(x)) \approx 1$); for $j > k$ we have
+    $A_j(x) \le -M$ (so $\Psi(A_j(x)) \approx 0$); for $j = k$ the value
+    $\Psi(A_k(x)) \in [0,1]$ is arbitrary. Thus
+    $H(x) \approx k/Q + (1/Q)\Psi(A_k(x))$ while
+    $F(x) \in [k/Q, (k+1)/Q]$. The total error is bounded by
+    $1/Q + \varepsilon/2 < \varepsilon$.
+\end{itemize}
+\end{proof}
+
+% =====================================================================
+\subsection{Lemma A.3: cosine approximation}
+% =====================================================================
+
+\begin{lemma}[Lemma A.3]
+\label{lem:A-3}
+For every squashing function $\Psi$, every $\varepsilon > 0$, and every
+$M > 0$, there exists a one-dimensional $\Sigma'(\Psi)$ network $f$ such
+that $\sup_{t \in [-M,M]} |f(t) - \cos t| < \varepsilon$.
+\end{lemma}
+
+This lemma shows that any squashing function can approximate the cosine
+function uniformly on any compact interval. The proof uses the
+\emph{cosine squasher} of Gallant \& White (1988), a continuous squashing
+function that encodes cosine on a fundamental domain, together with a
+tiling construction to handle arbitrary intervals.
+
+\paragraph{The cosine squasher.} The cosine squasher
+\leanref{cosineSquasher}{CosineSquasher}{62-L64}
+is defined piecewise:
+\[
+  \Psi_{\cos}(x)
+  \;=\;
+  \begin{cases}
+    0 & x \le -\pi/2, \\
+    (1 + \sin x)/2 & -\pi/2 \le x \le \pi/2, \\
+    1 & x \ge \pi/2.
+  \end{cases}
+\]
+It is a continuous squashing function
+(\leanref{cosineSquasher\_isSquashing}{CosineSquasher}{195-L197}):
+monotone, mapping into $[0,1]$, with limits $0$ at $-\infty$ and $1$ at
+$+\infty$.
+
+\paragraph{Cosine from the squasher.} On the interval $[-\pi, \pi]$, cosine
+can be written as an explicit linear combination of shifted copies of
+$\Psi_{\cos}$. The scaling identity
+\leanref{cos\_scaling\_on\_Icc}{CosineSquasher}{310-L312}
+shows that for any $M > 0$ and $x \in [-M, M]$:
+\[
+  \cos\!\left(\frac{\pi x}{2M}\right)
+  \;=\;
+  2\,\Psi_{\cos}\!\left(\frac{\pi x}{2M} + \frac{\pi}{2}\right)
+  - 2\,\Psi_{\cos}\!\left(\frac{\pi x}{2M} - \frac{\pi}{2}\right)
+  - 2\,\Psi_{\cos}(0).
+\]
+Since $\Psi_{\cos}(0) = 1/2$, the constant term is $-1$.
+
+\paragraph{Tiling for arbitrary intervals.} To handle intervals $[-M, M]$
+of arbitrary size, the formalization uses a finite tiling construction
+rather than a single rescaling. The
+\leanref{cosineTilingNetwork}{CosineSquasher}{561-L563}
+sums $2K+1$ shifted copies of a ``cosine bump'' (itself a two-term
+$\Sigma'(\Psi_{\cos})$ network) at positions spaced $2\pi$ apart, covering
+$[-M, M]$ uniformly. This approach handles arbitrary interval sizes
+uniformly, avoiding the case analysis a single rescaling would require.
+
+\begin{proof}
+The formal proof is
+\leanref{lemma\_A\_3}{CosineSquasher}{591-L594}.
+\begin{enumerate}[leftmargin=2em]
+  \item Construct the cosine tiling network
+    $h = \texttt{cosineTilingNetwork}(K) \in \Sigma'(\Psi_{\cos})$
+    that equals $\cos$ exactly on $[-M, M]$.
+  \item Apply Lemma~\ref{lem:A-2} with $F = \Psi_{\cos}$ (continuous
+    squashing) and the arbitrary squashing function $\Psi$ to obtain
+    $f \in \Sigma'(\Psi)$ with $\sup_{t\in\R} |h(t) - f(t)| < \varepsilon$.
+  \item On $[-M, M]$, $h(t) = \cos t$, so
+    $|f(t) - \cos t| = |f(t) - h(t)| < \varepsilon$.
+\end{enumerate}
+\end{proof}
+
+% =====================================================================
+\subsection{Lemma A.4: trigonometric polynomial approximation}
+% =====================================================================
+
+\begin{lemma}[Lemma A.4]
+\label{lem:A-4}
+Let $g(x) = \sum_{i=1}^{Q} \beta_i \cos(A_i(x))$ where each $A_i$ is an
+affine map on $\R^r$. For any squashing function $\Psi$, any compact
+$K \subseteq \R^r$, and any $\varepsilon > 0$, there exists
+$f \in \Sigma'(\Psi)$ such that $\sup_{x\in K} |g(x) - f(x)| < \varepsilon$.
+\end{lemma}
+
+This lemma lifts the one-dimensional cosine approximation of
+Lemma~\ref{lem:A-3} to multivariate trigonometric polynomials (sums of
+cosines of affine maps). It is the bridge between the algebraic world of
+$\Sigma\Pi$ networks and the analytic world of $\Sigma$ networks.
+
+\begin{proof}
+The formal proof is
+\leanref{lemma\_A\_4}{CosineSquasher}{616-L619}.
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Bound the affine maps.} Since $K$ is compact and each
+    $A_i$ is continuous, there exists $M > 0$ such that
+    $|A_i(x)| \le M$ for all $i$ and all $x \in K$
+    (\leanref{exists\_bound\_affineMaps\_on\_compact}{Approximation}{266-L320}).
+  \item \textbf{Error budget.} Set $S = \sum_i |\beta_i|$ and
+    $\delta = \varepsilon / (S + 1)$.
+  \item \textbf{Approximate each cosine.} By
+    Lemma~\ref{lem:A-3}, for each $i$ there exists a one-dimensional
+    $h_i \in \Sigma'(\Psi)$ with
+    $\sup_{t\in[-M,M]} |h_i(t) - \cos t| < \delta$.
+  \item \textbf{Compose with affine maps.} The composition
+    $h_i \circ A_i$ belongs to $\Sigma'(\Psi)$ on $\R^r$ by
+    \leanref{sigmaClass\_R\_comp\_affine}{Approximation}{196-L198}:
+    composing a one-dimensional $\Sigma$ network with an affine map on
+    $\R^r$ yields an $r$-dimensional $\Sigma$ network. On $K$, we have
+    $A_i(x) \in [-M, M]$, so
+    $|h_i(A_i(x)) - \cos(A_i(x))| < \delta$.
+  \item \textbf{Sum with weights.} Define
+    $f(x) = \sum_i \beta_i \, h_i(A_i(x))$. This is in $\Sigma'(\Psi)$ by
+    the sum-closure property
+    \leanref{sigmaClass\_sum}{Approximation}{237-L239}.
+    The error is bounded by
+    \[
+      |f(x) - g(x)|
+      \;\le\;
+      \sum_i |\beta_i| \cdot |h_i(A_i(x)) - \cos(A_i(x))|
+      \;<\; S \cdot \delta
+      \;=\; \frac{S}{S+1}\,\varepsilon
+      \;<\; \varepsilon.
+    \]
+\end{enumerate}
+\end{proof}
+
+% =====================================================================
+\subsection{Lemma A.5: $\Sigma$ networks are dense}
+% =====================================================================
+
+\begin{lemma}[Lemma A.5]
+\label{lem:A-5}
+For every squashing function $\Psi$, the class $\Sigma'(\Psi)$ is uniformly
+dense on compacta in $C'$ (the continuous functions on $\R^r$).
+\end{lemma}
+
+This is the culmination of the reduction: it shows that standard
+single-hidden-layer $\Sigma$ networks with \emph{any} squashing activation
+are universally dense. The proof combines Theorem~2.1 (Stone--Weierstrass
+for $\Sigma\Pi$ networks, Section~\ref{sec:foundations}) with the
+trigonometric polynomial approximation of Lemma~\ref{lem:A-4}.
+
+\begin{proof}
+The formal proof is
+\leanref{lemma\_A\_5}{LemmaA5}{189-L191}. Given a continuous $f$, a compact
+$K$, and $\varepsilon > 0$:
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{$\Sigma\Pi(\cos)$ is dense.} The cosine function is
+    continuous and nonconstant, so by Theorem~2.1 (Stone--Weierstrass),
+    $\Sigma\Pi'(\cos)$ is uniformly dense on compacta in $C'$. Pick
+    $h \in \Sigma\Pi'(\cos)$ with $\sup_{x\in K} |h(x) - f(x)| < \varepsilon/2$.
+  \item \textbf{$\Sigma\Pi(\cos) \subseteq$ trig poly.} Every
+    $\Sigma\Pi'(\cos)$ network is a trigonometric polynomial: products of
+    cosines expand into sums via the product-to-sum identity
+    \leanref{cos\_mul\_cos}{Approximation}{324-L326}:
+    \[
+      \cos a \cdot \cos b \;=\; \tfrac{1}{2}\bigl[\cos(a+b) + \cos(a-b)\bigr].
+    \]
+    The formal inclusion is
+    \leanref{sigmaPiClass\_cos\_subset\_trigPolyClass}{LemmaA5}{126-L128},
+    which defines the class
+    \leanref{trigPolyClass}{LemmaA5}{27-L29}
+    of finite sums $\sum_j \beta_j \cos(A_j(x))$ and proves that repeated
+    application of the product-to-sum identity rewrites any product of
+    cosines as such a sum.
+  \item \textbf{Approximate by $\Sigma'(\Psi)$.} By
+    Lemma~\ref{lem:A-4}, the trigonometric polynomial $h$ can be
+    approximated by $g \in \Sigma'(\Psi)$ within $\varepsilon/2$ on $K$.
+  \item \textbf{Triangle inequality.} For $x \in K$:
+    \[
+      |g(x) - f(x)|
+      \;\le\;
+      |g(x) - h(x)| + |h(x) - f(x)|
+      \;<\; \varepsilon/2 + \varepsilon/2
+      \;=\; \varepsilon.
+    \]
+\end{enumerate}
+\end{proof}
+
+% =====================================================================
+\subsection{Lemma A.6: composition lemma for multi-layer networks}
+% =====================================================================
+
+\begin{lemma}[Lemma A.6]
+\label{lem:A-6}
+Let $\mathcal F$ be a class of functions $\R \to \R$ that is uniformly dense
+on compacta in $C(\R)$, and let $\mathcal G$ be a class of functions
+$\R^r \to \R$ that is uniformly dense on compacta in $C(\R^r)$. Then the
+composition class
+$\mathcal G \circ \mathcal F = \{f \circ g : g \in \mathcal G, f \in \mathcal F\}$
+is uniformly dense on compacta in $C(\R^r)$.
+\end{lemma}
+
+This lemma enables the extension from single-hidden-layer to multi-layer
+networks: if each layer's activation class is dense, then compositions of
+such layers remain dense. It is the key to Corollary~2.7 (multi-layer
+universal approximation).
+
+\begin{proof}
+The formal proof is
+\leanref{lemma\_A\_6}{Approximation}{482-L485}.
+Given $h \in C(\R^r)$, compact $K \subseteq \R^r$, and $\varepsilon > 0$:
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Approximate $h$ by $g \in \mathcal G$.} By density of
+    $\mathcal G$, pick $g \in \mathcal G$ with
+    $\sup_{x\in K} |g(x) - h(x)| < \varepsilon/2$.
+  \item \textbf{Bound the range of $g$ on $K$.} Since $h$ is continuous and
+    $K$ is compact, $h(K)$ is bounded: pick $M_1, M_2$ with
+    $M_2 \le h(x) \le M_1$ on $K$. Then for $x \in K$,
+    \[
+      |g(x)| \;\le\; |g(x) - h(x)| + |h(x)|
+      \;<\; \varepsilon/2 + \max(|M_1|, |M_2|).
+    \]
+    Set $M = |M_1| + |M_2| + \varepsilon/2$; then $g(K) \subseteq [-M, M]$.
+  \item \textbf{Approximate the identity by $f \in \mathcal F$.} The
+    interval $S = [-M, M]$ is compact. The identity $\mathrm{id} : \R \to \R$
+    is continuous, so by density of $\mathcal F$, pick $f \in \mathcal F$
+    with $\sup_{s\in S} |f(s) - s| < \varepsilon/2$.
+  \item \textbf{Compose.} For $x \in K$, we have $g(x) \in S$, so
+    \[
+      |f(g(x)) - h(x)|
+      \;\le\;
+      |f(g(x)) - g(x)| + |g(x) - h(x)|
+      \;<\; \varepsilon/2 + \varepsilon/2
+      \;=\; \varepsilon.
+    \]
+    Thus $f \circ g \in \mathcal G \circ \mathcal F$ approximates $h$
+    within $\varepsilon$ on $K$.
+\end{enumerate}
+\end{proof}
+
+\begin{leanbox}
+The one-dimensional density predicate
+\leanref{UniformDenseOnCompactaR}{Approximation}{461-L465}
+is used for $\mathcal F$ (functions $\R \to \R$), while the $r$-dimensional
+\leanref{UniformDenseOnCompacta}{Basic}{262-L267}
+is used for $\mathcal G$ (functions $\R^r \to \R$). The composition class
+is defined explicitly as
+$\{h \mid \exists g \in \mathcal G, \exists f \in \mathcal F, h = f \circ g\}$.
+\end{leanbox}

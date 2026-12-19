@@ -1,0 +1,89 @@
+\section{Introduction and scope}
+
+Hornik, Stinchcombe, and White's 1989 paper \emph{Multilayer Feedforward
+Networks are Universal Approximators} proved that standard feedforward networks
+with as few as one hidden layer can approximate any continuous or measurable
+function to arbitrary accuracy, using virtually any activation function. This
+document explains that proof and its companion Lean formalization. The primary
+reference is Kurt Hornik, Maxwell Stinchcombe, and Halbert White,
+\emph{Neural Networks} 2 (1989), 359--366.
+
+The informal main theorem is the following. For every continuous
+$f:\R^r\to\R$, every compact $K\subset\R^r$, and every $\varepsilon>0$, there
+is a finite single-hidden-layer network
+\[
+  G(x)=\sum_{j=1}^{N}\beta_j\,\Psi(w_j\cdot x+b_j)
+\]
+such that $\sup_{x\in K}|f(x)-G(x)|<\varepsilon$. The activation $\Psi$ need
+only be a \emph{squashing function}: non-decreasing, mapping into $[0,1]$, with
+$\Psi(t)\to1$ as $t\to+\infty$ and $\Psi(t)\to0$ as $t\to-\infty$. Continuity
+is not required.
+
+\subsection{What is proved here}
+
+We prove the paper's Theorems 2.1--2.5 and Corollaries 2.1 and 2.7. The route
+is completely different from Cybenko's Hahn--Banach approach:
+\[
+  \text{Stone--Weierstrass}
+  \;\Longrightarrow\;
+  \text{Theorem 2.1 ($\Sigma\Pi$ networks, any continuous nonconstant $G$)}
+  \;\Longrightarrow\;
+  \text{Theorems 2.2--2.4}.
+\]
+The extension from $\Sigma\Pi$ networks (which have product units and form an
+algebra) to standard $\Sigma$ networks (which do not) requires the technical
+Lemmas A.2--A.5, building cosine approximations from squashing functions. The
+multi-layer result (Corollary 2.7) follows by a composition lemma (A.6).
+
+\subsection{Comparison with Cybenko (1989)}
+
+The sibling project \texttt{cybenko\_approximation\_1989} formalizes Cybenko's
+proof of a closely related result. The two approaches are complementary:
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+& \textbf{Cybenko} & \textbf{Hornik et al.} \\
+\midrule
+Main tool & Hahn--Banach + Riesz representation & Stone--Weierstrass \\
+Style & Functional-analytic, non-constructive & Algebraic, constructive \\
+Activation (Σ networks) & Continuous sigmoidal & Squashing (possibly discontinuous) \\
+Activation (ΣΠ networks) & Not considered & Any continuous nonconstant $G$ \\
+Domain & Unit cube $[0,1]^n$ & All of $\R^r$, any compact $K$ \\
+Metrics & Uniform norm & Uniform on compacta + $\rho_\mu$ + $L_p$ \\
+Multi-layer & Not addressed & Corollary 2.7 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{How to use the Lean links}
+
+Blue declaration names are clickable links to the exact project source at commit
+\texttt{bd38dcd}. For example,
+\leanref{theorem_2_1}{StoneWeierstrass}{282-L291}
+is the foundational Stone--Weierstrass theorem. The links use a fixed commit
+rather than a moving branch, so later edits cannot silently change the code to
+which this document refers. Line ranges identify coherent proof blocks, not
+merely the theorem statement. Long identifiers break only at underscores.
+
+References marked \textcolor{gray!55!black}{[Mathlib]} are external ingredients.
+Their links go to the project line where the Mathlib declaration is used, not to
+the Mathlib declaration itself.
+
+\subsection{Differences from the paper's presentation}
+
+The formalization follows the paper's proof strategy closely. The main
+differences are:
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Lemma A.2.} The paper's threshold sequence construction is
+  formalized using independent IVT applications plus a monotonicity argument for
+  ordering, rather than an iterative construction. This is cleaner in Lean's
+  dependent type system.
+  \item \textbf{Lemma A.3.} The cosine approximation uses a finite period tiling
+  construction with shifted cosine bumps, rather than a single rescaling of the
+  cosine squasher. This handles arbitrary interval sizes $[-M,M]$ uniformly.
+  \item \textbf{Corollary 2.1.} The paper uses Lusin's theorem and Tietze
+  extension. The formalization avoids both, using Lemma A.1 (continuous
+  $\rho_\mu$-density) and inner regularity of the measure instead.
+\end{itemize}

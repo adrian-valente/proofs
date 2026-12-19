@@ -1,0 +1,159 @@
+\section{The main approximation theorems}
+\label{sec:main-theorems}
+
+We now assemble the three central results of Hornik, Stinchcombe, and White
+(1989). Theorem~2.1 established that $\Sigma\Pi'(G)$ is uniformly dense on
+compacta in $C'$ for any continuous nonconstant activation $G$. The present
+section extends this in two directions: from continuous activations to
+arbitrary squashing functions (Theorems~2.2 and~2.3, which still allow product
+units), and from $\Sigma\Pi$ networks to standard $\Sigma$ networks with a
+single hidden layer (Theorem~2.4). Theorem~2.4 is the capstone of the paper:
+ordinary feedforward networks with any squashing activation are universal
+approximators.
+
+% =====================================================================
+\subsection{Theorem 2.2: $\Sigma\Pi$ networks are $\rho_\mu$-dense in $M'$}
+% =====================================================================
+
+\begin{theorem}[Hornik's Theorem 2.2]
+\label{thm:2-2}
+Let $G:\R\to\R$ be continuous and nonconstant. Then for every $r\in\N$ and
+every probability measure $\mu$ on $\R^r$, the class $\Sigma\Pi'(G)$ is
+$\rho_\mu$-dense in $M'$, the class of Borel measurable functions on $\R^r$.
+That is, for every measurable $f$ and every $\varepsilon>0$, there exists
+$g\in\Sigma\Pi'(G)$ with $\rho_\mu(f,g)<\varepsilon$.
+\end{theorem}
+
+\begin{proof}
+The proof chains three ingredients. First, Theorem~\ref{thm:2-1} gives that
+$\Sigma\Pi'(G)$ is uniformly dense on compacta in $C'$. Second, the key lemma
+\leanref{uniformDenseOnCompacta_imp_rhoMuDense}{Theorems}{68-L71} converts
+uniform density on compacta to $\rho_\mu$-density in $C'$: given continuous
+$f$ and $\varepsilon>0$, inner regularity of $\mu$ supplies a compact $K$ with
+$\mu(K^c)<\varepsilon/2$, and uniform density supplies $g\in\Sigma\Pi'(G)$
+with $\sup_{x\in K}|g(x)-f(x)|<\varepsilon/2$. The set
+$\{x:|f(x)-g(x)|>\varepsilon/2\}$ is then contained in $K^c$, so
+$\rho_\mu(f,g)\le\varepsilon/2<\varepsilon$. Third,
+Lemma~\ref{lem:A-1} states that $C'$ is itself $\rho_\mu$-dense in $M'$.
+Given $f\in M'$ and $\varepsilon>0$, pick a continuous $h$ with
+$\rho_\mu(f,h)<\varepsilon/2$ by Lemma~\ref{lem:A-1}, then pick
+$g\in\Sigma\Pi'(G)$ with $\rho_\mu(h,g)<\varepsilon/2$ by the second step.
+The specialized triangle inequality
+\leanref{rhoMu_lt_add}{Metrics}{520-L530} yields
+$\rho_\mu(f,g)<\varepsilon/2+\varepsilon/2=\varepsilon$. The convergence
+framework underlying these steps is Lemma~\ref{lem:2-2}.
+\end{proof}
+
+The formal statement is
+\leanref{theorem_2_2}{Theorems}{128-L131}.
+The proof combines Theorem~\ref{thm:2-1},
+\leanref{uniformDenseOnCompacta_imp_rhoMuDense}{Theorems}{68-L71}, and
+Lemma~\ref{lem:A-1} exactly as described above; the triangle inequality step
+uses the specialized subadditivity lemma rather than a general metric triangle
+inequality, because $\rho_\mu$ is only a pseudometric.
+
+% =====================================================================
+\subsection{Theorem 2.3: $\Sigma\Pi$ networks for arbitrary squashing functions}
+% =====================================================================
+
+Theorem~2.2 requires a \emph{continuous} activation. Theorem~2.3 removes
+continuity: any squashing function $\Psi$---non-decreasing, mapping into
+$[0,1]$, with $\Psi(t)\to1$ as $t\to+\infty$ and $\Psi(t)\to0$ as
+$t\to-\infty$---suffices, at the cost of retaining product units.
+
+\begin{theorem}[Hornik's Theorem 2.3]
+\label{thm:2-3}
+Let $\Psi:\R\to\R$ be any squashing function. Then for every $r\in\N$ and
+every probability measure $\mu$ on $\R^r$, the class $\Sigma\Pi'(\Psi)$ is
+uniformly dense on compacta in $C'$ and $\rho_\mu$-dense in $M'$.
+\end{theorem}
+
+\begin{proof}
+The proof uses the cosine squasher $F$ of Gallant and White (1988), a
+\emph{continuous} squashing function, as a bridge. Since $F$ is continuous and
+nonconstant, Theorem~\ref{thm:2-1} gives that $\Sigma\Pi'(F)$ is uniformly
+dense on compacta in $C'$. Lemma~\ref{lem:A-2} then shows that $F$ itself can
+be uniformly approximated on all of $\R$ by one-dimensional $\Sigma'(\Psi)$
+networks. The lifting lemma
+\leanref{sigmaPiClass_approx_of_lemma_A2}{Theorems}{195-L198} propagates this
+approximation through the product structure: any $h\in\Sigma\Pi'(F)$ can be
+approximated uniformly on any compact $K$ by some $g\in\Sigma\Pi'(\Psi)$. The
+error control uses the product bound
+\leanref{prod_approx_bound}{Approximation}{1173-L1176}, which states that if
+$|a_k-b_k|<\delta$ and $|a_k|,|b_k|\le1$ for all $k$ in a finite set $s$, then
+$\bigl|\prod_{k\in s}a_k-\prod_{k\in s}b_k\bigr|\le|s|\cdot\delta$. Given
+continuous $f$, compact $K$, and $\varepsilon>0$, first approximate $f$ by
+$h\in\Sigma\Pi'(F)$ within $\varepsilon/2$ on $K$ (Theorem~\ref{thm:2-1}),
+then approximate $h$ by $g\in\Sigma\Pi'(\Psi)$ within $\varepsilon/2$ on $K$
+(lifting lemma). The triangle inequality gives $|g(x)-f(x)|<\varepsilon$ on
+$K$. The $\rho_\mu$-density in $M'$ follows from uniform density exactly as in
+Theorem~\ref{thm:2-2}.
+\end{proof}
+
+The formal statement is
+\leanref{theorem_2_3}{Theorems}{383-L386}.
+The cosine squasher $F$ is constructed and proved continuous in
+\texttt{CosineSquasher.lean}; its key property is that $\cos$ can be recovered
+as a finite linear combination of shifted copies of $F$ on any interval
+$[-\pi,\pi]$, which is what makes it a useful continuous bridge activation.
+
+% =====================================================================
+\subsection{Theorem 2.4: standard $\Sigma$ networks are universal approximators}
+% =====================================================================
+
+Theorem~2.3 still allows product units---the $\Pi$ in $\Sigma\Pi$. The capstone
+Theorem~2.4 eliminates them: standard single-hidden-layer feedforward networks
+$\Sigma'(\Psi)$, which are merely sums of ridge functions with no products,
+are already universal approximators for any squashing activation.
+
+\begin{theorem}[Hornik's Theorem 2.4 --- the main result]
+\label{thm:2-4}
+Let $\Psi:\R\to\R$ be any squashing function. Then for every $r\in\N$ and
+every probability measure $\mu$ on $\R^r$, the class $\Sigma'(\Psi)$ of
+standard single-hidden-layer networks is uniformly dense on compacta in $C'$
+and $\rho_\mu$-dense in $M'$.
+\end{theorem}
+
+\begin{proof}
+The uniform density of $\Sigma'(\Psi)$ in $C'$ is exactly the content of
+Lemma~\ref{lem:A-5}, proved in \texttt{LemmaA5.lean}. The proof of
+Lemma~\ref{lem:A-5} proceeds in three steps. First, $\cos$ is continuous and
+nonconstant, so Theorem~\ref{thm:2-1} gives that $\Sigma\Pi'(\cos)$ is
+uniformly dense on compacta in $C'$. Second, every function in
+$\Sigma\Pi'(\cos)$ is a trigonometric polynomial: the product-to-sum identity
+$\cos a\cdot\cos b=\tfrac12[\cos(a+b)+\cos(a-b)]$ expands any product of
+cosines into a sum of cosines. Third, Lemma~\ref{lem:A-4} (built on
+Lemmas~\ref{lem:A-2} and~\ref{lem:A-3}) shows that trigonometric polynomials
+can be approximated uniformly on compacta by $\Sigma'(\Psi)$ networks. Chaining
+these steps with a triangle inequality gives the uniform density. The
+$\rho_\mu$-density in $M'$ then follows from
+\leanref{uniformDenseOnCompacta_imp_rhoMuDense}{Theorems}{68-L71} and
+Lemma~\ref{lem:A-1}, exactly as in Theorem~\ref{thm:2-2}.
+\end{proof}
+
+The formal statement is
+\leanref{theorem_2_4}{Theorems}{453-L456}.
+The uniform density half is a direct application of
+\leanref{lemma_A_5}{LemmaA5}{189-L230}; the $\rho_\mu$ half repeats the
+pattern of Theorem~\ref{thm:2-2}.
+
+\begin{remark}[Why Theorem 2.4 is the capstone]
+Theorem~2.4 is the result that makes the paper famous. It says that the
+simplest possible feedforward architecture---a single hidden layer with an
+arbitrary squashing activation and a linear output---can approximate any
+continuous function uniformly on any compact set, and any measurable function
+in the $\rho_\mu$ metric. No continuity, differentiability, or monotonicity
+beyond the squashing property is required of $\Psi$. The price paid is the
+technical appendix: Lemmas~A.2--A.5 build cosine approximations from squashing
+functions through the Gallant--White cosine squasher, the product-to-sum
+identity, and a careful error analysis. Theorems~2.2 and~2.3 are waypoints on
+the route to Theorem~2.4, not destinations in themselves.
+\end{remark}
+
+\begin{remark}[What the theorem does not provide]
+Like Cybenko's theorem, the proof is nonconstructive. It gives no bound on the
+number of hidden units $N$, on the output coefficients, or on the weights and
+biases, and it provides no approximation rate. The activation $\Psi$ need not
+be continuous; monotonicity and the limiting behaviour at $\pm\infty$ suffice.
+These are features of the theorem, not omissions in the formal statement.
+\end{remark}

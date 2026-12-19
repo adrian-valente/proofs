@@ -105,3 +105,20 @@ All modules are imported by `HornikApproximation.lean`.
 | `LemmaA5.lean` | Lemma A.5: `Σ'(Ψ)` is uniformly dense on compacta in `C'` |
 | `Theorems.lean` | Theorems 2.2, 2.3, 2.4 (complete) |
 | `Corollaries.lean` | Theorem 2.5, Corollary 2.1, Corollary 2.7 (complete) |
+
+## LaTeX companion
+
+The [`latex/`](latex/) directory contains a pedagogical LaTeX proof
+explaining the mathematics with declaration-level hyperlinks to the Lean
+source at the pinned commit. It follows the same format as the
+[Cybenko companion](../cybenko_approximation_1989/latex/).
+
+Rebuild the PDF with [Tectonic](https://tectonic-typesetting.github.io/):
+
+```bash
+cd latex
+tectonic hornik-proof.tex
+```
+
+The master document is [`latex/hornik-proof.tex`](latex/hornik-proof.tex);
+section files are in [`latex/sections/`](latex/sections/).
