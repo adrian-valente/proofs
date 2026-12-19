@@ -60,3 +60,11 @@ measurable functions), and Theorem 2.5 (exact representation on finite point set
 Theorems 2.3–2.4 (extending to squashing activations and Σ networks) are partially proved,
 pending the approximation lemmas A.2–A.5. See the
 [project README](hornik_approximation_1989/README.md) for the module map and proof status.
+
+## Skills
+
+- [`lean-latex-companion`](skills/lean-latex-companion/SKILL.md) — create a
+  rigorous, pedagogical LaTeX companion to a Lean formalization, with a compiled
+  PDF, fixed-permalink declaration links, and explicit formalization scope.
+  See the [Cybenko example](cybenko_approximation_1989/latex/) for a worked
+  reference.
