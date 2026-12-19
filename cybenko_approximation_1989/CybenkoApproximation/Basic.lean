@@ -31,8 +31,7 @@ elements of each span are exactly the explicit finite network sums.
 
 The sigmoidal/discriminatory predicates on `σ`, the measure-theoretic
 (Hahn–Banach / Riesz) argument, and the density theorems themselves live in the
-`Sigmoidal`, `Measure` and `Density` modules, which are owned by other agents
-and are intentionally not part of this file.
+`Sigmoidal`, `Measure`, and `Density` modules.
 -/
 
 @[expose] public section

@@ -20,16 +20,12 @@ The proof follows the classical Riesz–Kantorovich construction:
 
 @[expose] public section
 
--- `T2Space X` is required by the main theorem statement but not used in intermediate
--- lemmas; `CompactSpace X` is similarly unused in some algebraic lemmas.
-set_option linter.unusedSectionVars false
-
 namespace CybenkoApproximation
 
 open Set
 open scoped Pointwise
 
-variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [T2Space X]
+variable {X : Type*} [TopologicalSpace X] [CompactSpace X]
 
 noncomputable section
 
@@ -73,10 +69,12 @@ lemma norm_negPart_le (f : C(X, ℝ)) : ‖f⁻‖ ≤ ‖f‖ := by
     ‖(-f)⁺‖ ≤ ‖-f‖ := norm_posPart_le (-f)
     _ = ‖f‖ := norm_neg _
 
+omit [CompactSpace X] in
 /-- The identity `f = f⁺ - f⁻` for `f : C(X, ℝ)`. -/
 lemma posPart_sub_negPart_eq (f : C(X, ℝ)) : f⁺ - f⁻ = f := by
   ext x; simp
 
+omit [CompactSpace X] in
 /-- For `c ≥ 0` and `f : C(X, ℝ)`, we have `(c • f)⁺ = c • f⁺`. -/
 lemma posPart_smul_of_nonneg' {c : ℝ} (hc : 0 ≤ c) (f : C(X, ℝ)) :
     (c • f)⁺ = c • f⁺ := by
@@ -95,6 +93,7 @@ lemma posPart_smul_of_nonneg' {c : ℝ} (hc : 0 ≤ c) (f : C(X, ℝ)) :
       _ = c * 0 := by ring
       _ = c * max (f x) 0 := by rw [max_eq_right hfx']
 
+omit [CompactSpace X] in
 /-- For `c ≥ 0` and `f : C(X, ℝ)`, we have `(c • f)⁻ = c • f⁻`. -/
 lemma negPart_smul_of_nonneg' {c : ℝ} (hc : 0 ≤ c) (f : C(X, ℝ)) :
     (c • f)⁻ = c • f⁻ := by
@@ -114,6 +113,7 @@ lemma negPart_smul_of_nonneg' {c : ℝ} (hc : 0 ≤ c) (f : C(X, ℝ)) :
       _ = c * 0 := by ring
       _ = c * max (-f x) 0 := by rw [max_eq_right hfx']
 
+omit [CompactSpace X] in
 /-- The key identity for additivity of the extension:
 `(f + g)⁺ + f⁻ + g⁻ = (f + g)⁻ + f⁺ + g⁺`. -/
 lemma posPart_add_negPart_add_eq (f g : C(X, ℝ)) :
@@ -141,6 +141,7 @@ variable (L : C(X, ℝ) →L[ℝ] ℝ)
 def posSet (f : C(X, ℝ)) : Set ℝ :=
   {y | ∃ (g : C(X, ℝ)), 0 ≤ g ∧ g ≤ f ∧ L g = y}
 
+omit [CompactSpace X] in
 /-- The set `posSet L f` is nonempty when `f ≥ 0` (contains `L(0) = 0`). -/
 lemma posSet_nonempty {f : C(X, ℝ)} (hf : 0 ≤ f) : (posSet L f).Nonempty := by
   refine ⟨0, 0, le_refl _, hf, ?_⟩
@@ -218,6 +219,7 @@ lemma posPartOnCone_mono {f f' : C(X, ℝ)} (hf : 0 ≤ f) (hf' : 0 ≤ f') (hff
 
 /-! ### Riesz decomposition and additivity on the positive cone -/
 
+omit [CompactSpace X] in
 /-- The Riesz decomposition: if `0 ≤ h ≤ f + g` with `f, g ≥ 0`, then we can write
 `h = h₁ + h₂` with `0 ≤ h₁ ≤ f` and `0 ≤ h₂ ≤ g`. -/
 lemma riesz_decomposition {f g h : C(X, ℝ)} (hf : 0 ≤ f) (hg : 0 ≤ g) (hh : 0 ≤ h)
@@ -254,6 +256,7 @@ lemma riesz_decomposition {f g h : C(X, ℝ)} (hf : 0 ≤ f) (hg : 0 ≤ g) (hh 
   · -- h = h₁ + h₂
     simp [hh₁_def, hh₂_def]
 
+omit [CompactSpace X] in
 /-- The sumset inclusion: `posSet L f + posSet L g ⊆ posSet L (f + g)`. -/
 lemma posSet_add_subset {f g : C(X, ℝ)} (_hf : 0 ≤ f) (_hg : 0 ≤ g) :
     posSet L f + posSet L g ⊆ posSet L (f + g) := by
@@ -294,6 +297,7 @@ lemma posPartOnCone_add {f g : C(X, ℝ)} (hf : 0 ≤ f) (hg : 0 ≤ g) :
 
 /-! ### Positive homogeneity on the positive cone -/
 
+omit [CompactSpace X] in
 /-- The scaling relation: `posSet L (c • f) = c • posSet L f` for `c > 0`, `f ≥ 0`. -/
 lemma posSet_smul_eq {c : ℝ} (hc : 0 < c) {f : C(X, ℝ)} (_hf : 0 ≤ f) :
     posSet L (c • f) = c • posSet L f := by
@@ -471,7 +475,7 @@ def LposCLM : C(X, ℝ) →L[ℝ] ℝ :=
       rw [Real.norm_eq_abs]
       exact abs_Lpos_le L f)
 
-/-- The action of `LposCLM L` is `posPart L`. -/
+/-- The action of `LposCLM L` is `Lpos L`. -/
 @[simp]
 lemma LposCLM_apply (f : C(X, ℝ)) : LposCLM L f = Lpos L f := rfl
 
@@ -549,7 +553,8 @@ end extension
 /-- **Riesz–Kantorovich theorem**: Every continuous linear functional `L` on `C(X, ℝ)`
 for a compact T2 space `X` can be decomposed as `L = L₁ - L₂` where `L₁, L₂` are
 positive continuous linear functionals. -/
-theorem exists_positive_decomposition (L : C(X, ℝ) →L[ℝ] ℝ) :
+theorem exists_positive_decomposition {X : Type*} [TopologicalSpace X] [CompactSpace X]
+    [T2Space X] (L : C(X, ℝ) →L[ℝ] ℝ) :
     ∃ (L₁ L₂ : C(X, ℝ) →L[ℝ] ℝ),
       (∀ f, 0 ≤ f → 0 ≤ L₁ f) ∧ (∀ f, 0 ≤ f → 0 ≤ L₂ f) ∧ ∀ f, L f = L₁ f - L₂ f := by
   refine ⟨LposCLM L, LnegCLM L, ?_, ?_, ?_⟩

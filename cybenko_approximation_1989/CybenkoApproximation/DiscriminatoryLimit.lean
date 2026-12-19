@@ -28,12 +28,10 @@ biases `φ₁`, `φ₂` with `σ(φ₁) ≠ σ(φ₂)` (possible because `σ` is
 hence nonconstant) and subtracting forces both terms to vanish.
 
 The remaining half of Lemma 1 (deducing `μ = 0` from vanishing on all
-halfspaces and hyperplanes) is not proved here.
+halfspaces and hyperplanes) is proved in `DiscriminatoryFourier.lean`.
 -/
 
 @[expose] public section
-
-set_option linter.style.haveILetI false
 
 namespace CybenkoApproximation
 
@@ -115,6 +113,7 @@ theorem integral_indicator_const_signedMeasure (s : Set X) (hs : MeasurableSet s
 /-- The constant function `fun _ => c` is integrable with respect to any
 signed measure (its variation is a finite measure). -/
 theorem integrable_const_signedMeasure (c : ℝ) : μ.Integrable (fun _ : X => c) := by
+  set_option linter.style.haveILetI false in
   haveI : IsFiniteMeasure μ.variation := isFiniteMeasure_variation μ
   exact integrable_const c
 
@@ -122,6 +121,7 @@ theorem integrable_const_signedMeasure (c : ℝ) : μ.Integrable (fun _ : X => c
 respect to any signed measure. -/
 theorem integrable_indicator_const_signedMeasure (s : Set X) (hs : MeasurableSet s)
     (c : ℝ) : μ.Integrable (s.indicator (fun _ : X => c)) := by
+  set_option linter.style.haveILetI false in
   haveI : IsFiniteMeasure μ.variation := isFiniteMeasure_variation μ
   have h_meas : AEStronglyMeasurable (s.indicator (fun _ : X => c)) μ.variation :=
     (measurable_const.indicator hs).aestronglyMeasurable
@@ -211,6 +211,7 @@ theorem halfspace_and_hyperplane_vanishing
     μ {x : unitCube n | 0 < ∑ i, y i * x.1 i + θ} = 0 ∧
     μ {x : unitCube n | ∑ i, y i * x.1 i + θ = 0} = 0 := by
   rcases hbound with ⟨C, hC⟩
+  set_option linter.style.haveILetI false in
   haveI : IsFiniteMeasure μ.variation := isFiniteMeasure_variation μ
   -- Choose two biases φ₁, φ₂ with σ φ₁ ≠ σ φ₂ (σ is nonconstant).
   obtain ⟨φ₁, φ₂, hφ_ne⟩ := hσ.exists_ne
@@ -300,10 +301,12 @@ theorem halfspace_and_hyperplane_vanishing
     rw [h_sum] at h_limit_zero
     have h_int_pos_val : ∫ᵛ x, s_pos.indicator (fun _ : unitCube n => (1 : ℝ)) x ∂<•μ =
         μ s_pos * (1 : ℝ) := by
+      set_option linter.style.haveILetI false in
       haveI : IsFiniteMeasure (μ.variation.restrict s_pos) := inferInstance
       exact integral_indicator_const_signedMeasure μ s_pos hs_pos_meas 1
     have h_int_zero_val : ∫ᵛ x, s_zero.indicator (fun _ : unitCube n => σ φ) x ∂<•μ =
         μ s_zero * σ φ := by
+      set_option linter.style.haveILetI false in
       haveI : IsFiniteMeasure (μ.variation.restrict s_zero) := inferInstance
       exact integral_indicator_const_signedMeasure μ s_zero hs_zero_meas (σ φ)
     rw [h_int_pos_val, h_int_zero_val] at h_limit_zero

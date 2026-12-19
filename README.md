@@ -39,9 +39,10 @@ proof status.
 **"Approximation by Superpositions of a Sigmoidal Function"** by George Cybenko
 (*Mathematics of Control, Signals, and Systems* 2, 1989;
 [DOI 10.1007/BF02551274](https://doi.org/10.1007/BF02551274)). It proves Lemma 1 and the
-main Theorems 1–3: bounded measurable sigmoidal activations are discriminatory, their finite
-network sums are uniformly dense in continuous functions on the unit cube, and bounded
-measurable targets can be approximated on sets of arbitrarily large measure. The development
+main Theorems 1–3: bounded measurable sigmoidal activations are discriminatory, continuous
+sigmoidal activations have finite network sums uniformly dense in continuous functions on the
+unit cube, and bounded measurable targets can be approximated on sets of arbitrarily large
+measure. The development
 includes custom Riesz–Kantorovich and signed Riesz representation infrastructure, a
 Fourier-uniqueness proof of discriminativity, and an `L¹`-plus-Markov proof of the decision
 approximation theorem. See the [project README](cybenko_approximation_1989/README.md) for the

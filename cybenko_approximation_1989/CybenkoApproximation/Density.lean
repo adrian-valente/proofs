@@ -27,8 +27,6 @@ Finally we derive the explicit `ε`-approximation by a finite network sum
 
 @[expose] public section
 
-set_option linter.style.haveILetI false
-
 namespace CybenkoApproximation
 
 open Set
@@ -64,12 +62,11 @@ theorem dense_of_forall_dual_eq_zero {E : Type*} [NormedAddCommGroup E] [NormedS
   -- `S.topologicalClosure` is a proper closed subspace of `E`.
   have h_closed : IsClosed (S.topologicalClosure : Set E) :=
     Submodule.isClosed_topologicalClosure S
-  haveI : IsClosed (S.topologicalClosure : Set E) := h_closed
   -- Since the closure is proper, the quotient is nontrivial.
-  haveI : Nontrivial (E ⧸ S.topologicalClosure) :=
+  have h_nontriv : Nontrivial (E ⧸ S.topologicalClosure) :=
     Submodule.Quotient.nontrivial_iff.mpr hne
   -- Pick a nonzero element of the quotient.
-  obtain ⟨x, hx⟩ := exists_ne (0 : E ⧸ S.topologicalClosure)
+  obtain ⟨x, hx⟩ := @exists_ne (E ⧸ S.topologicalClosure) h_nontriv 0
   -- Hahn–Banach: a nonzero continuous functional on the quotient separating `x` from `0`.
   obtain ⟨f, hf⟩ := SeparatingDual.exists_ne_zero (R := ℝ) hx
   -- Pull `f` back to `E` along the quotient map.

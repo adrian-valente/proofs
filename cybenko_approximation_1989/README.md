@@ -22,19 +22,20 @@ The later `L¹` results (Theorems 4 and 5) are outside the current scope.
 
 ## Proof architecture
 
-The dependency chain is:
+The imports between project modules are (with Mathlib imports omitted):
 
 ```text
-Basic → Density → Representation → Theorems
-         ↑             ↑
-         │             ├── RieszKantorovich → Measure
-         │             │                      ↑
-Sigmoidal → DiscriminatoryLimit → Discriminatory ┘
-                 │                     ↑
-                 └→ DiscriminatoryFourier ┘
-
-Decision + Theorem 2 → Theorem 3
+Density             → Basic
+Measure             → Basic
+Representation      → Density, Measure, RieszKantorovich
+DiscriminatoryLimit → Measure, Sigmoidal
+DiscriminatoryFourier → Measure
+Discriminatory      → DiscriminatoryFourier, DiscriminatoryLimit, Measure, Sigmoidal
+Decision            → Basic
+Theorems            → Decision, Discriminatory, Representation
 ```
+
+`Basic`, `Sigmoidal`, and `RieszKantorovich` have no project-module dependencies.
 
 Notable formalization choices:
 
