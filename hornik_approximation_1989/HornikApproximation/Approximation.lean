@@ -822,7 +822,193 @@ theorem lemma_A_2 {F Ψ : ℝ → ℝ} (hF : IsSquashing F) (hFcont : Continuous
       · linarith
       · linarith
     · -- Case 3: r 0 < x < r Q
-      -- TODO: fill in the error analysis for the intermediate case
-      sorry
+      have hx_gt_r0 : r 0 < x := by linarith
+      have hx_lt_rQ : x < r Q := by linarith
+      rcases exists_interval (by linarith) hx_lt_rQ with ⟨k, hk_le_x, hx_lt_k1⟩
+      set kval := k.val with hkval_def
+      have hkval_lt_Q : kval < Q := k.2
+      have hkval_le_Q : kval ≤ Q := Nat.le_of_lt hkval_lt_Q
+      have hFx_lower : F (r kval) ≤ F x := hF.monotone hk_le_x
+      have hFx_upper : F x ≤ F (r (kval+1)) := hF.monotone (by linarith)
+      -- Helper: for j < kval, A_j(x) ≥ M; for j > kval, A_j(x) ≤ -M
+      have hA_ge_M : ∀ j : Fin Q, j.val < kval → M ≤ a j * x + b j := by
+        intro j hj
+        have h_le : j.val + 1 ≤ kval := by omega
+        have h_r_le : r (j.val + 1) ≤ r kval :=
+          hr_mono (j.val + 1) kval h_le hkval_le_Q
+        have hrj1_le_x : r (j.val + 1) ≤ x := by linarith
+        have hA_ge' : affineMapℝ (a j) (b j) (r (j.val + 1)) ≤ affineMapℝ (a j) (b j) x :=
+          StrictMono.monotone (hA_strictMono j) hrj1_le_x
+        have ha_pos'_j : affineMapℝ (a j) (b j) (r (j.val + 1)) = M := by
+          simpa using ha_pos' j
+        rw [ha_pos'_j] at hA_ge'
+        simpa [affineMapℝ] using hA_ge'
+      have hA_le_negM : ∀ j : Fin Q, kval < j.val → a j * x + b j ≤ -M := by
+        intro j hj
+        have h_le : kval + 1 ≤ j.val := by omega
+        have h_r_le : r (kval + 1) ≤ r j.val :=
+          hr_mono (kval + 1) j.val h_le (Nat.le_of_lt j.2)
+        have hx_le_rj : x ≤ r j.val := by linarith
+        have hA_le' : affineMapℝ (a j) (b j) x ≤ affineMapℝ (a j) (b j) (r j.val) :=
+          StrictMono.monotone (hA_strictMono j) hx_le_rj
+        have ha_neg_j : affineMapℝ (a j) (b j) (r j.val) = -M := by
+          simpa using ha_neg j
+        rw [ha_neg_j] at hA_le'
+        simpa [affineMapℝ] using hA_le'
+      -- Sum lemma: Σ_{j.val < m} β_j = m/Q for m < Q
+      have h_sum_β_lt : ∀ m : ℕ, m < Q →
+          (∑ j ∈ (Finset.univ : Finset (Fin Q)).filter (fun j => j.val < m), β j) = (m : ℝ)/(Q:ℝ) := by
+        intro m hm
+        have h_card : ((Finset.univ : Finset (Fin Q)).filter (fun j => j.val < m)).card = m := by
+          have h_eq : (Finset.univ.filter (fun j => j.val < m)) = Finset.Iio (⟨m, hm⟩ : Fin Q) := by
+            ext j; simp [Fin.lt_def]
+          rw [h_eq, Fin.card_Iio]
+        calc
+          (∑ j ∈ (Finset.univ : Finset (Fin Q)).filter (fun j => j.val < m), β j) = 
+              (∑ j ∈ (Finset.univ : Finset (Fin Q)).filter (fun j => j.val < m), (1/(Q:ℝ))) := by
+            refine Finset.sum_congr rfl (fun j _ => ?_)
+            simp [β, hβ_def]
+          _ = ((Finset.univ : Finset (Fin Q)).filter (fun j => j.val < m)).card • (1/(Q:ℝ)) := by
+            rw [Finset.sum_const]
+          _ = m • (1/(Q:ℝ)) := by rw [h_card]
+          _ = (m : ℝ) * (1/(Q:ℝ)) := by simp
+          _ = (m : ℝ)/(Q:ℝ) := by ring
+      -- Sum lemma: Σ_{j.val ≤ m} β_j = (m+1)/Q for m < Q
+      have h_sum_β_le : ∀ m : ℕ, m < Q →
+          (∑ j ∈ (Finset.univ : Finset (Fin Q)).filter (fun j => j.val ≤ m), β j) = ((m+1 : ℕ) : ℝ)/(Q:ℝ) := by
+        intro m hm
+        have h_eq_filter : ((Finset.univ : Finset (Fin Q)).filter (fun j => j.val ≤ m)) =
+            ((Finset.univ : Finset (Fin Q)).filter (fun j => j.val < m + 1)) := by
+          refine Finset.filter_congr (fun j _ => ?_)
+          simp; omega
+        rw [h_eq_filter]
+        by_cases hm1 : m + 1 < Q
+        · rw [h_sum_β_lt (m+1) hm1]
+          push_cast; ring
+        · have hm1_eq_Q : m + 1 = Q := by omega
+          have h_all : ((Finset.univ : Finset (Fin Q)).filter (fun j => j.val < m + 1)) = Finset.univ := by
+            rw [hm1_eq_Q]
+            simp
+          rw [h_all, h_sum_β, hm1_eq_Q]
+          push_cast
+          field_simp [hQreal_ne]
+      -- Bound F(x) between kval/Q and (kval+1)/Q
+      have hFx_low_bound : (kval : ℝ)/(Q:ℝ) ≤ F x := by
+        by_cases hkval0 : kval = 0
+        · rw [hkval0]; simp; exact hF.zero_le x
+        · have hkpos : 0 < kval := by omega
+          have hFrk : F (r kval) = (kval : ℝ)/(Q:ℝ) := hrF kval hkpos hkval_lt_Q
+          rw [← hFrk]; exact hFx_lower
+      have hFx_high_bound : F x ≤ ((kval+1 : ℕ) : ℝ)/(Q:ℝ) := by
+        by_cases hkval1_eq_Q : kval + 1 = Q
+        · rw [hkval1_eq_Q]
+          push_cast
+          have h_one : ((Q : ℕ) : ℝ)/(Q:ℝ) = 1 := by field_simp [hQreal_ne]
+          rw [h_one]
+          exact hF.le_one x
+        · have hkval1_lt_Q : kval + 1 < Q := by omega
+          have hkval1_pos : 0 < kval + 1 := by omega
+          have hFrk1 : F (r (kval+1)) = ((kval+1 : ℕ) : ℝ)/(Q:ℝ) := hrF (kval+1) hkval1_pos hkval1_lt_Q
+          rw [← hFrk1]; exact hFx_upper
+      -- Common nonnegativity fact
+      have h_terms_nonneg : ∀ j, 0 ≤ β j * Ψ (a j * x + b j) := by
+        intro j; exact mul_nonneg (hβ_nonneg j) (hΨ.zero_le _)
+      -- Lower bound for H(x): H(x) ≥ kval/Q - ε/2
+      have hH_low_bound : (kval : ℝ)/(Q:ℝ) - ε/2 ≤ H x := by
+        rw [hH_def, sigmaNetworkℝ_apply]
+        let s := (Finset.univ : Finset (Fin Q)).filter (fun j => j.val < kval)
+        have h_split := Finset.sum_add_sum_compl s (fun j => β j * Ψ (a j * x + b j))
+        have h_nonneg_compl : 0 ≤ ∑ j ∈ sᶜ, β j * Ψ (a j * x + b j) :=
+          Finset.sum_nonneg (fun j _ => h_terms_nonneg j)
+        have h_total_ge_s : (∑ j ∈ s, β j * Ψ (a j * x + b j)) ≤ ∑ j : Fin Q, β j * Ψ (a j * x + b j) := by
+          linarith
+        have h_s_lower : ((kval : ℝ)/(Q:ℝ)) * (1 - ε/(2*(Q:ℝ))) ≤ ∑ j ∈ s, β j * Ψ (a j * x + b j) := by
+          calc
+            ((kval : ℝ)/(Q:ℝ)) * (1 - ε/(2*(Q:ℝ))) = (∑ j ∈ s, β j) * (1 - ε/(2*(Q:ℝ))) := by
+              rw [h_sum_β_lt kval hkval_lt_Q]
+            _ = ∑ j ∈ s, β j * (1 - ε/(2*(Q:ℝ))) := by rw [Finset.sum_mul]
+            _ ≤ ∑ j ∈ s, β j * Ψ (a j * x + b j) := by
+              refine Finset.sum_le_sum (fun j hj => ?_)
+              rw [Finset.mem_filter] at hj
+              have hA_ge : M ≤ a j * x + b j := hA_ge_M j hj.2
+              have hΨ_gt : 1 - ε/(2*(Q:ℝ)) < Ψ (a j * x + b j) := by
+                have hΨ_ge : Ψ M ≤ Ψ (a j * x + b j) := hΨ.monotone hA_ge
+                linarith
+              refine mul_le_mul_of_nonneg_left (by linarith) (hβ_nonneg j)
+        have h_ineq : (kval : ℝ)/(Q:ℝ) - ε/2 ≤ ((kval : ℝ)/(Q:ℝ)) * (1 - ε/(2*(Q:ℝ))) := by
+          have h_le_one : (kval : ℝ)/(Q:ℝ) ≤ 1 :=
+            (div_le_one hQreal_pos).mpr (by exact_mod_cast hkval_le_Q)
+          nlinarith
+        linarith
+      -- Upper bound for H(x): H(x) ≤ (kval+1)/Q + ε/2
+      have hH_high_bound : H x ≤ ((kval+1 : ℕ) : ℝ)/(Q:ℝ) + ε/2 := by
+        rw [hH_def, sigmaNetworkℝ_apply]
+        let s := (Finset.univ : Finset (Fin Q)).filter (fun j => j.val ≤ kval)
+        have h_split := Finset.sum_add_sum_compl s (fun j => β j * Ψ (a j * x + b j))
+        -- Bound sum over s: each term ≤ β_j
+        have h_s_upper : (∑ j ∈ s, β j * Ψ (a j * x + b j)) ≤ ∑ j ∈ s, β j := by
+          refine Finset.sum_le_sum (fun j _ => ?_)
+          refine mul_le_mul_of_nonneg_left (hΨ.le_one _) (hβ_nonneg j)
+        -- Bound sum over sᶜ: each term ≤ β_j * ε/(2Q)
+        have h_compl_upper : (∑ j ∈ sᶜ, β j * Ψ (a j * x + b j)) ≤ (∑ j ∈ sᶜ, β j) * (ε/(2*(Q:ℝ))) := by
+          calc
+            (∑ j ∈ sᶜ, β j * Ψ (a j * x + b j)) ≤ (∑ j ∈ sᶜ, β j * (ε/(2*(Q:ℝ)))) := by
+              refine Finset.sum_le_sum (fun j hj => ?_)
+              have hj_not_s : j ∉ s := by rwa [Finset.mem_compl] at hj
+              rw [Finset.mem_filter] at hj_not_s
+              -- hj_not_s : ¬ (j ∈ univ ∧ j.val ≤ kval)
+              have huniv : j ∈ (Finset.univ : Finset (Fin Q)) := Finset.mem_univ j
+              simp [huniv] at hj_not_s
+              have hkval_lt_j : kval < j.val := by omega
+              have hA_le : a j * x + b j ≤ -M := hA_le_negM j hkval_lt_j
+              have hΨ_lt : Ψ (a j * x + b j) < ε/(2*(Q:ℝ)) := by
+                have hΨ_le : Ψ (a j * x + b j) ≤ Ψ (-M) := hΨ.monotone hA_le
+                linarith
+              refine mul_le_mul_of_nonneg_left (by linarith) (hβ_nonneg j)
+            _ = (∑ j ∈ sᶜ, β j) * (ε/(2*(Q:ℝ))) := by rw [Finset.sum_mul]
+        have h_sum_s_β : (∑ j ∈ s, β j) = ((kval+1 : ℕ) : ℝ)/(Q:ℝ) :=
+          h_sum_β_le kval hkval_lt_Q
+        have h_sum_compl_β_le_one : (∑ j ∈ sᶜ, β j) ≤ 1 := by
+          have h_total := Finset.sum_add_sum_compl s β
+          rw [h_sum_β] at h_total
+          have h_nonneg_s : 0 ≤ ∑ j ∈ s, β j := Finset.sum_nonneg (fun j _ => hβ_nonneg j)
+          linarith
+        have h_eps_div_le : ε/(2*(Q:ℝ)) ≤ ε/2 := by
+          have h : ε/(2*(Q:ℝ)) = (ε/2) * (1/(Q:ℝ)) := by ring
+          rw [h]
+          have h_nonpos : 1/(Q:ℝ) ≤ 1 := (div_le_one hQreal_pos).mpr (by exact_mod_cast hQpos)
+          have h_nonneg : 0 ≤ ε/2 := by linarith
+          calc
+            (ε/2) * (1/(Q:ℝ)) ≤ (ε/2) * 1 := mul_le_mul_of_nonneg_left h_nonpos h_nonneg
+            _ = ε/2 := by ring
+        -- Combine all bounds
+        have h_total : (∑ j : Fin Q, β j * Ψ (a j * x + b j)) ≤ ((kval+1 : ℕ) : ℝ)/(Q:ℝ) + ε/2 := by
+          -- From h_split: total = sum_s + sum_compl
+          rw [← h_split]
+          -- sum_s ≤ sum_s_β = (kval+1)/Q
+          -- sum_compl ≤ sum_compl_β * ε/(2Q) ≤ 1 * ε/(2Q) ≤ ε/2
+          have h1 : (∑ j ∈ s, β j * Ψ (a j * x + b j)) ≤ ((kval+1 : ℕ) : ℝ)/(Q:ℝ) := by
+            linarith
+          have h2 : (∑ j ∈ sᶜ, β j * Ψ (a j * x + b j)) ≤ ε/2 := by
+            -- from h_compl_upper and h_sum_compl_β_le_one and h_eps_div_le
+            have h_temp := h_compl_upper
+            -- h_temp: sum_compl ≤ (sum_compl_β) * ε/(2Q)
+            -- and sum_compl_β ≤ 1, ε/(2Q) ≤ ε/2
+            have h_mul : (∑ j ∈ sᶜ, β j) * (ε/(2*(Q:ℝ))) ≤ 1 * (ε/(2*(Q:ℝ))) :=
+              mul_le_mul_of_nonneg_right h_sum_compl_β_le_one (by positivity)
+            have h_one_mul : 1 * (ε/(2*(Q:ℝ))) = ε/(2*(Q:ℝ)) := by ring
+            rw [h_one_mul] at h_mul
+            linarith
+          linarith
+        exact h_total
+      -- Combine bounds to get |F x - H x| < ε
+      rw [abs_lt]
+      constructor
+      · have h_diff : H x - F x ≤ 1/(Q:ℝ) + ε/2 := by linarith
+        have h_lt : 1/(Q:ℝ) + ε/2 < ε := by linarith [hQε]
+        linarith
+      · have h_diff : F x - H x ≤ 1/(Q:ℝ) + ε/2 := by linarith
+        have h_lt : 1/(Q:ℝ) + ε/2 < ε := by linarith [hQε]
+        linarith
 
 end HornikApproximation
