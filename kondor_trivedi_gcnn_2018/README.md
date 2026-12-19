@@ -22,14 +22,17 @@ definitions in the project.
 |---|---|---|---|---|
 | Definitions | Done, scalar | Done, scalar | Done, function-level Haar formulation | Done, function-level Haar formulation |
 | Forward: convolution ⇒ equivariance | **Proved for arbitrary convolutional layers** | **Proved** | **Proved on integrable inputs** | **Proved on integrable activation sequences** |
-| Backward: equivariance ⇒ convolution | **Proved for linear `φ`; full layer with injective `σ`** | **Layerwise version proved; end-to-end version disproved** | Not formalized | Not formalized |
+| Backward: equivariance ⇒ convolution | **Proved for linear `φ`; full layer with injective `σ`** | **Proved layerwise and with full-layer surjectivity; unrestricted version disproved** | Not formalized | Not formalized |
 
 The finite multilayer backward theorem assumes `LayerwiseLinear`, `LayerwiseInjective`, and
 `FullLayerEquivariant`. The last predicate requires each full layer `σ ℓ ∘ φ ℓ` to be equivariant
 separately; it does not assume only end-to-end `ActivationEquivariant`. The module
 `Finite/EndToEndCounterexample.lean` proves that this distinction is necessary: it constructs a
 network satisfying `ActivationEquivariant`, `LayerwiseLinear`, and `LayerwiseInjective`, but neither
-`FullLayerEquivariant` nor `IsConvolutional`.
+`FullLayerEquivariant` nor `IsConvolutional`. A second finite theorem,
+`isConvolutional_of_fullLayerSurjective`, instead assumes `N.toGeneric.FullLayerSurjective` together
+with `N.toGeneric.ActivationEquivariant`; the generic reachability development derives
+`FullLayerEquivariant` from those hypotheses.
 
 The compact arbitrary-layer theorems retain normalized-Haar/probability antecedents from their
 paper-facing specifications, although their proofs use only the convolution equation and explicit
@@ -50,6 +53,7 @@ theory, quotient `L²` decompositions, or analytic kernel reconstruction.
 |---|---|---|---|
 | `CompactGroupCNN/Core/Basic.lean` | §3.1–3.2, Definition 2 | Induced actions, equivariance, pointwise maps, composition, injective cancellation | **Proved definitions and lemmas** |
 | `CompactGroupCNN/Network/Generic.lean` | §3, Definitions 1 and 3; §5 forward proof | Generic single layers, dependent multilayer networks, activation relations | **Generic single- and multilayer forward theorems proved** |
+| `CompactGroupCNN/Network/Reachability.lean` | §3, Definition 3; reachability repair for §5 reverse direction | Canonical activations, full-layer surjectivity, reachable intermediate functions | **Surjectivity implies full-layer equivariance from activation equivariance** |
 | `CompactGroupCNN/Finite/QuotientConvolution.lean` | §4, Definition 4/equation (8), Case III; Appendix C, Lemma 1; §5 forward proof | Coset lifts, finite quotient convolution, descent, linearity, single-layer equivariance | **Proved definitions and theorems** |
 | `CompactGroupCNN/Finite/Fourier.lean` | §4.2, equations (13)–(14); Appendix D | Finite group convolution and matrix Fourier transform | **Proved group-case convolution theorem** |
 | `CompactGroupCNN/Finite/SingleLayer.lean` | §5, Definition 5 and Theorem 1, scalar single-layer specialization | Arbitrary and concrete finite convolutional layers | **Forward direction proved** |
@@ -57,7 +61,8 @@ theory, quotient `L²` decompositions, or analytic kernel reconstruction.
 | `CompactGroupCNN/Finite/InjectiveConverse.lean` | §5, Theorem 1 reverse direction with pointwise activation | Injective activation cancellation and full nonlinear-layer reconstruction | **Converse proved for injective `σ`** |
 | `CompactGroupCNN/Finite/Multilayer.lean` | §3, Definition 3; §5, Definition 5 and Theorem 1 | Finite scalar network telescope, filters, activations, convolutional predicate | **Forward direction proved** |
 | `CompactGroupCNN/Finite/MultilayerConverse.lean` | §5, Theorem 1 reverse direction under layerwise hypotheses | Layerwise linearity/injectivity, separate full-layer equivariance, filter construction | **Layerwise multilayer converse proved** |
-| `CompactGroupCNN/Finite/EndToEndCounterexample.lean` | §3, Definition 3 versus §5, Theorem 1 reverse direction | Explicit two-layer network over `Multiplicative (ZMod 2)` | **End-to-end insufficiency proved; layerwise repair proved** |
+| `CompactGroupCNN/Finite/SurjectivityConverse.lean` | §5, Theorem 1 reverse direction with reachability | Finite specialization of the generic surjectivity argument | **Converse proved with full-layer surjectivity** |
+| `CompactGroupCNN/Finite/EndToEndCounterexample.lean` | §3, Definition 3 versus §5, Theorem 1 reverse direction | Explicit two-layer network over `Multiplicative (ZMod 2)` | **Unrestricted end-to-end converse disproved** |
 | `CompactGroupCNN/Compact/Convolution.lean` | §1, equation (1); §4, equation (6); §5 forward proof | Haar-integral convolution, bi-invariance, integrability, quotient descent | **Right invariance, descent, and equivariance proved** |
 | `CompactGroupCNN/Compact/SingleLayer.lean` | §5, scalar compact single-layer specialization | Compact layer, convolutional predicate, concrete integral filter layer | **Forward direction proved on integrable inputs** |
 | `CompactGroupCNN/Compact/Multilayer.lean` | §3, Definition 3; §5, Definition 5 and Theorem 1 | Compact scalar network telescope and convolutional predicate | **Forward direction proved on integrable activation sequences** |
@@ -122,9 +127,10 @@ all satisfy `IsConvolutional` is activation-equivariant. It derives layerwise eq
 applies the generic telescope induction. `ofFilters_forward` gives the result directly for a
 network constructed from double-coset filters.
 
-These are scalar finite-group versions of the forward direction of Theorem 1. The single-layer and
-layerwise multilayer converses are proved separately below. The end-to-end multilayer converse is
-disproved by the counterexample below; compact converses remain unformalized.
+These are scalar finite-group versions of the forward direction of Theorem 1. The single-layer,
+layerwise multilayer, and full-layer-surjectivity converses are proved separately below. The
+unrestricted end-to-end multilayer converse is disproved by the counterexample below; compact
+converses remain unformalized.
 
 ### Finite linear single-layer converse
 
@@ -226,6 +232,47 @@ Thus end-to-end activation equivariance does **not** imply convolutionality with
 reachability or layerwise hypotheses, even with linear preactivation maps and injective nonlinear
 activations. This does not contradict `isConvolutional_of_fullLayerEquivariant`, because the
 counterexample fails that theorem's `FullLayerEquivariant` hypothesis.
+
+### Finite surjectivity repair
+
+`Network/Reachability.lean` defines canonical activation sequences `Network.activations N input`
+using dependent `Fin.induction`. It proves their zero and successor equations and shows that they
+satisfy `Network.IsActivation`.
+
+The predicate
+
+```lean
+Network.FullLayerSurjective N :=
+  ∀ ℓ : Fin L, Function.Surjective (fun f => pointwise (N.σ ℓ) (N.φ ℓ f))
+```
+
+requires **every full layer** to be surjective. Under this uniform hypothesis,
+`exists_input_activations_eq` proves that every function at every intermediate layer is reachable:
+it is the canonical activation at that layer for some original input. The proof is by dependent
+`Fin.induction`, using surjectivity of the preceding full layer at each step.
+
+`fullLayerEquivariant_of_activationEquivariant` then proves:
+
+```text
+FullLayerSurjective N → ActivationEquivariant N → FullLayerEquivariant N
+```
+
+For an arbitrary input `f` to layer `ℓ`, reachability supplies an original input whose activation
+at `ℓ.castSucc` is `f`. Comparing the canonical activation sequences for that input and its
+transformed version gives the required equivariance equation at `ℓ`.
+
+`Finite/SurjectivityConverse.lean` packages this as
+`isConvolutional_of_fullLayerSurjective`:
+
+```text
+LayerwiseLinear → LayerwiseInjective → FullLayerSurjective →
+  ActivationEquivariant → IsConvolutional
+```
+
+for a finite complex scalar network, by applying the existing layerwise converse. This is a
+**sufficient repair**, not a necessary condition: requiring every full layer to be surjective is
+stronger than the minimal layer-specific reachability condition. The earlier counterexample fails
+it because its first full layer is constant and therefore not surjective.
 
 ### Finite Fourier convolution
 
@@ -346,8 +393,8 @@ topological-group/Borel structures are explicit in the compact forward statement
 
 1. Extend the single-layer converse to noninjective activations such as ReLU using additional
    range or structural hypotheses.
-2. Identify and formalize sufficient reachability or layer-isolation hypotheses for an end-to-end
-   multilayer converse.
+2. Weaken full-layer surjectivity to layer-specific range or reachability hypotheses, including
+   settings with non-surjective activations.
 3. Develop an `L²` compact formulation with quotient measures and appropriate integrable or
    square-integrable hypotheses.
 4. Develop or import the quotient `L²` and Peter–Weyl infrastructure needed for a compact

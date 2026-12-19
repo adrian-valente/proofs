@@ -27,8 +27,9 @@ complex-linear single-layer converses using delta functions, including full laye
 pointwise activations and finite multilayer networks whose full layers are separately equivariant.
 It also constructs a finite two-layer counterexample showing that end-to-end activation equivariance
 does not imply convolutionality, even with linear preactivation maps and injective nonlinear
-activations, unless separate full-layer equivariance or reachability hypotheses are added.
-Noninjective-activation and compact converse directions, as well as vector/matrix-valued channels,
-remain unformalized. See the
+activations, unless separate full-layer equivariance or reachability hypotheses are added. It also
+proves a general finite converse when every full layer is surjective, using canonical activation
+sequences to derive full-layer equivariance from end-to-end equivariance. Noninjective-activation
+and compact converse directions, as well as vector/matrix-valued channels, remain unformalized. See the
 [project README](kondor_trivedi_gcnn_2018/README.md) for the file-by-file paper map and exact
 proof status.
