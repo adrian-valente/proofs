@@ -459,4 +459,370 @@ theorem lemma_A_6 {r : ℕ} {F : Set (ℝ → ℝ)} {G : Set ((Fin r → ℝ) �
       _ < ε / 2 + ε / 2 := by linarith
       _ = ε := by ring
 
+
+/-! ## Lemma A.2: extending to arbitrary squashing functions -/
+
+/-- Construct the threshold sequence `r_0, ..., r_Q` where `r_0 = -R`, `r_Q = R`,
+and `F(r_j) = j/Q` for `0 < j < Q`.  The sequence is strictly increasing.
+
+The construction picks each `r_j` (for `0 < j < Q`) independently using the
+intermediate value theorem on `[-R, R]`, then uses monotonicity of `F` to prove
+the points are strictly increasing. -/
+lemma exists_threshold_sequence {F : ℝ → ℝ} (hFcont : Continuous F) (hFmono : Monotone F)
+    {R : ℝ} {Q : ℕ} (hQ : 2 ≤ Q) (hRneg : F (-R) < 1/(Q:ℝ)) (hRpos : 1 - 1/(Q:ℝ) < F R) :
+    ∃ (r : ℕ → ℝ),
+      r 0 = -R ∧
+      r Q = R ∧
+      (∀ j, j < Q → r j < r (j+1)) ∧
+      (∀ j, 0 < j → j < Q → F (r j) = (j : ℝ) / (Q : ℝ)) := by
+  have hQpos : 0 < Q := by omega
+  have hQreal_pos : (0 : ℝ) < Q := by exact_mod_cast hQpos
+  have hQreal_ne : (Q : ℝ) ≠ 0 := by linarith
+  have hQreal_nonneg : 0 ≤ (Q : ℝ) := by linarith
+  -- R > 0 (since F(-R) < 1/Q ≤ 1/2 < 1-1/Q < F(R) and F is monotone)
+  have hRpos' : R > 0 := by
+    by_contra! hle
+    have h_negR_ge_R : -R ≥ R := by linarith
+    have hF_le : F R ≤ F (-R) := hFmono h_negR_ge_R
+    have h_ineq : 1/(Q:ℝ) ≤ 1 - 1/(Q:ℝ) := by
+      have hQ2 : (2:ℝ) ≤ (Q:ℝ) := by exact_mod_cast hQ
+      have h1 : 1/(Q:ℝ) ≤ 1/2 :=
+        (one_div_le_one_div hQreal_pos (by norm_num)).mpr hQ2
+      linarith
+    linarith [hRneg, hRpos, hF_le, h_ineq]
+  have h_negR_lt_R : -R < R := by linarith
+  -- For each j with 0 < j < Q, pick r_j ∈ (-R, R) with F(r_j) = j/Q via IVT
+  have h_exists_j : ∀ j : ℕ, 0 < j → j < Q → ∃ x ∈ Set.Ioo (-R) R, F x = (j : ℝ) / (Q : ℝ) := by
+    intro j hjpos hjlt
+    have h_low : F (-R) < (j : ℝ) / (Q : ℝ) := by
+      have h_one_le_j : (1 : ℝ) ≤ (j : ℝ) := by exact_mod_cast (by omega : 1 ≤ j)
+      have h_div : 1/(Q:ℝ) ≤ (j : ℝ)/(Q:ℝ) :=
+        div_le_div_of_nonneg_right h_one_le_j hQreal_nonneg
+      linarith
+    have h_high : (j : ℝ) / (Q : ℝ) < F R := by
+      have hj_le_Qsub1 : j ≤ Q - 1 := by omega
+      have h_cast : (j : ℝ) ≤ ((Q - 1 : ℕ) : ℝ) := by exact_mod_cast hj_le_Qsub1
+      have h_div : (j : ℝ)/(Q:ℝ) ≤ ((Q - 1 : ℕ) : ℝ)/(Q:ℝ) :=
+        div_le_div_of_nonneg_right h_cast hQreal_nonneg
+      have h_Qsub1_eq : ((Q - 1 : ℕ) : ℝ)/(Q:ℝ) = 1 - 1/(Q:ℝ) := by
+        have hQ1 : 1 ≤ Q := by omega
+        rw [Nat.cast_sub hQ1, Nat.cast_one]
+        field_simp [hQreal_ne]
+      rw [h_Qsub1_eq] at h_div
+      linarith
+    rcases exists_between hFcont h_negR_lt_R h_low h_high with ⟨x, ⟨hx_low, hx_high⟩, hx_eq⟩
+    exact ⟨x, ⟨hx_low, hx_high⟩, hx_eq⟩
+  -- Define the full sequence r : ℕ → ℝ
+  set r : ℕ → ℝ := fun j =>
+    if j = 0 then -R
+    else if j = Q then R
+    else if h : 0 < j ∧ j < Q then Classical.choose (h_exists_j j h.1 h.2)
+    else 0
+  with hr_def
+  have hr0 : r 0 = -R := by simp [r, hr_def]
+  have hrQ : r Q = R := by
+    dsimp [r]
+    have hQ_ne_0 : Q ≠ 0 := by omega
+    simp [hQ_ne_0]
+  have hr_pos : ∀ j, 0 < j → j < Q → r j ∈ Set.Ioo (-R) R ∧ F (r j) = (j : ℝ) / (Q : ℝ) := by
+    intro j hjpos hjlt
+    have h_def : r j = Classical.choose (h_exists_j j hjpos hjlt) := by
+      dsimp [r]
+      have hj_ne_0 : j ≠ 0 := by omega
+      have hj_ne_Q : j ≠ Q := by omega
+      simp [hj_ne_0, hj_ne_Q, hjpos, hjlt]
+    rw [h_def]
+    exact Classical.choose_spec (h_exists_j j hjpos hjlt)
+  have hrF : ∀ j, 0 < j → j < Q → F (r j) = (j : ℝ) / (Q : ℝ) := by
+    intro j hjpos hjlt; exact (hr_pos j hjpos hjlt).2
+  have hr_mem_Ioo : ∀ j, 0 < j → j < Q → r j ∈ Set.Ioo (-R) R := by
+    intro j hjpos hjlt; exact (hr_pos j hjpos hjlt).1
+  -- Now prove strict monotonicity: r j < r (j+1) for j < Q
+  have hrlt : ∀ j, j < Q → r j < r (j+1) := by
+    intro j hj
+    by_cases hj0 : j = 0
+    · -- j = 0: r 0 = -R, r 1 ∈ (-R, R) (since Q ≥ 2, we have 1 < Q)
+      subst hj0
+      have h1_lt_Q : 1 < Q := by omega
+      have h_mem := hr_mem_Ioo 1 (by omega) h1_lt_Q
+      rcases h_mem with ⟨h_low, h_high⟩
+      rw [hr0]
+      exact h_low
+    · -- j > 0
+      have hjpos : 0 < j := by omega
+      by_cases hj1_eq_Q : j+1 = Q
+      · -- j+1 = Q, so r(j+1) = R, and r j ∈ (-R, R)
+        have h_mem := hr_mem_Ioo j hjpos hj
+        rcases h_mem with ⟨h_low, h_high⟩
+        rw [hj1_eq_Q, hrQ]
+        exact h_high
+      · -- j+1 < Q, both r j and r(j+1) are from the IVT construction
+        have hj1_lt_Q : j+1 < Q := by omega
+        have hj1pos : 0 < j+1 := by omega
+        have hFj : F (r j) = (j : ℝ) / (Q : ℝ) := hrF j hjpos hj
+        have hFj1 : F (r (j+1)) = ((j+1 : ℕ) : ℝ) / (Q : ℝ) := hrF (j+1) hj1pos hj1_lt_Q
+        -- Since F is monotone and F(r j) < F(r (j+1)), we have r j < r (j+1)
+        by_contra! hle
+        -- hle : r (j+1) ≤ r j
+        have hF_le : F (r (j+1)) ≤ F (r j) := hFmono hle
+        rw [hFj, hFj1] at hF_le
+        -- Now (j+1)/Q ≤ j/Q, which is false since Q > 0
+        have h_lt : (j : ℝ) / (Q : ℝ) < ((j+1 : ℕ) : ℝ) / (Q : ℝ) := by
+          refine div_lt_div_of_pos_right ?_ hQreal_pos
+          push_cast
+          nlinarith
+        linarith
+  exact ⟨r, hr0, hrQ, hrlt, hrF⟩
+
+/-- Given a strictly increasing sequence `r_0 < r_1 < ... < r_Q` and `x` with
+`r 0 ≤ x < r Q`, there exists `k < Q` such that `r k ≤ x < r (k+1)`. -/
+lemma exists_interval {r : ℕ → ℝ} {Q : ℕ} {x : ℝ}
+    (hx0 : r 0 ≤ x) (hxQ : x < r Q) : ∃ k : Fin Q, r k ≤ x ∧ x < r (k+1) := by
+  -- Let S be the set of indices j ≤ Q such that r j ≤ x
+  let S : Finset ℕ := (Finset.range (Q+1)).filter (fun j => r j ≤ x)
+  have hS_nonempty : S.Nonempty := by
+    refine ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hx0⟩⟩
+  let k := S.max' hS_nonempty
+  have hk_mem : k ∈ S := Finset.max'_mem _ hS_nonempty
+  have hk_range : k < Q + 1 := by
+    have := (Finset.mem_filter.mp hk_mem).1
+    rw [Finset.mem_range] at this
+    exact this
+  have hk_le_x : r k ≤ x := (Finset.mem_filter.mp hk_mem).2
+  by_cases hkQ : k < Q
+  · -- k < Q, so k+1 ≤ Q. Since k is maximal in S, k+1 ∉ S, so r(k+1) > x
+    have hk1_notin_S : k+1 ∉ S := by
+      intro hmem
+      have hle := Finset.le_max' S (k+1) hmem
+      omega
+    have hk1_range : k+1 < Q+1 := by omega
+    have h_not_le : ¬ r (k+1) ≤ x := by
+      intro hle
+      apply hk1_notin_S
+      exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hk1_range, hle⟩
+    have hx_lt : x < r (k+1) := by linarith
+    exact ⟨⟨k, hkQ⟩, hk_le_x, hx_lt⟩
+  · -- k ≥ Q, but k < Q+1, so k = Q. Then r Q ≤ x, contradicting hxQ
+    have hk_eq_Q : k = Q := by omega
+    rw [hk_eq_Q] at hk_le_x
+    linarith
+
+/-- If `r` is strictly increasing up to `Q`, then `r` is monotone on `{0,...,Q}`. -/
+lemma monotone_of_strictMono {r : ℕ → ℝ} {Q : ℕ} (hrlt : ∀ j, j < Q → r j < r (j+1)) :
+    ∀ j k, j ≤ k → k ≤ Q → r j ≤ r k := by
+  intro j k hjk hkQ
+  rcases Nat.exists_eq_add_of_le hjk with ⟨d, hd⟩
+  subst hd
+  revert hkQ
+  induction d with
+  | zero =>
+      intro; rfl
+  | succ d ih =>
+      intro hkQ
+      -- hkQ : j + (d + 1) ≤ Q
+      rw [Nat.add_succ]
+      have h_lt : r (j + d) < r ((j + d) + 1) := hrlt (j + d) (by omega)
+      have h_le : r j ≤ r (j + d) := by
+        apply ih
+        · omega
+        · omega
+      linarith
+
+/-- **Lemma A.2** (Hornik, Stinchcombe & White 1989).
+
+Let `F` be a continuous squashing function and `Ψ` an arbitrary squashing function.
+For every `ε > 0` there exists `H ∈ Σ'(Ψ)` (one-dimensional) such that
+`sup_{t∈ℝ} |F(t) - H(t)| < ε`. -/
+theorem lemma_A_2 {F Ψ : ℝ → ℝ} (hF : IsSquashing F) (hFcont : Continuous F) (hΨ : IsSquashing Ψ)
+    {ε : ℝ} (hε : ε > 0) :
+    ∃ H ∈ sigmaClassℝ Ψ, ∀ x : ℝ, |F x - H x| < ε := by
+  -- Step 1: Pick Q ≥ 2 with 1/Q < ε/2
+  have h_exists_Q : ∃ Q : ℕ, 2 ≤ Q ∧ 1/(Q:ℝ) < ε/2 := by
+    have h_arch : ∃ Q : ℕ, (max (2 : ℝ) (2/ε) : ℝ) < (Q : ℝ) :=
+      exists_nat_gt _
+    rcases h_arch with ⟨Q, hQ⟩
+    have hQ2 : 2 ≤ Q := by
+      by_contra! h
+      have hQ_lt_2 : (Q : ℝ) < 2 := by exact_mod_cast (by omega : Q < 2)
+      have h_max_le : (2 : ℝ) ≤ max (2 : ℝ) (2/ε) := le_max_left _ _
+      linarith
+    have hQε : 1/(Q:ℝ) < ε/2 := by
+      have hQpos : 0 < Q := by omega
+      have hQreal_pos : (0 : ℝ) < Q := by exact_mod_cast hQpos
+      have h_max_le : 2/ε ≤ max (2 : ℝ) (2/ε) := le_max_right _ _
+      have h_2divε_lt_Q : 2/ε < (Q : ℝ) := by linarith
+      have h_mul : 2 < (Q : ℝ) * ε := (div_lt_iff₀ hε).mp h_2divε_lt_Q
+      have h_div : 2/(Q:ℝ) < ε := (div_lt_iff₀ hQreal_pos).mpr (by
+        rw [mul_comm]; exact h_mul)
+      calc
+        1/(Q:ℝ) = (2/(Q:ℝ)) * (1/2) := by ring
+        _ < ε * (1/2) := mul_lt_mul_of_pos_right h_div (by norm_num)
+        _ = ε/2 := by ring
+    exact ⟨Q, hQ2, hQε⟩
+  rcases h_exists_Q with ⟨Q, hQ, hQε⟩
+  have hQpos : 0 < Q := by omega
+  have hQreal_pos : (0 : ℝ) < Q := by exact_mod_cast hQpos
+  have hQreal_ne : (Q : ℝ) ≠ 0 := by linarith
+  haveI : Nonempty (Fin Q) := ⟨⟨0, by omega⟩⟩
+  -- Step 2: Pick R > 0 with F(-R) < 1/Q and F(R) > 1-1/Q
+  have h_one_div_Q_pos : 0 < 1/(Q:ℝ) := div_pos (by norm_num) hQreal_pos
+  rcases hF.exists_threshold h_one_div_Q_pos with ⟨R, hRpos, hRneg, hRpos'⟩
+  -- hRneg : F (-R) < 1/Q, hRpos' : 1 - 1/Q < F R
+  -- Step 3: Construct the threshold sequence
+  rcases exists_threshold_sequence hFcont hF.monotone hQ hRneg hRpos' with ⟨r, hr0, hrQ, hrlt, hrF⟩
+  have hr_mono : ∀ j k, j ≤ k → k ≤ Q → r j ≤ r k :=
+    monotone_of_strictMono hrlt
+  -- Step 4: Pick M > 0 with Ψ(-M) < ε/(2Q) and Ψ(M) > 1-ε/(2Q)
+  have h_eps_div_pos : 0 < ε/(2*(Q:ℝ)) := by
+    refine div_pos hε (by nlinarith)
+  rcases hΨ.exists_threshold h_eps_div_pos with ⟨M, hMpos, hMneg, hMpos'⟩
+  -- hMneg : Ψ (-M) < ε/(2Q), hMpos' : 1 - ε/(2Q) < Ψ M
+  -- Step 5: For each j : Fin Q, construct affine map A_j with A_j(r_j) = -M, A_j(r_{j+1}) = M
+  have h_affine : ∀ j : Fin Q, ∃ a b : ℝ, a > 0 ∧
+      affineMapℝ a b (r j) = -M ∧ affineMapℝ a b (r (j+1)) = M := by
+    intro j
+    have h_lt : r j < r (j+1) := hrlt j j.2
+    exact exists_affineMapℝ_inc h_lt hMpos
+  choose a b ha_pos ha_neg ha_pos' using h_affine
+  -- Step 6: Define H(x) = Σ_{j:Fin Q} (1/Q) * Ψ(a_j * x + b_j)
+  set β := fun _ : Fin Q => 1/(Q:ℝ) with hβ_def
+  set H := sigmaNetworkℝ Ψ β a b with hH_def
+  have hH_mem : H ∈ sigmaClassℝ Ψ := sigmaNetworkℝ_mem_sigmaClassℝ Ψ β a b
+  have hβ_pos : ∀ j, 0 < β j := by
+    intro j; dsimp [β]; exact div_pos (by norm_num) hQreal_pos
+  have hβ_nonneg : ∀ j, 0 ≤ β j := fun j => (hβ_pos j).le
+  have h_sum_β : ∑ j : Fin Q, β j = 1 := by
+    simp [β, hβ_def, Finset.sum_const, smul_eq_mul, hQreal_ne]
+  refine ⟨H, hH_mem, ?_⟩
+  -- Step 7: Error analysis for any x : ℝ
+  intro x
+  -- Precompute some useful bounds for H
+  have hH_nonneg : 0 ≤ H x := by
+    rw [hH_def, sigmaNetworkℝ_apply]
+    refine Finset.sum_nonneg (fun j _ => mul_nonneg (hβ_nonneg j) (hΨ.zero_le _))
+  have hH_le_one : H x ≤ 1 := by
+    rw [hH_def, sigmaNetworkℝ_apply]
+    calc
+      ∑ j : Fin Q, β j * Ψ (a j * x + b j) ≤ ∑ j : Fin Q, β j * 1 :=
+        Finset.sum_le_sum (fun j _ => mul_le_mul_of_nonneg_left (hΨ.le_one _) (hβ_nonneg j))
+      _ = ∑ j : Fin Q, β j := by simp
+      _ = 1 := h_sum_β
+  -- Helper: A_j is strictly increasing (since a_j > 0)
+  have hA_strictMono : ∀ j, StrictMono (affineMapℝ (a j) (b j)) := by
+    intro j u v huv
+    dsimp [affineMapℝ]
+    nlinarith [ha_pos j]
+  -- We have three cases: x ≤ r 0, x ≥ r Q, or r 0 < x < r Q
+  by_cases hx_le_r0 : x ≤ r 0
+  · -- Case 1: x ≤ r 0 = -R
+    have hFx_le : F x ≤ F (r 0) := hF.monotone hx_le_r0
+    rw [hr0] at hFx_le
+    have hFx_lt : F x < ε/2 := by linarith [hFx_le, hRneg, hQε]
+    have hFx_nonneg : 0 ≤ F x := hF.zero_le x
+    -- For each j, A_j(x) ≤ A_j(r 0) ≤ A_j(r j) = -M, so Ψ(A_j(x)) < ε/(2Q)
+    have hH_lt : H x < ε/2 := by
+      rw [hH_def, sigmaNetworkℝ_apply]
+      have h_each_lt : ∀ j : Fin Q, β j * Ψ (a j * x + b j) < β j * (ε/(2*(Q:ℝ))) := by
+        intro j
+        have hA_le : a j * x + b j ≤ -M := by
+          have hx_le_rj : x ≤ r j := by
+            have h_r0_le_rj : r 0 ≤ r j := hr_mono 0 j (by omega) (Nat.le_of_lt j.2)
+            linarith
+          have hA_le' : affineMapℝ (a j) (b j) x ≤ affineMapℝ (a j) (b j) (r j) :=
+            hA_strictMono j |>.monotone hx_le_rj
+          rw [ha_neg j] at hA_le'
+          simpa [affineMapℝ] using hA_le'
+        have hΨ_lt : Ψ (a j * x + b j) < ε/(2*(Q:ℝ)) := by
+          have hΨ_le : Ψ (a j * x + b j) ≤ Ψ (-M) := hΨ.monotone hA_le
+          linarith
+        exact mul_lt_mul_of_pos_left hΨ_lt (hβ_pos j)
+      calc
+        ∑ j : Fin Q, β j * Ψ (a j * x + b j) < ∑ j : Fin Q, β j * (ε/(2*(Q:ℝ))) :=
+          Finset.sum_lt_sum (fun j _ => (h_each_lt j).le) (by
+            have h_nonempty : (Finset.univ : Finset (Fin Q)).Nonempty :=
+              Finset.univ_nonempty
+            rcases h_nonempty with ⟨j, hj⟩
+            exact ⟨j, hj, h_each_lt j⟩)
+        _ = (∑ j : Fin Q, β j) * (ε/(2*(Q:ℝ))) := by simp [Finset.sum_mul]
+        _ = 1 * (ε/(2*(Q:ℝ))) := by rw [h_sum_β]
+        _ = ε/(2*(Q:ℝ)) := by ring
+        _ ≤ ε/2 := by
+          have h : ε/(2*(Q:ℝ)) = (ε/2) * (1/(Q:ℝ)) := by ring
+          rw [h]
+          have h_nonpos : 1/(Q:ℝ) ≤ 1 := (div_le_one hQreal_pos).mpr (by exact_mod_cast hQpos)
+          have h_nonneg : 0 ≤ ε/2 := by linarith
+          calc
+            (ε/2) * (1/(Q:ℝ)) ≤ (ε/2) * 1 := mul_le_mul_of_nonneg_left h_nonpos h_nonneg
+            _ = ε/2 := by ring
+    -- Combine: 0 ≤ F x < ε/2 and 0 ≤ H x < ε/2, so |F x - H x| < ε
+    rw [abs_lt]
+    constructor
+    · linarith
+    · linarith
+  · -- x > r 0
+    by_cases hx_ge_rQ : x ≥ r Q
+    · -- Case 2: x ≥ r Q = R
+      have hFx_ge : F x ≥ F (r Q) := hF.monotone hx_ge_rQ
+      rw [hrQ] at hFx_ge
+      have hFx_gt : 1 - ε/2 < F x := by
+        have h1 : 1 - ε/2 < 1 - 1/(Q:ℝ) := by linarith
+        have h2 : 1 - 1/(Q:ℝ) < F R := hRpos'
+        have h3 : F R ≤ F x := hFx_ge
+        linarith
+      have hFx_le_one : F x ≤ 1 := hF.le_one x
+      -- For each j, A_j(x) ≥ A_j(r Q) ≥ A_j(r (j+1)) = M, so Ψ(A_j(x)) > 1 - ε/(2Q)
+      have hH_gt : 1 - ε/2 < H x := by
+        rw [hH_def, sigmaNetworkℝ_apply]
+        have h_each_gt : ∀ j : Fin Q, β j * (1 - ε/(2*(Q:ℝ))) < β j * Ψ (a j * x + b j) := by
+          intro j
+          have hA_ge : M ≤ a j * x + b j := by
+            have hrj1_le_x : r (j+1) ≤ x := by
+              have h_rj1_le_rQ : r (j+1) ≤ r Q := hr_mono (j+1) Q (by omega) (le_refl Q)
+              linarith
+            have hA_ge' : affineMapℝ (a j) (b j) (r (j+1)) ≤ affineMapℝ (a j) (b j) x :=
+              hA_strictMono j |>.monotone hrj1_le_x
+            rw [ha_pos' j] at hA_ge'
+            simpa [affineMapℝ] using hA_ge'
+          have hΨ_gt : 1 - ε/(2*(Q:ℝ)) < Ψ (a j * x + b j) := by
+            have hΨ_ge : Ψ M ≤ Ψ (a j * x + b j) := hΨ.monotone hA_ge
+            linarith
+          exact mul_lt_mul_of_pos_left hΨ_gt (hβ_pos j)
+        have h_sum_lower : (∑ j : Fin Q, β j * (1 - ε/(2*(Q:ℝ)))) <
+            ∑ j : Fin Q, β j * Ψ (a j * x + b j) :=
+          Finset.sum_lt_sum (fun j _ => (h_each_gt j).le) (by
+            have h_nonempty : (Finset.univ : Finset (Fin Q)).Nonempty :=
+              Finset.univ_nonempty
+            rcases h_nonempty with ⟨j, hj⟩
+            exact ⟨j, hj, h_each_gt j⟩)
+        have h_sum_lower_eq : (∑ j : Fin Q, β j * (1 - ε/(2*(Q:ℝ)))) = 1 - ε/(2*(Q:ℝ)) := by
+          calc
+            (∑ j : Fin Q, β j * (1 - ε/(2*(Q:ℝ)))) = (∑ j : Fin Q, β j) * (1 - ε/(2*(Q:ℝ))) := by
+              simp [Finset.sum_mul]
+            _ = 1 * (1 - ε/(2*(Q:ℝ))) := by rw [h_sum_β]
+            _ = 1 - ε/(2*(Q:ℝ)) := by ring
+        -- Now: 1 - ε/2 < 1 - ε/(2Q) ≤ Σ β_j*(1-ε/(2Q)) < Σ β_j*Ψ(A_j(x)) = H x
+        -- Wait, 1 - ε/2 ≤ 1 - ε/(2Q) since Q ≥ 1, so ε/(2Q) ≤ ε/2
+        have h_eps_le : ε/(2*(Q:ℝ)) ≤ ε/2 := by
+          have h : ε/(2*(Q:ℝ)) = (ε/2) * (1/(Q:ℝ)) := by ring
+          rw [h]
+          have h_nonpos : 1/(Q:ℝ) ≤ 1 := (div_le_one hQreal_pos).mpr (by exact_mod_cast hQpos)
+          have h_nonneg : 0 ≤ ε/2 := by linarith
+          calc
+            (ε/2) * (1/(Q:ℝ)) ≤ (ε/2) * 1 := mul_le_mul_of_nonneg_left h_nonpos h_nonneg
+            _ = ε/2 := by ring
+        have h_mid : 1 - ε/2 ≤ 1 - ε/(2*(Q:ℝ)) := by linarith
+        have h_eq' : 1 - ε/(2*(Q:ℝ)) = (∑ j : Fin Q, β j * (1 - ε/(2*(Q:ℝ)))) := by
+          rw [h_sum_lower_eq]
+        have h_lt' : (∑ j : Fin Q, β j * (1 - ε/(2*(Q:ℝ)))) <
+            (∑ j : Fin Q, β j * Ψ (a j * x + b j)) := h_sum_lower
+        linarith
+      -- Combine: 1-ε/2 < F x ≤ 1 and 1-ε/2 < H x ≤ 1, so |F x - H x| < ε
+      rw [abs_lt]
+      constructor
+      · linarith
+      · linarith
+    · -- Case 3: r 0 < x < r Q
+      -- TODO: fill in the error analysis for the intermediate case
+      sorry
+
 end HornikApproximation
