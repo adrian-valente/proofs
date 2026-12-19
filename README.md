@@ -24,7 +24,8 @@ function-level compact Haar-integral version with explicit integrability hypothe
 finite quotient-convolution descent, compact normalized-Haar right invariance and
 quotient descent, the finite group-case matrix Fourier convolution theorem, and finite
 complex-linear single-layer converses using delta functions, including full layers with injective
-pointwise activations. Multilayer, noninjective-activation, and compact converse directions, as
-well as vector/matrix-valued channels, are not yet formalized. See the
+pointwise activations and finite multilayer networks whose full layers are separately equivariant.
+End-to-end multilayer, noninjective-activation, and compact converse directions, as well as
+vector/matrix-valued channels, are not yet formalized. See the
 [project README](kondor_trivedi_gcnn_2018/README.md) for the file-by-file paper map and exact
 proof status.
