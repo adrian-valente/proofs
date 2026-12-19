@@ -1,5 +1,6 @@
 module
 
 public import CybenkoApproximation.Basic
+public import CybenkoApproximation.Decision
 public import CybenkoApproximation.Density
 public import CybenkoApproximation.Sigmoidal
