@@ -6,6 +6,7 @@ public import HornikApproximation.StoneWeierstrass
 public import HornikApproximation.Metrics
 public import HornikApproximation.Approximation
 public import HornikApproximation.CosineSquasher
+public import HornikApproximation.LemmaA5
 
 /-!
 # Hornik (1989): main theorems (2.2, 2.3, 2.4)
@@ -437,30 +438,24 @@ Let `Ψ` be any squashing function. Then for every `r` and every probability
 measure `μ` on `(ℝ^r, B^r)`, `Σ'(Ψ)` is uniformly dense on compacta in `C'`
 and `ρ_μ`-dense in `M'`.
 
-**Proof sketch:**
-1. By Lemma A.5, `Σ'(Ψ)` is uniformly dense on compacta in `C'`. This uses the
-   cosine product identity (`cos_mul_cos`) to rewrite products as sums, reducing
-   ΣΠ networks to Σ networks. Lemma A.5 depends on Lemmas A.2–A.4:
-   - Lemma A.2 (proved): continuous squashing functions can be approximated by `Σ'(Ψ)`
-   - Lemma A.3 (in progress): `cos` can be approximated by `Σ'(Ψ)` on compact intervals
-   - Lemma A.4 (in progress): trigonometric polynomials can be approximated by `Σ'(Ψ)`
-   - Lemma A.5 (in progress): `Σ'(Ψ)` is uniformly dense on compacta in `C'`
-2. The `ρ_μ`-density in `M'` then follows from uniform density as in Theorem 2.2
-   (already proved below, conditional on the uniform density part).
-
-**Status:** The uniform density part relies on Lemma A.5, which is being proved
-by another agent (depends on Lemmas A.3 and A.4). The `ρ_μ`-density part is
-fully proved below, conditional on the uniform density part. -/
+**Proof:**
+1. By Lemma A.5 (`lemma_A_5` in `LemmaA5.lean`), `Σ'(Ψ)` is uniformly dense on
+   compacta in `C'`. Lemma A.5 itself depends on Lemmas A.2–A.4 (all proved):
+   - Lemma A.2 (`lemma_A_2` in `Approximation.lean`): continuous squashing
+     functions can be approximated by `Σ'(Ψ)`
+   - Lemma A.3 (`lemma_A_3` in `CosineSquasher.lean`): `cos` can be approximated
+     by `Σ'(Ψ)` on compact intervals
+   - Lemma A.4 (`lemma_A_4` in `CosineSquasher.lean`): trigonometric polynomials
+     can be approximated by `Σ'(Ψ)`
+2. The `ρ_μ`-density in `M'` then follows from uniform density via
+   `uniformDenseOnCompacta_imp_rhoMuDense` and Lemma A.1, exactly as in
+   Theorem 2.2. -/
 theorem theorem_2_4 {r : ℕ} {μ : Measure (Fin r → ℝ)} [IsProbabilityMeasure μ]
     (Ψ : ℝ → ℝ) (hΨ : IsSquashing Ψ) :
     UniformDenseOnCompacta (sigmaClass Ψ r) (continuousClass r) ∧
     RhoMuDense (μ := μ) (sigmaClass Ψ r) (measurableClass r) := by
-  have h_unif : UniformDenseOnCompacta (sigmaClass Ψ r) (continuousClass r) := by
-    -- TODO: This requires Lemma A.5 (being proved by another agent).
-    -- Lemma A.5 depends on Lemmas A.3 and A.4 (also in progress).
-    -- Once Lemma A.5 is available, this sorry can be replaced with:
-    --   exact lemma_A_5 Ψ hΨ r
-    sorry
+  have h_unif : UniformDenseOnCompacta (sigmaClass Ψ r) (continuousClass r) :=
+    lemma_A_5 hΨ r
   have h_rhoDense : RhoMuDense (μ := μ) (sigmaClass Ψ r) (measurableClass r) := by
     have h_rhoDense_C : RhoMuDense (μ := μ) (sigmaClass Ψ r) (continuousClass r) :=
       uniformDenseOnCompacta_imp_rhoMuDense (μ := μ) h_unif

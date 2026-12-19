@@ -4,12 +4,13 @@ public import HornikApproximation.Basic
 public import HornikApproximation.Squashing
 public import HornikApproximation.StoneWeierstrass
 public import HornikApproximation.Approximation
+public import HornikApproximation.CosineSquasher
 
 /-!
 # Lemma A.5: `Σ'(Ψ)` is uniformly dense on compacta in `C'`
 
 This file proves Lemma A.5 from Hornik, Stinchcombe & White (1989).
-The proof takes Lemma A.4 as a hypothesis (being proved separately).
+The proof uses Lemma A.4 from `CosineSquasher.lean`.
 -/
 
 @[expose] public section
@@ -183,13 +184,9 @@ theorem sigmaPiClass_cos_subset_trigPolyClass {r : ℕ} {f : (Fin r → ℝ) →
 /-- **Lemma A.5** (Hornik, Stinchcombe & White 1989).
 For every squashing function `Ψ`, `Σ'(Ψ)` is uniformly dense on compacta in `C'`.
 
-This proof takes Lemma A.4 as a hypothesis (since it is being proved separately).
-Lemma A.4 states that trigonometric polynomials can be approximated by `Σ'(Ψ)`
-on compacta. -/
-theorem lemma_A_5 {Ψ : ℝ → ℝ} (_hΨ : IsSquashing Ψ) (r : ℕ)
-    (hA4 : ∀ {f : (Fin r → ℝ) → ℝ}, f ∈ trigPolyClass r →
-      ∀ (K : Set (Fin r → ℝ)), IsCompact K → ∀ {ε : ℝ}, ε > 0 →
-      ∃ g ∈ sigmaClass Ψ r, ∀ x ∈ K, |g x - f x| < ε) :
+The proof uses Lemma A.4 (proved in `CosineSquasher.lean`), which states that
+trigonometric polynomials can be approximated by `Σ'(Ψ)` on compacta. -/
+theorem lemma_A_5 {Ψ : ℝ → ℝ} (hΨ : IsSquashing Ψ) (r : ℕ) :
     UniformDenseOnCompacta (sigmaClass Ψ r) (continuousClass r) := by
   intro K hK f hf ε hε
   have hf_cont : Continuous f := hf
@@ -208,12 +205,21 @@ theorem lemma_A_5 {Ψ : ℝ → ℝ} (_hΨ : IsSquashing Ψ) (r : ℕ)
   rcases h_unif_cos K hK f hf (ε / 2) hε2_pos with ⟨h, hh_mem, hh_approx⟩
   -- Step 2: h ∈ ΣΠ'(cos) implies h ∈ trigPolyClass
   have hh_trig : h ∈ trigPolyClass r := sigmaPiClass_cos_subset_trigPolyClass hh_mem
-  -- Step 3: By Lemma A.4 (hypothesis), h can be approximated by g ∈ Σ'(Ψ) within ε/2 on K
-  rcases hA4 hh_trig K hK (ε := ε / 2) hε2_pos with ⟨g, hg_mem, hg_approx⟩
+  -- Step 3: By Lemma A.4, h can be approximated by g ∈ Σ'(Ψ) within ε/2 on K.
+  -- Expand the trigPolyClass membership to get the explicit sum representation,
+  -- then apply lemma_A_4 directly.
+  rcases hh_trig with ⟨N, β, w, b, hh_eq⟩
+  -- hh_eq : h = fun x => ∑ j, β j * Real.cos (affineMap (w j) (b j) x)
+  rcases lemma_A_4 hΨ β w b hK (ε := ε / 2) hε2_pos with ⟨g, hg_mem, hg_approx⟩
+  -- hg_approx : ∀ x ∈ K, |g x - (∑ i, β i * Real.cos (affineMap (w i) (b i) x))| < ε / 2
+  -- Using hh_eq, this is the same as |g x - h x| < ε / 2
+  have hg_approx' : ∀ x ∈ K, |g x - h x| < ε / 2 := by
+    intro x hx
+    simpa [hh_eq] using hg_approx x hx
   -- Step 4: Combine using triangle inequality
   refine ⟨g, hg_mem, ?_⟩
   intro x hx
-  have h1 : |g x - h x| < ε / 2 := hg_approx x hx
+  have h1 : |g x - h x| < ε / 2 := hg_approx' x hx
   have h2 : |h x - f x| < ε / 2 := hh_approx x hx
   have h_triangle : |g x - f x| ≤ |g x - h x| + |h x - f x| := by
     calc

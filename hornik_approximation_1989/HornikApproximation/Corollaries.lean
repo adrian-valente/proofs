@@ -4,6 +4,7 @@ public import HornikApproximation.Basic
 public import HornikApproximation.Squashing
 public import HornikApproximation.Approximation
 public import HornikApproximation.Metrics
+public import HornikApproximation.Theorems
 
 /-!
 # Hornik (1989): corollaries
@@ -328,9 +329,8 @@ available in mathlib):
    `K ⊆ B^c` with `μ(B^c \ K) < ε/2` (in `ℝ≥0∞`).
    Then `K^c = B ∪ (B^c \ K)`, so `(μ K^c).toReal ≤ (μ B).toReal + (μ (B^c \ K)).toReal < ε`.
    Since `μ` is a probability measure, `(μ K).toReal = 1 - (μ K^c).toReal > 1 - ε`.
-6. By the uniform density of `Σ'(Ψ)` in `C'` (taken as hypothesis `h_unif`,
-   since Theorem 2.4's uniform density part relies on Lemma A.5 which is not yet
-   formalized), pick `f ∈ Σ'(Ψ)` with `|f(x) - h(x)| < ε/2` for all `x ∈ K`.
+6. By the uniform density of `Σ'(Ψ)` in `C'` (Theorem 2.4, via Lemma A.5),
+   pick `f ∈ Σ'(Ψ)` with `|f(x) - h(x)| < ε/2` for all `x ∈ K`.
 7. For `x ∈ K`: since `x ∈ B^c`, we have `|g(x) - h(x)| ≤ δ < ε/2`. Then
    `|f(x) - g(x)| ≤ |f(x) - h(x)| + |h(x) - g(x)| < ε/2 + ε/2 = ε`.
 
@@ -342,11 +342,13 @@ regularity (which extracts a large compact set where `g` and `h` are uniformly
 close). The rest of the argument (step 6-7) is identical to the paper's.
 -/
 theorem corollary_2_1 {r : ℕ} {μ : Measure (Fin r → ℝ)} [IsProbabilityMeasure μ]
-    {Ψ : ℝ → ℝ}
-    (h_unif : UniformDenseOnCompacta (sigmaClass Ψ r) (continuousClass r))
+    {Ψ : ℝ → ℝ} (hΨ : IsSquashing Ψ)
     {g : (Fin r → ℝ) → ℝ} (hg : Measurable g) (ε : ℝ) (hε : 0 < ε) :
     ∃ (K : Set (Fin r → ℝ)), IsCompact K ∧ ∃ f ∈ sigmaClass Ψ r,
       (μ K).toReal > 1 - ε ∧ ∀ x ∈ K, |f x - g x| < ε := by
+  -- Uniform density of Σ'(Ψ) in C' follows from Theorem 2.4
+  have h_unif : UniformDenseOnCompacta (sigmaClass Ψ r) (continuousClass r) :=
+    (theorem_2_4 (μ := μ) Ψ hΨ).1
   have hε2_pos : 0 < ε / 2 := by linarith
   -- Step 1: Get a continuous h close to g in ρ_μ (Lemma A.1)
   rcases lemma_A_1 (μ := μ) hg (ε / 2) hε2_pos with ⟨h, hh_cont, hh_rho⟩
@@ -461,63 +463,62 @@ theorem corollary_2_1 {r : ℕ} {μ : Measure (Fin r → ℝ)} [IsProbabilityMea
     linarith
   linarith
 
-/-! ## Local definitions for `ρ_μ`-density (alternative to importing Theorems.lean) -/
+/-! ## One-dimensional uniform density (for Corollary 2.7) -/
 
-/-- A set `S` of functions is **`ρ_μ`-dense** in a set `T` if for every `f ∈ T`
-and every `ε > 0`, there exists `g ∈ S` with `ρ_μ(f, g) < ε`.
+/-- The evaluation map `(Fin 1 → ℝ) → ℝ` at `0`, a homeomorphism. -/
+def finOneEval : (Fin 1 → ℝ) → ℝ := fun x => x 0
 
-This is defined locally to avoid a dependency on `Theorems.lean` (which is
-concurrently being modified).  It matches the definition in `Theorems.lean`. -/
-def RhoMuDense {r : ℕ} {μ : Measure (Fin r → ℝ)} [IsProbabilityMeasure μ]
-    (S T : Set ((Fin r → ℝ) → ℝ)) : Prop :=
-  ∀ f ∈ T, ∀ ε > 0, ∃ g ∈ S, rhoMu μ f g < ε
+/-- The embedding `ℝ → (Fin 1 → ℝ)` as a constant function. -/
+def realEmbed : ℝ → (Fin 1 → ℝ) := fun t _ => t
 
-/-- If `S` is uniformly dense on compacta in the continuous functions, then `S`
-is `ρ_μ`-dense in the continuous functions.
+@[simp] theorem finOneEval_realEmbed (t : ℝ) : finOneEval (realEmbed t) = t := rfl
 
-This is a local copy of `uniformDenseOnCompacta_imp_rhoMuDense` from
-`Theorems.lean`, included to avoid a dependency on that file. -/
-theorem uniformDenseOnCompacta_imp_rhoMuDense_local {r : ℕ} {μ : Measure (Fin r → ℝ)}
-    [IsProbabilityMeasure μ] {S : Set ((Fin r → ℝ) → ℝ)}
-    (h_unif : UniformDenseOnCompacta S (continuousClass r)) :
-    RhoMuDense (μ := μ) S (continuousClass r) := by
-  intro f hf ε hε
+@[simp] theorem realEmbed_finOneEval (x : Fin 1 → ℝ) : realEmbed (finOneEval x) = x := by
+  ext i
+  have hi : i = 0 := Subsingleton.elim _ _
+  subst hi
+  rfl
+
+theorem continuous_finOneEval : Continuous finOneEval :=
+  continuous_apply 0
+
+theorem continuous_realEmbed : Continuous realEmbed :=
+  continuous_pi fun _ => continuous_id
+
+/-- Composing a `Σ'(Ψ)` network on `Fin 1 → ℝ` with `realEmbed` gives a `Σ'(Ψ)` network on `ℝ`. -/
+theorem sigmaClass_one_comp_realEmbed {Ψ : ℝ → ℝ} {g : (Fin 1 → ℝ) → ℝ}
+    (hg : g ∈ sigmaClass Ψ 1) : (g ∘ realEmbed) ∈ sigmaClassℝ Ψ := by
+  rcases hg with ⟨N, β, w, b, rfl⟩
+  refine ⟨N, β, fun j => w j 0, b, ?_⟩
+  ext t
+  simp [sigmaNetworkAffine, sigmaNetwork, sigmaNetworkℝ, affineMap, realEmbed,
+    Function.comp_apply]
+
+/-- **One-dimensional uniform density**: For any squashing function `Ψ`,
+`Σ'(Ψ)` (on `ℝ`) is uniformly dense on compacta in `C¹(ℝ)`.
+
+This follows from Lemma A.5 (`lemma_A_5 hΨ 1`) via the natural homeomorphism
+between `Fin 1 → ℝ` and `ℝ`. -/
+theorem uniformDenseOnCompactaℝ_sigmaClassℝ {Ψ : ℝ → ℝ} (hΨ : IsSquashing Ψ) :
+    UniformDenseOnCompactaℝ (sigmaClassℝ Ψ) {f : ℝ → ℝ | Continuous f} := by
+  intro K hK f hf ε hε
   have hf_cont : Continuous f := hf
-  have hε2_pos : 0 < ε / 2 := by linarith
-  -- Step 1: Find a compact K with small complement measure.
-  have h_ennreal_pos : (ENNReal.ofReal (ε / 2)) ≠ 0 :=
-    (ENNReal.ofReal_pos.mpr hε2_pos).ne'
-  rcases MeasurableSet.exists_isCompact_sdiff_lt (μ := μ) MeasurableSet.univ
-    (by simp) h_ennreal_pos with ⟨K, _, hK_compact, hK_diff⟩
-  have hK_diff_real : (μ (Set.univ \ K)).toReal < ε / 2 := by
-    have h_ne_top : μ (Set.univ \ K) ≠ ∞ := measure_ne_top _ _
-    have h_ofReal_ne_top : ENNReal.ofReal (ε / 2) ≠ ∞ := by simp
-    have h_ofReal_toReal : (ENNReal.ofReal (ε / 2)).toReal = ε / 2 :=
-      ENNReal.toReal_ofReal (by linarith)
-    rw [← h_ofReal_toReal]
-    rw [ENNReal.toReal_lt_toReal h_ne_top h_ofReal_ne_top]
-    exact hK_diff
-  -- Step 2: By uniform density, get g ∈ S close to f on K.
-  rcases h_unif K hK_compact f hf (ε / 2) hε2_pos with ⟨g, hg_mem, hg_approx⟩
-  refine ⟨g, hg_mem, ?_⟩
-  -- Step 3: Show ρ_μ(f, g) < ε using δ = ε/2 as witness.
-  have h_sub : {x | ε / 2 < |f x - g x|} ⊆ Set.univ \ K := by
-    intro x hx
-    simp only [Set.mem_setOf_eq] at hx
-    rw [Set.mem_sdiff]
-    refine ⟨Set.mem_univ _, ?_⟩
-    intro hxK
-    have h_lt := hg_approx x hxK
-    rw [abs_sub_comm] at h_lt
-    linarith
-  have h_measure_lt : (μ {x | ε / 2 < |f x - g x|}).toReal < ε / 2 := by
-    have h_le : (μ {x | ε / 2 < |f x - g x|}).toReal ≤ (μ (Set.univ \ K)).toReal :=
-      ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono h_sub)
-    linarith
-  -- Step 4: Conclude ρ_μ(f, g) ≤ ε/2 < ε.
-  have h_rho_le : rhoMu μ f g ≤ ε / 2 :=
-    rhoMu_le_of_measure_lt (μ := μ) hε2_pos h_measure_lt
-  linarith
+  -- K' = realEmbed '' K is compact in Fin 1 → ℝ
+  have hK'_compact : IsCompact (realEmbed '' K) := hK.image continuous_realEmbed
+  -- f ∘ finOneEval is continuous on Fin 1 → ℝ
+  have hfe_cont : Continuous (f ∘ finOneEval) := hf_cont.comp continuous_finOneEval
+  have hfe_mem : f ∘ finOneEval ∈ continuousClass 1 := hfe_cont
+  -- By Lemma A.5 for r=1, get g ∈ Σ'(Ψ) on Fin 1 → ℝ approximating f ∘ finOneEval
+  rcases lemma_A_5 hΨ 1 (realEmbed '' K) hK'_compact (f ∘ finOneEval) hfe_mem ε hε with
+    ⟨g, hg_mem, hg_approx⟩
+  -- Define g' = g ∘ realEmbed : ℝ → ℝ
+  refine ⟨g ∘ realEmbed, sigmaClass_one_comp_realEmbed hg_mem, ?_⟩
+  intro t ht
+  have hx_mem : realEmbed t ∈ realEmbed '' K := ⟨t, ht, rfl⟩
+  have h := hg_approx (realEmbed t) hx_mem
+  -- h : |g (realEmbed t) - (f ∘ finOneEval) (realEmbed t)| < ε
+  -- (f ∘ finOneEval) (realEmbed t) = f (finOneEval (realEmbed t)) = f t
+  simpa [Function.comp_apply] using h
 
 /-! ## Corollary 2.7: multi-layer networks are universal approximators -/
 
@@ -568,17 +569,14 @@ then the composition class `{f ∘ g | g ∈ G, f ∈ F}` is uniformly dense on
 compacta in `C^r`.
 
 Take `F = Σ'(Ψ)` (one-dimensional) and `G = Σ'(Ψ)` (on `ℝ^r`).  The uniform
-density of `G` is the uniform density part of Theorem 2.4, taken as hypothesis
-`h_unif_r` (its proof relies on Lemma A.5, not yet formalized).  The uniform
-density of `F` is the one-dimensional analog, taken as hypothesis `h_unif_1`.
+density of `G` is the uniform density part of Theorem 2.4.  The uniform
+density of `F` is the one-dimensional analog (`uniformDenseOnCompactaℝ_sigmaClassℝ`).
 
 The composition class `{f ∘ g | g ∈ Σ'(Ψ), f ∈ Σ'(Ψ)_ℝ}` is exactly
 `sigmaClass2Layer Ψ r`, so the result follows directly from `lemma_A_6`. -/
-theorem corollary_2_7_two_layers {r : ℕ} {Ψ : ℝ → ℝ}
-    (h_unif_r : UniformDenseOnCompacta (sigmaClass Ψ r) (continuousClass r))
-    (h_unif_1 : UniformDenseOnCompactaℝ (sigmaClassℝ Ψ) {f : ℝ → ℝ | Continuous f}) :
+theorem corollary_2_7_two_layers {r : ℕ} {Ψ : ℝ → ℝ} (hΨ : IsSquashing Ψ) :
     UniformDenseOnCompacta (sigmaClass2Layer Ψ r) (continuousClass r) :=
-  lemma_A_6 h_unif_1 h_unif_r
+  lemma_A_6 (uniformDenseOnCompactaℝ_sigmaClassℝ hΨ) (lemma_A_5 hΨ r)
 
 /-! ### General `l`-layer networks (induction on `l`) -/
 
@@ -609,17 +607,18 @@ the convention that `sigmaClassLayer Ψ r (l-1)` represents `l`-layer networks
 
 **Proof by induction on `l`**:
 - **Base case `l = 1`**: `Σ_1^{r,1}(Ψ) = Σ'(Ψ)` is dense by the uniform density
-  part of Theorem 2.4 (hypothesis `h_unif_r`).
+  part of Theorem 2.4.
 - **Inductive step**: Assume `Σ_l^{r,1}(Ψ)` is dense in `C^r`.  Then
   `Σ_{l+1}^{r,1}(Ψ) = {f ∘ g | g ∈ Σ_l^{r,1}(Ψ), f ∈ Σ'(Ψ)_ℝ}`.  By Lemma A.6
-  with `F = Σ'(Ψ)_ℝ` (dense in `C¹` by `h_unif_1`) and `G = Σ_l^{r,1}(Ψ)`
-  (dense in `C^r` by the induction hypothesis), the composition class is dense
-  in `C^r`. -/
-theorem corollary_2_7 {r : ℕ} {Ψ : ℝ → ℝ}
-    (h_unif_r : UniformDenseOnCompacta (sigmaClass Ψ r) (continuousClass r))
-    (h_unif_1 : UniformDenseOnCompactaℝ (sigmaClassℝ Ψ) {f : ℝ → ℝ | Continuous f})
-    (l : ℕ) :
+  with `F = Σ'(Ψ)_ℝ` (dense in `C¹` by `uniformDenseOnCompactaℝ_sigmaClassℝ`)
+  and `G = Σ_l^{r,1}(Ψ)` (dense in `C^r` by the induction hypothesis), the
+  composition class is dense in `C^r`. -/
+theorem corollary_2_7 {r : ℕ} {Ψ : ℝ → ℝ} (hΨ : IsSquashing Ψ) (l : ℕ) :
     UniformDenseOnCompacta (sigmaClassLayer Ψ r (l - 1)) (continuousClass r) := by
+  have h_unif_r : UniformDenseOnCompacta (sigmaClass Ψ r) (continuousClass r) :=
+    lemma_A_5 hΨ r
+  have h_unif_1 : UniformDenseOnCompactaℝ (sigmaClassℝ Ψ) {f : ℝ → ℝ | Continuous f} :=
+    uniformDenseOnCompactaℝ_sigmaClassℝ hΨ
   -- We prove by induction on `n` that `sigmaClassLayer Ψ r n` is dense for all `n : ℕ`.
   -- Then specialize to `n = l - 1`.  Note: `sigmaClassLayer Ψ r n` represents
   -- `(n+1)`-layer networks, so `sigmaClassLayer Ψ r (l-1)` represents `l`-layer
@@ -648,17 +647,14 @@ functions).
 `ρ_μ`-density in `M^r` follows from Lemma A.1 (`C^r` is `ρ_μ`-dense in `M^r`)
 and the triangle inequality `rhoMu_lt_add`, exactly as in Theorem 2.2. -/
 theorem corollary_2_7_rhoMu {r : ℕ} {μ : Measure (Fin r → ℝ)} [IsProbabilityMeasure μ]
-    {Ψ : ℝ → ℝ}
-    (h_unif_r : UniformDenseOnCompacta (sigmaClass Ψ r) (continuousClass r))
-    (h_unif_1 : UniformDenseOnCompactaℝ (sigmaClassℝ Ψ) {f : ℝ → ℝ | Continuous f})
-    (l : ℕ) :
+    {Ψ : ℝ → ℝ} (hΨ : IsSquashing Ψ) (l : ℕ) :
     RhoMuDense (μ := μ) (sigmaClassLayer Ψ r (l - 1)) (measurableClass r) := by
   -- Step 1: Uniform density on compacta (from corollary_2_7)
   have h_unif : UniformDenseOnCompacta (sigmaClassLayer Ψ r (l - 1)) (continuousClass r) :=
-    corollary_2_7 h_unif_r h_unif_1 l
+    corollary_2_7 hΨ l
   -- Step 2: Uniform density implies ρ_μ-density in C^r
   have h_rhoDense_C : RhoMuDense (μ := μ) (sigmaClassLayer Ψ r (l - 1)) (continuousClass r) :=
-    uniformDenseOnCompacta_imp_rhoMuDense_local (μ := μ) h_unif
+    uniformDenseOnCompacta_imp_rhoMuDense (μ := μ) h_unif
   -- Step 3: Extend to M^r using Lemma A.1 and the triangle inequality
   intro f hf ε hε
   have hf_meas : Measurable f := hf
