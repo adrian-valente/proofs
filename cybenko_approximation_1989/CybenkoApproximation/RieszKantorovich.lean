@@ -20,6 +20,10 @@ The proof follows the classical Riesz–Kantorovich construction:
 
 @[expose] public section
 
+-- `T2Space X` is required by the main theorem statement but not used in intermediate
+-- lemmas; `CompactSpace X` is similarly unused in some algebraic lemmas.
+set_option linter.unusedSectionVars false
+
 namespace CybenkoApproximation
 
 open Set
@@ -143,7 +147,7 @@ lemma posSet_nonempty {f : C(X, ℝ)} (hf : 0 ≤ f) : (posSet L f).Nonempty := 
   simp
 
 /-- The set `posSet L f` is bounded above when `f ≥ 0`. -/
-lemma posSet_bddAbove {f : C(X, ℝ)} (hf : 0 ≤ f) : BddAbove (posSet L f) := by
+lemma posSet_bddAbove {f : C(X, ℝ)} (_hf : 0 ≤ f) : BddAbove (posSet L f) := by
   refine ⟨‖L‖ * ‖f‖, ?_⟩
   rintro y ⟨g, hg_nonneg, hg_le, rfl⟩
   have h_norm_g : ‖g‖ ≤ ‖f‖ := norm_le_norm_of_nonneg_of_le hg_nonneg hg_le
@@ -226,53 +230,32 @@ lemma riesz_decomposition {f g h : C(X, ℝ)} (hf : 0 ≤ f) (hg : 0 ≤ g) (hh 
     intro x
     have hx : 0 ≤ h x := hh x
     have hfx : 0 ≤ f x := hf x
-    -- h₁ x = min (h x) (f x) ≥ 0
-    have : h₁ x = min (h x) (f x) := rfl
-    simpa [this] using le_min hx hfx
+    simp [hh₁_def, hx, hfx]
   · -- h₁ ≤ f
     intro x
-    have : h₁ x = min (h x) (f x) := rfl
-    simpa [this] using min_le_right (h x) (f x)
+    simp [hh₁_def]
   · -- 0 ≤ h₂
     intro x
-    have hle : h₁ x ≤ h x := by
-      have : h₁ x = min (h x) (f x) := rfl
-      simpa [this] using min_le_left (h x) (f x)
-    -- h₂ x = h x - h₁ x ≥ 0
+    have hle : h₁ x ≤ h x := by simp [hh₁_def]
     simp [hh₂_def, hle]
   · -- h₂ ≤ g
     intro x
     have hh_x : h x ≤ f x + g x := hhle x
     have hg_x : 0 ≤ g x := hg x
-    -- h₂ x = h x - h₁ x = h x - min (h x) (f x) = max (h x - f x) 0
-    -- We need: max (h x - f x) 0 ≤ g x
     have h_sub : h x - f x ≤ g x := by linarith
-    have h_goal : h₂ x ≤ g x := by
-      -- h₂ x = h x - min (h x) (f x)
-      -- We use the identity: a - min a b = max (a - b) 0
-      have h_eq : h₂ x = max (h x - f x) 0 := by
-        dsimp [h₂, h₁]
-        -- h₂ = h - (h ⊓ f), so h₂ x = h x - (h ⊓ f) x = h x - min (h x) (f x)
-        -- And h x - min (h x) (f x) = max (h x - f x) 0
-        simp [sub_eq_add_neg, add_comm, add_left_comm, add_assoc]
-        -- Actually, let's use the lemma `sub_min_eq_max_sub` or compute directly
-        -- h x - min (h x) (f x) = max (h x - h x) (h x - f x) = max 0 (h x - f x)
-        -- This is true by the identity: a - min a b = max (a - a) (a - b) = max 0 (a - b)
-        -- But we can also use: `by linarith` after case splitting
-        by_cases hle : h x ≤ f x
-        · -- then min (h x) (f x) = h x, so h x - min = 0 = max (h x - f x) 0
-          simp [hle, max_eq_right (by linarith : h x - f x ≤ 0)]
-        · -- then min (h x) (f x) = f x, so h x - min = h x - f x = max (h x - f x) 0
-          have hle' : f x ≤ h x := by linarith
-          simp [hle', max_eq_left (by linarith : 0 ≤ h x - f x)]
-      rw [h_eq]
-      exact max_le h_sub hg_x
-    exact h_goal
+    -- h₂ x = h x - min (h x) (f x) = max (h x - f x) 0 ≤ g x
+    dsimp [h₂, h₁]
+    by_cases hle : h x ≤ f x
+    · -- then min (h x) (f x) = h x, so h x - min = 0 ≤ g x
+      simp [hle, hg_x]
+    · -- then min (h x) (f x) = f x, so h x - min = h x - f x ≤ g x
+      have hle' : f x ≤ h x := by linarith
+      simp [hle', h_sub]
   · -- h = h₁ + h₂
     simp [hh₁_def, hh₂_def]
 
 /-- The sumset inclusion: `posSet L f + posSet L g ⊆ posSet L (f + g)`. -/
-lemma posSet_add_subset {f g : C(X, ℝ)} (hf : 0 ≤ f) (hg : 0 ≤ g) :
+lemma posSet_add_subset {f g : C(X, ℝ)} (_hf : 0 ≤ f) (_hg : 0 ≤ g) :
     posSet L f + posSet L g ⊆ posSet L (f + g) := by
   rintro y ⟨y₁, hy₁, y₂, hy₂, rfl⟩
   rcases hy₁ with ⟨g₁, hg₁_nonneg, hg₁_le, rfl⟩
@@ -312,7 +295,7 @@ lemma posPartOnCone_add {f g : C(X, ℝ)} (hf : 0 ≤ f) (hg : 0 ≤ g) :
 /-! ### Positive homogeneity on the positive cone -/
 
 /-- The scaling relation: `posSet L (c • f) = c • posSet L f` for `c > 0`, `f ≥ 0`. -/
-lemma posSet_smul_eq {c : ℝ} (hc : 0 < c) {f : C(X, ℝ)} (hf : 0 ≤ f) :
+lemma posSet_smul_eq {c : ℝ} (hc : 0 < c) {f : C(X, ℝ)} (_hf : 0 ≤ f) :
     posSet L (c • f) = c • posSet L f := by
   ext y
   constructor
@@ -322,14 +305,11 @@ lemma posSet_smul_eq {c : ℝ} (hc : 0 < c) {f : C(X, ℝ)} (hf : 0 ≤ f) :
       intro x
       have hpos_inv : 0 ≤ c⁻¹ := by positivity
       have hgx : 0 ≤ g x := hg_nonneg x
-      -- h x = c⁻¹ * g x ≥ 0
       dsimp [h]
       simp [smul_apply, smul_eq_mul, mul_nonneg hpos_inv hgx]
     have hh_le : h ≤ f := by
       intro x
       have hgx : g x ≤ (c • f) x := hg_le x
-      -- hgx : g x ≤ c * f x
-      -- goal: h x ≤ f x, i.e., c⁻¹ * g x ≤ f x
       dsimp [h]
       simp [smul_apply, smul_eq_mul] at hgx ⊢
       calc
@@ -339,21 +319,17 @@ lemma posSet_smul_eq {c : ℝ} (hc : 0 < c) {f : C(X, ℝ)} (hf : 0 ≤ f) :
         _ = 1 * f x := by simp [hc.ne.symm]
         _ = f x := by simp
     refine ⟨L h, ⟨h, hh_nonneg, hh_le, rfl⟩, ?_⟩
-    -- L g = c * L h
     dsimp [h]
-    simp [map_smul, smul_smul, hc.ne.symm]
+    simp [map_smul, hc.ne.symm]
   · rintro ⟨y', ⟨g, hg_nonneg, hg_le, rfl⟩, rfl⟩
     refine ⟨c • g, ?_, ?_, ?_⟩
-    · -- 0 ≤ c • g
-      intro x
+    · intro x
       have hgx : 0 ≤ g x := hg_nonneg x
       simp [smul_apply, smul_eq_mul, mul_nonneg hc.le hgx]
-    · -- c • g ≤ c • f
-      intro x
+    · intro x
       have hgx : g x ≤ f x := hg_le x
       simp [smul_apply, smul_eq_mul, mul_le_mul_of_nonneg_left hgx hc.le]
-    · -- L (c • g) = c * L g
-      simp [map_smul]
+    · simp [map_smul]
 
 /-- Positive homogeneity of `L⁺` on the cone: `L⁺(c • f) = c * L⁺(f)` for `c ≥ 0`, `f ≥ 0`. -/
 lemma posPartOnCone_smul {c : ℝ} (hc : 0 ≤ c) {f : C(X, ℝ)} (hf : 0 ≤ f) :
@@ -383,13 +359,11 @@ lemma Lpos_eq_posPartOnCone {f : C(X, ℝ)} (hf : 0 ≤ f) :
   have hpos : f⁺ = f := by
     ext x
     have hfx : 0 ≤ f x := hf x
-    -- f⁺ x = max (f x) 0 = f x since f x ≥ 0
     show f⁺ x = f x
     rw [show f⁺ x = max (f x) 0 from rfl, max_eq_left hfx]
   have hneg : f⁻ = 0 := by
     ext x
     have hfx : 0 ≤ f x := hf x
-    -- f⁻ x = max (-f x) 0 = 0 since -f x ≤ 0
     show f⁻ x = (0 : C(X, ℝ)) x
     rw [show f⁻ x = max (-f x) 0 from rfl, max_eq_right (by linarith : -f x ≤ 0), zero_apply]
   rw [hpos, hneg, posPartOnCone_zero L, sub_zero]
@@ -412,11 +386,9 @@ lemma L_le_Lpos {f : C(X, ℝ)} (hf : 0 ≤ f) : L f ≤ Lpos L f := by
 lemma Lpos_add (f g : C(X, ℝ)) : Lpos L (f + g) = Lpos L f + Lpos L g := by
   rw [Lpos, Lpos, Lpos]
   have h_eq := posPart_add_negPart_add_eq f g
-  -- h_eq: (f + g)⁺ + f⁻ + g⁻ = (f + g)⁻ + f⁺ + g⁺
   have hL_eq : posPartOnCone L ((f + g)⁺ + f⁻ + g⁻) =
       posPartOnCone L ((f + g)⁻ + f⁺ + g⁺) := by
     rw [h_eq]
-  -- Expand both sides using posPartOnCone_add
   have hpos1 : 0 ≤ (f + g)⁺ + f⁻ := add_nonneg (posPart_nonneg _) (negPart_nonneg _)
   have hpos2 : 0 ≤ g⁻ := negPart_nonneg _
   have hpos3 : 0 ≤ (f + g)⁺ := posPart_nonneg _
@@ -452,11 +424,8 @@ lemma Lpos_smul (c : ℝ) (f : C(X, ℝ)) : Lpos L (c • f) = c * Lpos L f := b
   · exact Lpos_smul_of_nonneg L hc f
   · have hc' : 0 ≤ -c := by linarith
     have h := Lpos_smul_of_nonneg L hc' (-f)
-    -- h: Lpos L ((-c) • (-f)) = (-c) * Lpos L (-f)
-    -- (-c) • (-f) = c • f
-    -- Lpos L (-f) = -Lpos L f
     have h_neg_smul : (-c) • (-f) = c • f := by
-      simp [smul_smul]
+      simp
     rw [h_neg_smul, Lpos_neg L f] at h
     rw [h]
     ring
@@ -502,7 +471,7 @@ def LposCLM : C(X, ℝ) →L[ℝ] ℝ :=
       rw [Real.norm_eq_abs]
       exact abs_Lpos_le L f)
 
-/-- The action of `LposCLM L` is `Lpos L`. -/
+/-- The action of `LposCLM L` is `posPart L`. -/
 @[simp]
 lemma LposCLM_apply (f : C(X, ℝ)) : LposCLM L f = Lpos L f := rfl
 

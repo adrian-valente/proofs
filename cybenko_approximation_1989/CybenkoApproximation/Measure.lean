@@ -56,11 +56,12 @@ We provide:
   positive and negative parts (`integral_signedMeasure_eq_sub_jordan`), and
   every *positive* continuous linear functional on `C(K, ℝ)` for a compact space
   `K` is represented by a positive finite regular measure
-  (`positiveCLM_exists_measure`).  The remaining gap — decomposing an arbitrary
-  continuous linear functional into a difference of positive ones (the
-  Riesz–Kantorovich / Jordan decomposition of the dual of `C(K)`) — is not yet
-  available in Mathlib; see `signedRieszRepresentation_of_positive_decomposition`
-  for the precise reduction.
+  (`positiveCLM_exists_measure`).  The Riesz–Kantorovich positive decomposition
+  (every continuous linear functional is a difference of positive ones) is
+  proved in `RieszKantorovich.lean` as `exists_positive_decomposition`;
+  combining it with `positiveCLM_exists_measure` via
+  `signedRieszRepresentation_of_positive_decomposition` yields the full signed
+  Riesz representation.
 -/
 
 @[expose] public section
@@ -96,7 +97,6 @@ continuous function on a compact space has compact support). -/
 lemma integrable_continuous_of_compactSpace (μ : SignedMeasure X) (f : C(X, ℝ)) :
     μ.Integrable (f : X → ℝ) := by
   have hfin : IsFiniteMeasure μ.variation := isFiniteMeasure_variation μ
-  haveI : IsFiniteMeasure μ.variation := hfin
   have h_cont : Continuous (f : X → ℝ) := f.continuous
   have h_compact_support : HasCompactSupport (f : X → ℝ) :=
     HasCompactSupport.of_compactSpace (f : X → ℝ)
@@ -152,7 +152,6 @@ lemma integrable_restricted_ridge_of_bounded_measurable
     μ.Integrable (fun x : unitCube n => ridge σ y θ x.1) := by
   rcases hσ_bounded with ⟨C, hC⟩
   have hfin : IsFiniteMeasure μ.variation := isFiniteMeasure_variation μ
-  haveI : IsFiniteMeasure μ.variation := hfin
   -- The affine map x ↦ ∑ i, y i * x i + θ is continuous, hence measurable
   have h_affine_meas : Measurable (fun x : Fin n → ℝ => ∑ i, y i * x i + θ) := by
     fun_prop
@@ -212,11 +211,11 @@ represented by integration against a finite signed Borel measure `μ` on `K`:
 This is the signed-measure version of the Riesz–Markov–Kakutani representation
 theorem.  Mathlib provides the positive version
 (`RealRMK.integral_rieszMeasure`) for positive linear functionals on
-`C_c(X, ℝ)`; the signed version requires additionally decomposing an arbitrary
+`C_c(X, ℝ)`; the signed version follows by decomposing an arbitrary
 continuous linear functional into a difference of positive ones (the
-Riesz–Kantorovich theorem for the dual of `C(K)`), which is not yet in Mathlib.
-See `signedRieszRepresentation_of_positive_decomposition` below for the
-precise reduction. -/
+Riesz–Kantorovich theorem, proved in `RieszKantorovich.lean` as
+`exists_positive_decomposition`) and applying
+`signedRieszRepresentation_of_positive_decomposition` below. -/
 def SignedRieszRepresentation (n : ℕ) : Prop :=
   ∀ (L : C(unitCube n, ℝ) →L[ℝ] ℝ),
     ∃ (μ : SignedMeasure (unitCube n)),
@@ -330,11 +329,9 @@ If every continuous linear functional `L : C(X, ℝ) →L[ℝ] ℝ` on a compact
 space `X` can be decomposed as `L = L₁ - L₂` where `L₁, L₂` are positive
 continuous linear functionals, then signed Riesz representation holds for `X`.
 
-The missing ingredient — the existence of such a decomposition (the
-Riesz–Kantorovich theorem / Jordan decomposition of the dual of `C(X)`) — is
-not yet available in Mathlib.  Proving it would require developing the theory
-of order-bounded linear functionals on vector lattices, which is a substantial
-undertaking (typically 1000+ lines of code). -/
+The required decomposition is proved in `RieszKantorovich.lean` as
+`exists_positive_decomposition`, so this theorem together with that result yields
+the full signed Riesz representation for compact T2 spaces. -/
 theorem signedRieszRepresentation_of_positive_decomposition
     (h_decomp : ∀ (L : C(X, ℝ) →L[ℝ] ℝ),
       ∃ (L₁ L₂ : C(X, ℝ) →L[ℝ] ℝ),
@@ -346,8 +343,6 @@ theorem signedRieszRepresentation_of_positive_decomposition
   obtain ⟨L₁, L₂, hL₁_pos, hL₂_pos, hL_eq⟩ := h_decomp L
   obtain ⟨μ₁, hμ₁_fin, hμ₁_reg, hμ₁⟩ := positiveCLM_exists_measure L₁ hL₁_pos
   obtain ⟨μ₂, hμ₂_fin, hμ₂_reg, hμ₂⟩ := positiveCLM_exists_measure L₂ hL₂_pos
-  haveI : IsFiniteMeasure μ₁ := hμ₁_fin
-  haveI : IsFiniteMeasure μ₂ := hμ₂_fin
   -- The signed measure μ₁.toSignedMeasure - μ₂.toSignedMeasure represents L
   refine ⟨μ₁.toSignedMeasure - μ₂.toSignedMeasure, ?_⟩
   intro f

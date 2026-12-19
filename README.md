@@ -34,3 +34,15 @@ end-to-end equivariance. Noninjective-activation
 and compact converse directions, as well as vector/matrix-valued channels, remain unformalized. See the
 [project README](kondor_trivedi_gcnn_2018/README.md) for the file-by-file paper map and exact
 proof status.
+
+[`cybenko_approximation_1989/`](cybenko_approximation_1989/) — Lean 4 + Mathlib formalization of
+**"Approximation by Superpositions of a Sigmoidal Function"** by George Cybenko
+(*Mathematics of Control, Signals, and Systems* 2, 1989;
+[DOI 10.1007/BF02551274](https://doi.org/10.1007/BF02551274)). It proves Lemma 1 and the
+main Theorems 1–3: bounded measurable sigmoidal activations are discriminatory, their finite
+network sums are uniformly dense in continuous functions on the unit cube, and bounded
+measurable targets can be approximated on sets of arbitrarily large measure. The development
+includes custom Riesz–Kantorovich and signed Riesz representation infrastructure, a
+Fourier-uniqueness proof of discriminativity, and an `L¹`-plus-Markov proof of the decision
+approximation theorem. See the [project README](cybenko_approximation_1989/README.md) for the
+module map and exact declarations.

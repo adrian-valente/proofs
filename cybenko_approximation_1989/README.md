@@ -1,80 +1,94 @@
 # Cybenko (1989): approximation by superpositions of a sigmoidal function
 
-A Lean 4 + Mathlib formalization of selected parts of
+A Lean 4 + Mathlib formalization of the main results of
 *Approximation by Superpositions of a Sigmoidal Function* by George Cybenko
 (*Mathematics of Control, Signals, and Systems* 2, 1989;
 [DOI 10.1007/BF02551274](https://doi.org/10.1007/BF02551274)).
 
-The paper proves that finite sums of the form
-`G(x) = ∑_{j=1}^N v_j σ(y_jᵀ x + θ_j)` are dense in `C(I_n)` (continuous
-functions on the unit cube `I_n = [0,1]^n` with the uniform norm) whenever the
-activation `σ` is continuous and sigmoidal. The proof shows sigmoidal ⇒
-discriminatory (Lemma 1 / Theorem 2, via Hahn–Banach and the Riesz
-representation theorem) and discriminatory ⇒ dense (Theorem 1).
+For an activation `σ : ℝ → ℝ`, the formalized networks are the finite sums
+`G(x) = ∑ j, v j * σ (∑ i, y j i * x i + θ j)` on the unit cube
+`I_n = [0,1]^n`. The project proves:
 
-## Project layout and proof status
+- **Lemma 1:** every bounded measurable sigmoidal activation is discriminatory;
+- **Theorem 1:** continuous discriminatory activations give uniformly dense
+  finite network sums in `C(I_n, ℝ)`;
+- **Theorem 2:** the same density holds for every continuous sigmoidal activation;
+- **Theorem 3:** for every bounded measurable target `f` and `ε > 0`, some finite
+  network approximates `f` within `ε` on a measurable set of volume at least
+  `1 - ε`. This is stronger than the paper's finite-partition decision-function
+  statement.
 
-| File | Paper location | Contents | Status |
-|---|---|---|---|
-| `CybenkoApproximation/Basic.lean` | §2, definitions of `I_n` and `G(x)` | Unit cube, ridge maps, network submodules (plain and on-cube), explicit finite network sums, continuity/compactness lemmas | **Built and proved** (`lake build` succeeds) |
-| `CybenkoApproximation/Sigmoidal.lean` | §2, Definitions 1–2 | Sigmoidal and discriminatory activations | Owned by another agent, not yet present |
-| `CybenkoApproximation/Measure.lean` | §3, Hahn–Banach / Riesz argument | Signed measures annihilating the network space | Owned by another agent, not yet present |
-| `CybenkoApproximation/Density.lean` | §2, Theorems 1–2 | Density of finite network sums in `C(I_n)` | Owned by another agent, not yet present |
-| `CybenkoApproximation/Decision.lean` | §4, remarks | Decision-theoretic corollaries | Owned by another agent, not yet present |
+The later `L¹` results (Theorems 4 and 5) are outside the current scope.
 
-Only `Basic.lean` exists so far; the remaining modules are left to their owning
-agents.
+## Proof architecture
 
-## Definitions in `Basic.lean`
+The dependency chain is:
 
-Vectors in `ℝⁿ` are functions `Fin n → ℝ`; the paper's `yᵀ x` is
-`∑ i, y i * x i`. Two parallel developments are provided:
+```text
+Basic → Density → Representation → Theorems
+         ↑             ↑
+         │             ├── RieszKantorovich → Measure
+         │             │                      ↑
+Sigmoidal → DiscriminatoryLimit → Discriminatory ┘
+                 │                     ↑
+                 └→ DiscriminatoryFourier ┘
 
-**Plain functions on `ℝⁿ`:**
+Decision + Theorem 2 → Theorem 3
+```
 
-- `unitCube n : Set (Fin n → ℝ)` — the unit cube `K = [0,1]ⁿ` (the paper's
-  `I_n`), with `mem_unitCube_iff`, `unitCube_nonempty`, `isCompact_unitCube`.
-- `ridge σ y θ : (Fin n → ℝ) → ℝ` — the ridge map `x ↦ σ (∑ i, y i * x i + θ)`.
-- `networkSubmodule σ n : Submodule ℝ ((Fin n → ℝ) → ℝ)` — the span of all ridge
-  maps.
-- `finiteNetwork σ v y θ` — the explicit finite network sum
-  `x ↦ ∑ j, v j * ridge σ (y j) (θ j) x` over a finite index type.
-- `ridge_mem_networkSubmodule`, `finiteNetwork_mem_networkSubmodule`, and
-  `mem_networkSubmodule_iff` — the span consists exactly of the explicit finite
-  network sums.
-- `continuous_ridge`, `continuous_finiteNetwork` — continuity when `σ` is
-  continuous.
+Notable formalization choices:
 
-**Continuous maps on the cube `C(unitCube n, ℝ)`** (the setting of Theorem 1):
+- `networkSubmoduleOnCube` is a submodule of `C(unitCube n, ℝ)`, while
+  `mem_networkSubmoduleOnCube_iff` recovers explicit finite network sums.
+- The general density criterion uses a quotient by the submodule's topological
+  closure and Hahn–Banach.
+- Mathlib has positive Riesz–Markov–Kakutani representation but not the signed
+  dual version needed here. `RieszKantorovich.lean` therefore proves the
+  positive decomposition of an arbitrary continuous functional; `Measure.lean`
+  and `Representation.lean` turn that into signed-measure representation.
+- Lemma 1 uses scaled-sigmoid dominated convergence, pushforward measures,
+  `Measure.ext_of_Ici`, and `Measure.ext_of_charFun`. This avoids the paper's
+  incorrect interval-simple-function density assertion in `L∞`.
+- Theorem 3 uses `L¹` density of continuous functions and Markov's inequality
+  instead of Lusin's theorem. Its target class is arbitrary bounded measurable
+  functions, with continuous sigmoidal activations.
 
-- `ridgeOnCube hσ y θ : C(unitCube n, ℝ)` — a continuous ridge map restricted to
-  `K`, with `ridgeOnCube_apply`.
-- `networkSubmoduleOnCube σ n hσ : Submodule ℝ C(unitCube n, ℝ)` — the span of
-  all continuous ridge maps on the cube; this is the submodule whose density in
-  the uniform norm is Cybenko's Theorem 1.
-- `finiteNetworkOnCube σ hσ v y θ : C(unitCube n, ℝ)` — the explicit finite
-  network sum restricted to `K`, with `finiteNetworkOnCube_apply`,
-  `finiteNetworkOnCube_apply_eq_sum` (the formula
-  `G(x) = ∑ j, v j * σ (∑ i, y j i * x i + θ j)`),
-  `continuous_finiteNetworkOnCube`, and `finiteNetworkOnCube_eq_sum`
-  (`= ∑ j, v j • ridgeOnCube hσ (y j) (θ j)`).
-- `ridgeOnCube_mem_networkSubmoduleOnCube`,
-  `finiteNetworkOnCube_mem_networkSubmoduleOnCube`, and
-  `mem_networkSubmoduleOnCube_iff` — membership lemmas and the characterization
-  of the on-cube span as exactly the explicit finite network sums on the cube.
+## Module guide
+
+| Module | Main contents |
+|---|---|
+| `Basic.lean` | Unit cube, ridge maps, plain and on-cube network spans, explicit finite sums |
+| `Sigmoidal.lean` | `IsSigmoidal`, nonconstancy, continuous boundedness, scaling limits |
+| `Density.lean` | `dense_of_forall_dual_eq_zero` and network density from dual annihilators |
+| `RieszKantorovich.lean` | `exists_positive_decomposition` for continuous functionals on compact T2 spaces |
+| `Measure.lean` | `IsDiscriminatoryOnCube`, signed integrals, positive and signed Riesz infrastructure |
+| `Representation.lean` | `signedRieszRepresentation_unitCube` and Theorem 1 |
+| `DiscriminatoryLimit.lean` | Halfspace/hyperplane vanishing by dominated convergence |
+| `DiscriminatoryFourier.lean` | Measure vanishing from pushforwards and Fourier uniqueness |
+| `Discriminatory.lean` | Lemma 1 for bounded measurable and continuous sigmoidal activations |
+| `Decision.lean` | Large-set approximation from any uniform-density hypothesis |
+| `Theorems.lean` | Final Theorem 2 and Theorem 3 specializations |
+
+The principal final declarations are:
+
+- `isDiscriminatoryOnCube_of_bounded_measurable_sigmoidal`;
+- `dense_networkSubmoduleOnCube_of_discriminatory`;
+- `dense_networkSubmoduleOnCube_of_continuous_sigmoidal`;
+- `exists_finiteNetworkOnCube_approx_of_continuous_sigmoidal`;
+- `exists_finiteNetworkOnCube_approx_on_large_set_of_continuous_sigmoidal`.
 
 ## Building
 
-The project pins Mathlib to the exact revision recorded in
-`lake-manifest.json` (`38b052b30f923f32ed8dc036e833f3ae0dc6a526`, Mathlib
-`master`) and uses the toolchain that revision requires
-(`leanprover/lean4:v4.38.0-rc1`, see `lean-toolchain`).
+The project pins Mathlib to the exact revision in `lake-manifest.json`
+(`38b052b30f923f32ed8dc036e833f3ae0dc6a526`) and uses the toolchain in
+`lean-toolchain` (`leanprover/lean4:v4.38.0-rc1`).
 
 ```bash
 export PATH="$HOME/.elan/bin:$PATH"
-elan toolchain install leanprover/lean4:v4.38.0-rc1   # once, via elan
-lake update                                            # fetch pinned Mathlib (+ build cache)
-lake build                                             # build this project
+elan toolchain install leanprover/lean4:v4.38.0-rc1  # once
+lake update                                          # fetch pinned dependencies
+lake build                                           # build all modules
 ```
 
-`lake build` currently succeeds with no errors and no warnings.
+All modules are imported by `CybenkoApproximation.lean`; no `sorry`, `axiom`, or
+`unsafe` declarations are used.
