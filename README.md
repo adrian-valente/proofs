@@ -47,3 +47,16 @@ includes custom Riesz–Kantorovich and signed Riesz representation infrastructu
 Fourier-uniqueness proof of discriminativity, and an `L¹`-plus-Markov proof of the decision
 approximation theorem. See the [project README](cybenko_approximation_1989/README.md) for the
 module map and exact declarations.
+
+[`hornik_approximation_1989/`](hornik_approximation_1989/) — Lean 4 + Mathlib formalization of
+**"Multilayer Feedforward Networks are Universal Approximators"** by Kurt Hornik,
+Maxwell Stinchcombe & Halbert White (*Neural Networks* 2, 1989; pp. 359–366).
+It takes a completely different approach from Cybenko, using the **Stone–Weierstrass theorem**
+instead of Hahn–Banach/Riesz representation. It proves Theorem 2.1 (ΣΠ networks with any
+continuous nonconstant activation are uniformly dense on compacta), the `ρ_μ` metric convergence
+equivalences (Lemma 2.1), uniform-to-`ρ_μ` convergence (Lemma 2.2), density of continuous
+functions in measurable functions (Lemma A.1), Theorem 2.2 (ΣΠ networks are `ρ_μ`-dense in
+measurable functions), and Theorem 2.5 (exact representation on finite point sets).
+Theorems 2.3–2.4 (extending to squashing activations and Σ networks) are partially proved,
+pending the approximation lemmas A.2–A.5. See the
+[project README](hornik_approximation_1989/README.md) for the module map and proof status.
