@@ -25,7 +25,10 @@ finite quotient-convolution descent, compact normalized-Haar right invariance an
 quotient descent, the finite group-case matrix Fourier convolution theorem, and finite
 complex-linear single-layer converses using delta functions, including full layers with injective
 pointwise activations and finite multilayer networks whose full layers are separately equivariant.
-End-to-end multilayer, noninjective-activation, and compact converse directions, as well as
-vector/matrix-valued channels, are not yet formalized. See the
+It also constructs a finite two-layer counterexample showing that end-to-end activation equivariance
+does not imply convolutionality, even with linear preactivation maps and injective nonlinear
+activations, unless separate full-layer equivariance or reachability hypotheses are added.
+Noninjective-activation and compact converse directions, as well as vector/matrix-valued channels,
+remain unformalized. See the
 [project README](kondor_trivedi_gcnn_2018/README.md) for the file-by-file paper map and exact
 proof status.
