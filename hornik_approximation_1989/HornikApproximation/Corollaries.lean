@@ -3,12 +3,13 @@ module
 public import HornikApproximation.Basic
 public import HornikApproximation.Squashing
 public import HornikApproximation.Approximation
+public import HornikApproximation.Metrics
 
 /-!
 # Hornik (1989): corollaries
 
 This file proves the corollaries: exact representation on finite points (Theorem 2.5),
-L_p approximation (Corollary 2.2), approximation on large sets (Corollary 2.1),
+approximation on large compact sets (Corollary 2.1), L_p approximation (Corollary 2.2),
 and multi-layer networks (Corollary 2.7).
 -/
 
@@ -16,8 +17,8 @@ and multi-layer networks (Corollary 2.7).
 
 namespace HornikApproximation
 
-open Filter Set Metric
-open scoped Topology
+open Filter Set Metric MeasureTheory
+open scoped Topology ENNReal NNReal
 
 variable {r : ℕ}
 
@@ -306,5 +307,158 @@ theorem theorem_2_5 {Ψ : ℝ → ℝ} (hΨ : IsSquashing Ψ)
   have hti : t i = affineMap p 0 (x i) := rfl
   rw [← hti]
   exact hh i
+
+/-! ## Corollary 2.1: approximation on a large compact set -/
+
+/-- **Corollary 2.1** (Hornik, Stinchcombe & White 1989).
+
+For every measurable function `g` on `ℝ^r`, every `ε > 0`, there exists a compact
+set `K ⊆ ℝ^r` and a single-hidden-layer network `f ∈ Σ'(Ψ)` such that:
+- `μ(K) > 1 - ε` (the compact set has arbitrarily large measure)
+- `|f(x) - g(x)| < ε` for all `x ∈ K` (uniform approximation on `K`)
+
+**Proof** (avoiding Lusin's theorem and Tietze extension, which are not readily
+available in mathlib):
+
+1. By Lemma A.1 (`lemma_A_1`), pick a continuous `h` with `ρ_μ(g, h) < ε/2`.
+2. From `rhoMu_lt_iff`, get `δ ∈ (0, ε/2)` with `(μ {x | δ < |g x - h x|}).toReal < δ`.
+3. Let `B = {x | δ < |g x - h x|}`. Then `(μ B).toReal < δ < ε/2`.
+4. The complement `B^c = {x | |g x - h x| ≤ δ}` is measurable.
+5. By inner regularity (`MeasurableSet.exists_isCompact_sdiff_lt`), pick compact
+   `K ⊆ B^c` with `μ(B^c \ K) < ε/2` (in `ℝ≥0∞`).
+   Then `K^c = B ∪ (B^c \ K)`, so `(μ K^c).toReal ≤ (μ B).toReal + (μ (B^c \ K)).toReal < ε`.
+   Since `μ` is a probability measure, `(μ K).toReal = 1 - (μ K^c).toReal > 1 - ε`.
+6. By the uniform density of `Σ'(Ψ)` in `C'` (taken as hypothesis `h_unif`,
+   since Theorem 2.4's uniform density part relies on Lemma A.5 which is not yet
+   formalized), pick `f ∈ Σ'(Ψ)` with `|f(x) - h(x)| < ε/2` for all `x ∈ K`.
+7. For `x ∈ K`: since `x ∈ B^c`, we have `|g(x) - h(x)| ≤ δ < ε/2`. Then
+   `|f(x) - g(x)| ≤ |f(x) - h(x)| + |h(x) - g(x)| < ε/2 + ε/2 = ε`.
+
+**Comparison with the paper's proof**: The paper uses Lusin's theorem (step 1:
+`g` is continuous on a large compact `K₁`) and Tietze extension (step 2: extend
+`g|K₁` to a continuous `g'` on `ℝ^r`). Our proof replaces these with Lemma A.1
+(which gives a continuous `h` close to `g` in the `ρ_μ` metric) and inner
+regularity (which extracts a large compact set where `g` and `h` are uniformly
+close). The rest of the argument (step 6-7) is identical to the paper's.
+-/
+theorem corollary_2_1 {r : ℕ} {μ : Measure (Fin r → ℝ)} [IsProbabilityMeasure μ]
+    {Ψ : ℝ → ℝ}
+    (h_unif : UniformDenseOnCompacta (sigmaClass Ψ r) (continuousClass r))
+    {g : (Fin r → ℝ) → ℝ} (hg : Measurable g) (ε : ℝ) (hε : 0 < ε) :
+    ∃ (K : Set (Fin r → ℝ)), IsCompact K ∧ ∃ f ∈ sigmaClass Ψ r,
+      (μ K).toReal > 1 - ε ∧ ∀ x ∈ K, |f x - g x| < ε := by
+  have hε2_pos : 0 < ε / 2 := by linarith
+  -- Step 1: Get a continuous h close to g in ρ_μ (Lemma A.1)
+  rcases lemma_A_1 (μ := μ) hg (ε / 2) hε2_pos with ⟨h, hh_cont, hh_rho⟩
+  -- hh_rho : rhoMu μ g h < ε / 2
+  -- Step 2: From ρ_μ(g,h) < ε/2, get δ ∈ (0, ε/2) with small measure of {|g-h| > δ}
+  rcases (rhoMu_lt_iff (μ := μ) g h hε2_pos).mp hh_rho with ⟨δ, ⟨hδ_lo, hδ_hi⟩, hδ_measure⟩
+  -- hδ_lo : 0 < δ, hδ_hi : δ < ε/2
+  -- hδ_measure : (μ {x | δ < |g x - h x|}).toReal < δ
+  set B := {x | δ < |g x - h x|} with hB_def
+  have hB_measure : (μ B).toReal < δ := hδ_measure
+  have hB_measure_lt_ε2 : (μ B).toReal < ε / 2 := by linarith
+  -- B is measurable because g and h are measurable
+  have hB_meas : MeasurableSet B := by
+    have h_meas : Measurable (fun x => |g x - h x|) := (hg.sub hh_cont.measurable).abs
+    have h_eq : B = (fun x => |g x - h x|) ⁻¹' (Set.Ioi δ) := rfl
+    rw [h_eq]
+    exact h_meas (measurableSet_Ioi)
+  -- Step 3-5: Use inner regularity to get a compact K ⊆ B^c with large measure
+  -- We work with Set.univ \ B instead of Bᶜ to avoid Unicode issues
+  set Bc := Set.univ \ B with hBc_def
+  have hBc_meas : MeasurableSet Bc := by
+    rw [hBc_def]
+    exact MeasurableSet.diff MeasurableSet.univ hB_meas
+  have hBc_fin : μ Bc ≠ ∞ := measure_ne_top _ _
+  have h_ennreal_pos : ENNReal.ofReal (ε / 2) ≠ 0 :=
+    (ENNReal.ofReal_pos.mpr hε2_pos).ne'
+  rcases hBc_meas.exists_isCompact_sdiff_lt hBc_fin h_ennreal_pos with
+    ⟨K, hK_sub, hK_compact, hK_diff⟩
+  -- hK_sub : K ⊆ Bc
+  -- hK_compact : IsCompact K
+  -- hK_diff : μ (Bc \ K) < ENNReal.ofReal (ε / 2)
+  -- Convert hK_diff to real numbers
+  have hK_diff_real : (μ (Bc \ K)).toReal < ε / 2 := by
+    have h_ne_top : μ (Bc \ K) ≠ ∞ := measure_ne_top _ _
+    have h_ofReal_ne_top : ENNReal.ofReal (ε / 2) ≠ ∞ := by simp
+    have h_ofReal_toReal : (ENNReal.ofReal (ε / 2)).toReal = ε / 2 :=
+      ENNReal.toReal_ofReal (by linarith)
+    rw [← h_ofReal_toReal]
+    rw [ENNReal.toReal_lt_toReal h_ne_top h_ofReal_ne_top]
+    exact hK_diff
+  -- Key set identity: Set.univ \ K = B ∪ (Bc \ K)
+  set Kc := Set.univ \ K with hKc_def
+  have hKc_eq : Kc = B ∪ (Bc \ K) := by
+    rw [hKc_def, hBc_def]
+    ext x
+    constructor
+    · intro hx
+      rw [Set.mem_sdiff] at hx
+      rcases hx with ⟨hx_univ, hx_not_K⟩
+      by_cases hxB : x ∈ B
+      · exact Set.mem_union_left _ hxB
+      · have hxBc : x ∈ Set.univ \ B := by
+          rw [Set.mem_sdiff]
+          exact ⟨hx_univ, hxB⟩
+        exact Set.mem_union_right _ ⟨hxBc, hx_not_K⟩
+    · intro hx
+      rcases hx with (hxB | hx_diff)
+      · rw [Set.mem_sdiff]
+        refine ⟨Set.mem_univ _, ?_⟩
+        intro hxK
+        have hxBc := hK_sub hxK
+        rw [hBc_def, Set.mem_sdiff] at hxBc
+        exact hxBc.2 hxB
+      · rw [Set.mem_sdiff] at hx_diff ⊢
+        rcases hx_diff with ⟨⟨hx_univ, hx_not_B⟩, hx_not_K⟩
+        exact ⟨hx_univ, hx_not_K⟩
+  -- Bound the measure of K^c
+  have hμ_Kc_le : μ Kc ≤ μ B + μ (Bc \ K) := by
+    rw [hKc_eq]
+    exact measure_union_le _ _
+  have hμ_Kc_real : (μ Kc).toReal < ε := by
+    have h_le : (μ Kc).toReal ≤ (μ B + μ (Bc \ K)).toReal :=
+      ENNReal.toReal_mono (by
+        simp [measure_ne_top _ _]) hμ_Kc_le
+    have h_add : (μ B + μ (Bc \ K)).toReal = (μ B).toReal + (μ (Bc \ K)).toReal :=
+      ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _)
+    rw [h_add] at h_le
+    linarith
+  -- Since μ is a probability measure, (μ K).toReal = 1 - (μ K^c).toReal > 1 - ε
+  have hK_meas : MeasurableSet K := hK_compact.isClosed.measurableSet
+  have hμK_gt : (μ K).toReal > 1 - ε := by
+    have h_sum : μ K + μ Kc = μ Set.univ := by
+      rw [hKc_def, ← compl_eq_univ_sdiff]
+      exact measure_add_measure_compl hK_meas
+    have h_univ : μ Set.univ = 1 := by simp
+    have h_total : (μ K).toReal + (μ Kc).toReal = 1 := by
+      rw [← ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _), h_sum, h_univ]
+      simp
+    linarith
+  -- Step 6: Use uniform density to approximate h by f ∈ Σ'(Ψ) on K
+  have hh_mem_C : h ∈ continuousClass r := hh_cont
+  rcases h_unif K hK_compact h hh_mem_C (ε / 2) hε2_pos with ⟨f, hf_mem, hf_approx⟩
+  -- hf_approx : ∀ x ∈ K, |f x - h x| < ε / 2
+  -- Step 7: Combine the bounds
+  refine ⟨K, hK_compact, f, hf_mem, hμK_gt, ?_⟩
+  intro x hx
+  have hxBc : x ∈ Bc := hK_sub hx
+  rw [hBc_def, Set.mem_sdiff] at hxBc
+  have h_gh_le : |g x - h x| ≤ δ := by
+    have hx_not_B : x ∉ B := hxBc.2
+    simp [B] at hx_not_B
+    linarith
+  have h_fh_lt : |f x - h x| < ε / 2 := hf_approx x hx
+  have h_gh_lt : |g x - h x| < ε / 2 := by linarith
+  have h_triangle : |f x - g x| ≤ |f x - h x| + |g x - h x| := by
+    have h_eq : f x - g x = (f x - h x) + (h x - g x) := by ring
+    rw [h_eq]
+    have h_add := abs_add_le (f x - h x) (h x - g x)
+    -- h_add : |(f x - h x) + (h x - g x)| ≤ |f x - h x| + |h x - g x|
+    have h_sub_comm : |h x - g x| = |g x - h x| := abs_sub_comm (h x) (g x)
+    -- Combine: |...| ≤ |f x - h x| + |h x - g x| = |f x - h x| + |g x - h x|
+    linarith
+  linarith
 
 end HornikApproximation
