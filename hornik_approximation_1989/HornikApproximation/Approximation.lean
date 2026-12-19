@@ -635,7 +635,7 @@ For every `ε > 0` there exists `H ∈ Σ'(Ψ)` (one-dimensional) such that
 `sup_{t∈ℝ} |F(t) - H(t)| < ε`. -/
 theorem lemma_A_2 {F Ψ : ℝ → ℝ} (hF : IsSquashing F) (hFcont : Continuous F) (hΨ : IsSquashing Ψ)
     {ε : ℝ} (hε : ε > 0) :
-    ∃ H ∈ sigmaClassℝ Ψ, ∀ x : ℝ, |F x - H x| < ε := by
+    ∃ H ∈ sigmaClassℝ Ψ, (∀ x : ℝ, |F x - H x| < ε) ∧ (∀ x : ℝ, 0 ≤ H x ∧ H x ≤ 1) := by
   -- Step 1: Pick Q ≥ 2 with 1/Q < ε/2
   have h_exists_Q : ∃ Q : ℕ, 2 ≤ Q ∧ 1/(Q:ℝ) < ε/2 := by
     have h_arch : ∃ Q : ℕ, (max (2 : ℝ) (2/ε) : ℝ) < (Q : ℝ) :=
@@ -693,20 +693,24 @@ theorem lemma_A_2 {F Ψ : ℝ → ℝ} (hF : IsSquashing F) (hFcont : Continuous
   have hβ_nonneg : ∀ j, 0 ≤ β j := fun j => (hβ_pos j).le
   have h_sum_β : ∑ j : Fin Q, β j = 1 := by
     simp [β, hβ_def, Finset.sum_const, smul_eq_mul, hQreal_ne]
-  refine ⟨H, hH_mem, ?_⟩
+  have hH_bounds : ∀ x : ℝ, 0 ≤ H x ∧ H x ≤ 1 := by
+    intro x
+    have hH_nonneg : 0 ≤ H x := by
+      rw [hH_def, sigmaNetworkℝ_apply]
+      refine Finset.sum_nonneg (fun j _ => mul_nonneg (hβ_nonneg j) (hΨ.zero_le _))
+    have hH_le_one : H x ≤ 1 := by
+      rw [hH_def, sigmaNetworkℝ_apply]
+      calc
+        ∑ j : Fin Q, β j * Ψ (a j * x + b j) ≤ ∑ j : Fin Q, β j * 1 :=
+          Finset.sum_le_sum (fun j _ => mul_le_mul_of_nonneg_left (hΨ.le_one _) (hβ_nonneg j))
+        _ = ∑ j : Fin Q, β j := by simp
+        _ = 1 := h_sum_β
+    exact ⟨hH_nonneg, hH_le_one⟩
+  refine ⟨H, hH_mem, ?_, hH_bounds⟩
   -- Step 7: Error analysis for any x : ℝ
   intro x
-  -- Precompute some useful bounds for H
-  have hH_nonneg : 0 ≤ H x := by
-    rw [hH_def, sigmaNetworkℝ_apply]
-    refine Finset.sum_nonneg (fun j _ => mul_nonneg (hβ_nonneg j) (hΨ.zero_le _))
-  have hH_le_one : H x ≤ 1 := by
-    rw [hH_def, sigmaNetworkℝ_apply]
-    calc
-      ∑ j : Fin Q, β j * Ψ (a j * x + b j) ≤ ∑ j : Fin Q, β j * 1 :=
-        Finset.sum_le_sum (fun j _ => mul_le_mul_of_nonneg_left (hΨ.le_one _) (hβ_nonneg j))
-      _ = ∑ j : Fin Q, β j := by simp
-      _ = 1 := h_sum_β
+  have hH_nonneg : 0 ≤ H x := (hH_bounds x).1
+  have hH_le_one : H x ≤ 1 := (hH_bounds x).2
   -- Helper: A_j is strictly increasing (since a_j > 0)
   have hA_strictMono : ∀ j, StrictMono (affineMapℝ (a j) (b j)) := by
     intro j u v huv
@@ -1042,5 +1046,74 @@ theorem lemma_A_2 {F Ψ : ℝ → ℝ} (hF : IsSquashing F) (hFcont : Continuous
           exact h
         have h_lt : 1/(Q:ℝ) + ε/2 < ε := by linarith [hQε]
         exact lt_of_le_of_lt h_upper h_lt
+
+/-! ## Product approximation lemma -/
+
+/-- If each factor is bounded by 1 in absolute value, so is their product. -/
+lemma abs_prod_le_one {ι : Type*} [DecidableEq ι] (s : Finset ι) (a : ι → ℝ)
+    (h : ∀ k ∈ s, |a k| ≤ 1) : |∏ k ∈ s, a k| ≤ 1 := by
+  induction s using Finset.induction with
+  | empty => simp
+  | insert i s his ih =>
+    rw [Finset.prod_insert his]
+    rw [abs_mul]
+    have hi : |a i| ≤ 1 := h i (Finset.mem_insert_self i s)
+    have hs : |∏ k ∈ s, a k| ≤ 1 :=
+      ih (fun k hk => h k (Finset.mem_insert_of_mem hk))
+    have h_nonneg_abs : 0 ≤ |a i| := abs_nonneg _
+    have h_nonneg_prod : 0 ≤ |∏ k ∈ s, a k| := abs_nonneg _
+    nlinarith
+
+/-- **Product approximation bound**: If `|a k - b k| < δ` and `|a k| ≤ 1`, `|b k| ≤ 1`
+for all `k` in a finite set `s`, then `|∏ a k - ∏ b k| ≤ |s| * δ`.
+
+The proof uses the telescoping identity:
+`a_i * P - b_i * Q = a_i * (P - Q) + (a_i - b_i) * Q` where `P = ∏_{k∈s} a_k`, `Q = ∏_{k∈s} b_k`. -/
+lemma prod_approx_bound {ι : Type*} [DecidableEq ι] (s : Finset ι) (a b : ι → ℝ) {δ : ℝ}
+    (h_bound_a : ∀ k ∈ s, |a k| ≤ 1) (h_bound_b : ∀ k ∈ s, |b k| ≤ 1)
+    (h_approx : ∀ k ∈ s, |a k - b k| < δ) :
+    |∏ k ∈ s, a k - ∏ k ∈ s, b k| ≤ (s.card : ℝ) * δ := by
+  induction s using Finset.induction with
+  | empty =>
+    simp
+  | insert i s his ih =>
+    rw [Finset.prod_insert his, Finset.prod_insert his]
+    have ha_i : |a i| ≤ 1 := h_bound_a i (Finset.mem_insert_self i s)
+    have h_approx_i : |a i - b i| < δ := h_approx i (Finset.mem_insert_self i s)
+    have h_bound_a_s : ∀ k ∈ s, |a k| ≤ 1 :=
+      fun k hk => h_bound_a k (Finset.mem_insert_of_mem hk)
+    have h_bound_b_s : ∀ k ∈ s, |b k| ≤ 1 :=
+      fun k hk => h_bound_b k (Finset.mem_insert_of_mem hk)
+    have h_approx_s : ∀ k ∈ s, |a k - b k| < δ :=
+      fun k hk => h_approx k (Finset.mem_insert_of_mem hk)
+    have h_ih := ih h_bound_a_s h_bound_b_s h_approx_s
+    set P := ∏ k ∈ s, a k with hP
+    set Q := ∏ k ∈ s, b k with hQ
+    have hQ_bound : |Q| ≤ 1 := abs_prod_le_one s b h_bound_b_s
+    -- Telescoping: a_i * P - b_i * Q = a_i * (P - Q) + (a_i - b_i) * Q
+    have h_eq : a i * P - b i * Q = a i * (P - Q) + (a i - b i) * Q := by ring
+    rw [h_eq]
+    have hδ_nonneg : 0 ≤ δ := by linarith [h_approx_i, abs_nonneg (a i - b i)]
+    -- Chain of inequalities
+    refine le_trans (abs_add_le _ _) ?_
+    rw [abs_mul, abs_mul]
+    -- Goal: |a i| * |P - Q| + |a i - b i| * |Q| ≤ (insert i s).card * δ
+    have h1 : |a i| * |P - Q| ≤ 1 * |P - Q| :=
+      mul_le_mul_of_nonneg_right ha_i (abs_nonneg _)
+    have h2 : |a i - b i| * |Q| ≤ δ * |Q| :=
+      mul_le_mul_of_nonneg_right (h_approx_i.le) (abs_nonneg _)
+    have h3 : δ * |Q| ≤ δ * 1 :=
+      mul_le_mul_of_nonneg_left hQ_bound hδ_nonneg
+    have h_sum : |a i| * |P - Q| + |a i - b i| * |Q| ≤ |P - Q| + δ := by
+      nlinarith
+    refine le_trans h_sum ?_
+    -- Goal: |P - Q| + δ ≤ (insert i s).card * δ
+    have h_ih' : |P - Q| + δ ≤ (s.card : ℝ) * δ + δ := by nlinarith
+    have h_card_eq : (s.card : ℝ) * δ + δ = ((insert i s).card : ℝ) * δ := by
+      rw [Finset.card_insert_of_notMem his]
+      push_cast
+      ring
+    rw [← h_card_eq]
+    exact h_ih'
 
 end HornikApproximation
