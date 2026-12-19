@@ -1,0 +1,9 @@
+module
+
+public import HornikApproximation.Basic
+public import HornikApproximation.Squashing
+public import HornikApproximation.StoneWeierstrass
+public import HornikApproximation.Metrics
+public import HornikApproximation.Approximation
+public import HornikApproximation.Theorems
+public import HornikApproximation.Corollaries
