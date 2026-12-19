@@ -213,6 +213,107 @@ theorem sigmaClassℝ_comp_affine {Ψ : ℝ → ℝ} {h : ℝ → ℝ} (hh : h �
       _ = (∑ i : Fin r, (a j * w i) * x i) + (a j * b + b' j) := by ring
   rw [h_eq]
 
+/-! ## Closure properties of the r-dimensional Σ class -/
+
+/-- `Σ'(Ψ)` on `ℝ^r` is closed under scalar multiplication. -/
+theorem sigmaClass_smul {Ψ : ℝ → ℝ} (c : ℝ) {f : (Fin r → ℝ) → ℝ}
+    (hf : f ∈ sigmaClass Ψ r) : (c • f) ∈ sigmaClass Ψ r := by
+  rcases hf with ⟨N, β, w, b, rfl⟩
+  refine ⟨N, fun j => c * β j, w, b, ?_⟩
+  ext x
+  simp [sigmaNetworkAffine, sigmaNetwork, Finset.mul_sum, smul_eq_mul, mul_assoc]
+
+/-- `Σ'(Ψ)` on `ℝ^r` is closed under addition. -/
+theorem sigmaClass_add {Ψ : ℝ → ℝ} {f g : (Fin r → ℝ) → ℝ}
+    (hf : f ∈ sigmaClass Ψ r) (hg : g ∈ sigmaClass Ψ r) :
+    (f + g) ∈ sigmaClass Ψ r := by
+  rcases hf with ⟨N, β, w, b, rfl⟩
+  rcases hg with ⟨M, γ, v, d, rfl⟩
+  refine ⟨N + M, Fin.addCases β γ, Fin.addCases w v, Fin.addCases b d, ?_⟩
+  ext x
+  simp [sigmaNetworkAffine, sigmaNetwork, Fin.sum_univ_add, Fin.addCases, Pi.add_apply]
+
+/-- `Σ'(Ψ)` on `ℝ^r` is closed under finite weighted sums. -/
+theorem sigmaClass_sum {Ψ : ℝ → ℝ} {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (β : ι → ℝ) (g : ι → (Fin r → ℝ) → ℝ) (hg : ∀ j, g j ∈ sigmaClass Ψ r) :
+    (fun x => ∑ j, β j * g j x) ∈ sigmaClass Ψ r := by
+  classical
+  have h : ∀ s : Finset ι, (fun x => ∑ j ∈ s, β j * g j x) ∈ sigmaClass Ψ r := by
+    intro s
+    induction s using Finset.induction_on with
+    | empty =>
+        refine ⟨0, Fin.elim0, Fin.elim0, Fin.elim0, ?_⟩
+        ext x; simp [sigmaNetworkAffine, sigmaNetwork]
+    | @insert i s hi ih =>
+        have hterm : (fun x => β i * g i x) ∈ sigmaClass Ψ r := by
+          have hsmul := sigmaClass_smul (β i) (hg i)
+          have h_eq : (β i • g i) = (fun x => β i * g i x) := by
+            ext x; simp
+          rw [h_eq] at hsmul
+          exact hsmul
+        have hadd := sigmaClass_add hterm ih
+        have h_eq2 : ((fun x => β i * g i x) + (fun x => ∑ j ∈ s, β j * g j x)) =
+            (fun x => β i * g i x + ∑ j ∈ s, β j * g j x) := by
+          ext x; simp
+        rw [h_eq2] at hadd
+        simpa [hi, Finset.sum_insert] using hadd
+  simpa using h Finset.univ
+
+/-! ## Bounding affine maps on compact sets -/
+
+/-- For a finite family of affine maps and a compact set `K`, there exists `M > 0`
+such that `|affineMap (w j) (b j) x| ≤ M` for all `j` and all `x ∈ K`. -/
+lemma exists_bound_affineMaps_on_compact {r N : ℕ} (w : Fin N → Fin r → ℝ) (b : Fin N → ℝ)
+    (K : Set (Fin r → ℝ)) (hK : IsCompact K) :
+    ∃ M : ℝ, M > 0 ∧ ∀ j : Fin N, ∀ x ∈ K, |affineMap (w j) (b j) x| ≤ M := by
+  have h_each : ∀ j : Fin N, ∃ M_j : ℝ, 0 ≤ M_j ∧ ∀ x ∈ K, |affineMap (w j) (b j) x| ≤ M_j := by
+    intro j
+    have h_cont : Continuous (affineMap (w j) (b j)) := continuous_affineMap _ _
+    have h_image_compact : IsCompact (affineMap (w j) (b j) '' K) := hK.image h_cont
+    rcases h_image_compact.bddAbove with ⟨M₁, hM₁⟩
+    rcases h_image_compact.bddBelow with ⟨M₂, hM₂⟩
+    set M_j := max |M₁| |M₂| with hM_j
+    have hM_j_nonneg : 0 ≤ M_j := by
+      rw [hM_j]
+      exact le_trans (abs_nonneg _) (le_max_left _ _)
+    refine ⟨M_j, hM_j_nonneg, ?_⟩
+    intro x hx
+    have hx_image : affineMap (w j) (b j) x ∈ affineMap (w j) (b j) '' K := ⟨x, hx, rfl⟩
+    have h_le_M₁ : affineMap (w j) (b j) x ≤ M₁ := hM₁ hx_image
+    have h_ge_M₂ : M₂ ≤ affineMap (w j) (b j) x := hM₂ hx_image
+    rw [abs_le]
+    constructor
+    · have h_neg : -M_j ≤ M₂ := by
+        rw [hM_j]
+        have h1 : -|M₂| ≤ M₂ := neg_abs_le _
+        have h2 : -max |M₁| |M₂| ≤ -|M₂| := neg_le_neg (le_max_right _ _)
+        linarith
+      linarith
+    · have h_pos : M₁ ≤ M_j := by
+        rw [hM_j]
+        have h1 : M₁ ≤ |M₁| := le_abs_self _
+        have h2 : |M₁| ≤ max |M₁| |M₂| := le_max_left _ _
+        linarith
+      linarith
+  choose M hM_nonneg hM using h_each
+  by_cases hN : N = 0
+  · subst hN
+    refine ⟨1, by norm_num, ?_⟩
+    intro j
+    exact Fin.elim0 j
+  · have hNpos : 0 < N := Nat.pos_of_ne_zero hN
+    haveI : Nonempty (Fin N) := ⟨⟨0, hNpos⟩⟩
+    let Mmax := Finset.sup' Finset.univ Finset.univ_nonempty M
+    have hMmax_nonneg : 0 ≤ Mmax := by
+      let j0 : Fin N := ⟨0, hNpos⟩
+      have hM0_nonneg : 0 ≤ M j0 := hM_nonneg j0
+      exact le_trans hM0_nonneg (Finset.le_sup' M (Finset.mem_univ j0))
+    refine ⟨Mmax + 1, by linarith, ?_⟩
+    intro j x hx
+    have h := hM j x hx
+    have h_le : M j ≤ Mmax := Finset.le_sup' M (Finset.mem_univ j)
+    linarith
+
 /-! ## The product-to-sum identity for cosines -/
 
 /-- The product-to-sum identity for cosines:

@@ -606,4 +606,81 @@ theorem lemma_A_3 {Ψ : ℝ → ℝ} (hΨ : IsSquashing Ψ)
   rw [← hxeq]
   exact hf x
 
+/-! ## Lemma A.4: trigonometric polynomial approximation -/
+
+/-- **Lemma A.4** (Hornik, Stinchcombe & White 1989).
+
+Let `g(x) = Σ_{i=1}^Q β_i · cos(A_i(x))` where each `A_i` is an affine map on `ℝ^r`.
+For any squashing function `Ψ`, any compact `K ⊆ ℝ^r`, and any `ε > 0`,
+there exists `f ∈ Σ'(Ψ)` such that `sup_{x∈K} |g(x) - f(x)| < ε`. -/
+theorem lemma_A_4 {Ψ : ℝ → ℝ} (hΨ : IsSquashing Ψ) {Q : ℕ}
+    (β : Fin Q → ℝ) (w : Fin Q → Fin r → ℝ) (b : Fin Q → ℝ)
+    {K : Set (Fin r → ℝ)} (hK : IsCompact K) {ε : ℝ} (hε : ε > 0) :
+    ∃ f ∈ sigmaClass Ψ r, ∀ x ∈ K,
+      |f x - (∑ i, β i * Real.cos (affineMap (w i) (b i) x))| < ε := by
+  -- Step 1: Find M > 0 bounding all |A_i(x)| for x ∈ K
+  obtain ⟨M, hM_pos, hM_bound⟩ := exists_bound_affineMaps_on_compact w b K hK
+  -- Step 2: Compute the error budget: δ = ε / (Σ|β_i| + 1)
+  set S := ∑ i : Fin Q, |β i| with hS_def
+  have hS_nonneg : 0 ≤ S := Finset.sum_nonneg (fun i _ => abs_nonneg _)
+  set δ := ε / (S + 1) with hδ_def
+  have hδ_pos : δ > 0 := div_pos hε (by linarith)
+  -- Step 3: For each i, get h_i ∈ Σ'(Ψ) (1D) approximating cos on [-M, M] within δ
+  have h_each : ∀ i : Fin Q, ∃ h_i ∈ sigmaClassℝ Ψ,
+      ∀ t ∈ Set.Icc (-M) M, |h_i t - Real.cos t| < δ := by
+    intro i
+    exact lemma_A_3 hΨ hδ_pos hM_pos
+  choose h h_mem h_approx using h_each
+  -- Step 4: Compose each h_i with its affine map A_i to get r-D Σ networks
+  have h_composed_mem : ∀ i : Fin Q, (h i ∘ affineMap (w i) (b i)) ∈ sigmaClass Ψ r := by
+    intro i
+    exact sigmaClassℝ_comp_affine (h_mem i) (w i) (b i)
+  -- Step 5: Build f = Σ_i β_i · (h_i ∘ A_i) and show it's in Σ'(Ψ)
+  set f := fun x => ∑ i : Fin Q, β i * (h i (affineMap (w i) (b i) x)) with hf_def
+  have hf_mem : f ∈ sigmaClass Ψ r := by
+    rw [hf_def]
+    have h_eq : (fun x => ∑ i : Fin Q, β i * (h i (affineMap (w i) (b i) x))) =
+        (fun x => ∑ i : Fin Q, β i * ((h i ∘ affineMap (w i) (b i)) x)) := by
+      ext x; simp
+    rw [h_eq]
+    exact sigmaClass_sum β (fun i => h i ∘ affineMap (w i) (b i)) h_composed_mem
+  refine ⟨f, hf_mem, ?_⟩
+  -- Step 6: Error bound on K
+  intro x hx
+  have h_term_bound (i : Fin Q) :
+      |h i (affineMap (w i) (b i) x) - Real.cos (affineMap (w i) (b i) x)| < δ := by
+    apply h_approx i (affineMap (w i) (b i) x)
+    rw [Set.mem_Icc]
+    have h_bound := hM_bound i x hx
+    rw [abs_le] at h_bound
+    exact h_bound
+  have h_sum_le : |f x - (∑ i, β i * Real.cos (affineMap (w i) (b i) x))| ≤ S * δ := by
+    rw [hf_def]
+    calc
+      |(∑ i : Fin Q, β i * h i (affineMap (w i) (b i) x)) -
+          (∑ i : Fin Q, β i * Real.cos (affineMap (w i) (b i) x))|
+          = |∑ i : Fin Q, (β i * h i (affineMap (w i) (b i) x) -
+              β i * Real.cos (affineMap (w i) (b i) x))| := by
+        rw [Finset.sum_sub_distrib]
+      _ ≤ ∑ i : Fin Q, |β i * h i (affineMap (w i) (b i) x) -
+          β i * Real.cos (affineMap (w i) (b i) x)| :=
+        Finset.abs_sum_le_sum_abs _ _
+      _ = ∑ i : Fin Q, |β i| * |h i (affineMap (w i) (b i) x) -
+          Real.cos (affineMap (w i) (b i) x)| := by
+        refine Finset.sum_congr rfl (fun i _ => ?_)
+        rw [← mul_sub, abs_mul]
+      _ ≤ ∑ i : Fin Q, |β i| * δ := by
+        refine Finset.sum_le_sum (fun i _ => ?_)
+        have h := h_term_bound i
+        exact mul_le_mul_of_nonneg_left (by linarith) (abs_nonneg _)
+      _ = S * δ := by rw [hS_def, Finset.sum_mul]
+  have h_Sδ_lt_ε : S * δ < ε := by
+    rw [hδ_def]
+    have h_pos : 0 < S + 1 := by linarith
+    have h_eq : S * (ε / (S + 1)) = (S * ε) / (S + 1) := by ring
+    rw [h_eq]
+    rw [div_lt_iff₀ h_pos]
+    nlinarith
+  linarith
+
 end HornikApproximation
