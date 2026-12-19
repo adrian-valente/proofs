@@ -1,0 +1,517 @@
+\section{The Riesz--Kantorovich decomposition and signed Riesz representation}
+\label{sec:riesz}
+
+\subsection{Why this infrastructure is needed}
+
+Cybenko's proof of Theorem 1 proceeds by duality. Let $K=\cube$ and let
+$L:C(K)\to\R$ be a continuous linear functional annihilating every ridge
+function. If $L$ is represented by integration against a finite signed Borel
+measure $\mu$,
+\[
+  L(f)=\int_K f\,\dd\mu \qquad (f\in C(K)),
+\]
+then annihilation of all ridge functions says exactly that $\mu$ satisfies the
+integral condition in the definition of discriminativity. Discriminativity
+forces $\mu=0$, hence $L=0$, and Hahn--Banach yields density of the network
+span. The entire argument therefore hinges on the \emph{signed} Riesz
+representation theorem: every continuous linear functional on $C(K)$ arises
+from a finite signed measure.
+
+Mathlib provides the \emph{positive} Riesz--Markov--Kakutani theorem
+(\externalref{RealRMK.rieszMeasure}{Measure}{311}): every positive linear functional on $C_c(X,\R)$ for a
+locally compact space $X$ is integration against a regular measure. It does
+\emph{not} provide the signed version for the dual of $C(K)$. The missing
+ingredient is the \emph{Riesz--Kantorovich theorem}: every continuous linear
+functional $L$ on $C(K)$ decomposes as $L=L_1-L_2$ with $L_1,L_2$ positive.
+Once that decomposition is available, applying the positive theorem to each
+$L_i$ and subtracting the resulting measures gives the signed representation.
+This section develops that route in full: the positive decomposition is built
+by hand in \texttt{RieszKantorovich.lean}, and the measure-theoretic assembly
+is in \texttt{Measure.lean} and \texttt{Representation.lean}.
+
+\subsection{Positive functionals and the positive Riesz--Markov--Kakutani theorem}
+
+\begin{definition}[Positive functional]
+A continuous linear functional $L:C(X,\R)\to\R$ on a compact Hausdorff space
+$X$ is \emph{positive} if $f\ge0$ implies $L(f)\ge0$.
+\end{definition}
+
+The positive Riesz--Markov--Kakutani theorem states that every positive linear
+functional $\Lambda$ on $C_c(X,\R)$ is represented by a unique regular Borel
+measure. This is a substantial external ingredient from Mathlib
+(\externalref{RealRMK.rieszMeasure}{Measure}{311} and \externalref{RealRMK.integral_rieszMeasure}{Measure}{324});
+we treat it as a black box and build the custom glue around it.
+
+On a \emph{compact} space every continuous function has compact support, so
+$C_c(X,\R)$ and $C(X,\R)$ coincide as sets. The first piece of custom glue
+packages the positive theorem for functionals on $C(X,\R)$ directly.
+
+\begin{theorem}[Positive representation on compact spaces]
+\label{thm:positive-clm}
+Let $X$ be compact Hausdorff and let $L:C(X,\R)\to\R$ be a positive continuous
+linear functional. Then there exists a finite regular Borel measure $\mu$ on
+$X$ such that
+\[
+  L(f)=\int_X f\,\dd\mu \qquad (f\in C(X,\R)).
+\]
+\end{theorem}
+
+The proof converts $L$ to a positive linear functional $\Lambda$ on
+$C_c(X,\R)$ by restricting to compactly supported functions. It then applies
+the positive Riesz--Markov--Kakutani construction and transports the
+representation back along $C(X,\R)\cong C_c(X,\R)$. Positivity of $\Lambda$
+(monotonicity) follows from positivity of $L$ applied to the nonnegative
+function $h-g$ whenever $g\le h$.
+The formal statement and proof are
+\leanref{positiveCLM_exists_measure}{Measure}{285-L325}.
+
+\begin{leanbox}
+The theorem is stated for any compact T2 space with a Borel measurable space
+structure, not just the cube. The measure produced is finite and regular;
+both properties are inferred automatically from the positive RMK construction.
+\end{leanbox}
+
+\subsection{The supremum construction on the positive cone}
+
+Fix a compact Hausdorff space $X$ and a continuous linear functional
+$L:C(X,\R)\to\R$, not assumed positive. The goal is to build the positive part
+$L^{+}$. The classical construction defines, for $f\ge0$,
+\[
+  L^{+}(f)=\sup\{\,L(g):0\le g\le f\,\}.
+\]
+The set over which the supremum is taken is
+\leanref{posSet}{RieszKantorovich}{141-L142}:
+\[
+  \texttt{posSet}\ L\ f=\{\,y\in\R:\exists g,\ 0\le g\le f\ \text{and}\ L(g)=y\,\},
+\]
+and the supremum itself is
+\leanref{posPartOnCone}{RieszKantorovich}{166-L167}:
+\[
+  \texttt{posPartOnCone}\ L\ f=\sup(\texttt{posSet}\ L\ f).
+\]
+Although defined for all $f$, the useful properties hold on the positive cone
+$f\ge0$.
+
+\subsubsection{Nonemptiness and boundedness}
+
+For the supremum to be a real number, the set must be nonempty and bounded
+above. Nonemptiness is immediate: $g=0$ satisfies $0\le0\le f$ when $f\ge0$,
+so $0=L(0)\in\texttt{posSet}\ L\ f$
+(\leanref{posSet_nonempty}{RieszKantorovich}{146-L148}).
+
+Boundedness uses the operator norm. The key order-theoretic fact is that on a
+compact space the uniform norm is \emph{monotone on the positive cone}: if
+$0\le g\le f$ then $\norm{g}\_\infty\le\norm{f}_\infty$
+(\leanref{norm_le_norm_of_nonneg_of_le}{RieszKantorovich}{37-L46}).
+Indeed, for each $x$, $0\le g(x)\le f(x)\le\norm{f}_\infty$, so
+$\abs{g(x)}\le\norm{f}_\infty$. Consequently every $y=L(g)\in\texttt{posSet}\ L\ f$
+satisfies
+\[
+  L(g)\le\abs{L(g)}\le\norm{L}\cdot\norm{g}
+  \le\norm{L}\cdot\norm{f},
+\]
+which shows $\texttt{posSet}\ L\ f$ is bounded above by
+$\norm{L}\cdot\norm{f}$
+(\leanref{posSet_bddAbove}{RieszKantorovich}{151-L161}).
+
+\subsubsection{Basic estimates}
+
+With the supremum well defined, the following properties are immediate from
+the definitions and the boundedness above.
+
+\begin{itemize}
+  \item \textbf{Nonnegativity.} Since $0\in\texttt{posSet}\ L\ f$, the supremum
+  satisfies $0\le L^{+}(f)$ for $f\ge0$
+  (\leanref{posPartOnCone_nonneg}{RieszKantorovich}{170-L174}).
+
+  \item \textbf{Dominance.} If $0\le g\le f$ then $L(g)\le L^{+}(f)$, because
+  $L(g)$ is a member of the set
+  (\leanref{le_posPartOnCone}{RieszKantorovich}{177-L181}). Taking $g=f$
+  gives $L(f)\le L^{+}(f)$ for $f\ge0$
+  (\leanref{L_le_posPartOnCone}{RieszKantorovich}{184-L185}).
+
+  \item \textbf{Norm bound.} Every member of $\texttt{posSet}\ L\ f$ is at
+  most $\norm{L}\cdot\norm{f}$, so the supremum satisfies
+  $L^{+}(f)\le\norm{L}\cdot\norm{f}$ for $f\ge0$
+  (\leanref{posPartOnCone_le_norm_mul_norm}{RieszKantorovich}{188-L200}).
+
+  \item \textbf{Value at zero.} $L^{+}(0)=0$: the only $g$ with $0\le g\le0$ is
+  $g=0$, so the set is $\{0\}$
+  (\leanref{posPartOnCone_zero}{RieszKantorovich}{203-L210}).
+
+  \item \textbf{Monotonicity.} If $0\le f\le f'$ then
+  $\texttt{posSet}\ L\ f\subseteq\texttt{posSet}\ L\ f'$, hence
+  $L^{+}(f)\le L^{+}(f')$
+  (\leanref{posPartOnCone_mono}{RieszKantorovich}{213-L218}).
+\end{itemize}
+
+\subsection{The Riesz decomposition property and additivity on the cone}
+
+Additivity $L^{+}(f+g)=L^{+}(f)+L^{+}(g)$ for $f,g\ge0$ is the heart of the
+construction. One inequality is easy; the other requires a genuine
+order-theoretic property of $C(X,\R)$.
+
+\subsubsection{The Riesz decomposition property}
+
+\begin{lemma}[Riesz decomposition]
+\label{lem:riesz-decomposition}
+If $f,g,h\in C(X,\R)$ satisfy $0\le h\le f+g$ with $f,g\ge0$, then there exist
+$h_1,h_2\in C(X,\R)$ with
+\[
+  0\le h_1\le f,\qquad 0\le h_2\le g,\qquad h=h_1+h_2.
+\]
+\end{lemma}
+
+The construction is explicit: set $h_1=h\wedge f$ (pointwise minimum) and
+$h_2=h-h_1$. Clearly $0\le h_1\le f$ and $h=h_1+h_2$. The nontrivial point is
+$h_2\le g$. Pointwise,
+\[
+  h_2(x)=h(x)-\min(h(x),f(x))=\max(h(x)-f(x),0).
+\]
+If $h(x)\le f(x)$ this is $0\le g(x)$; otherwise it is $h(x)-f(x)$, which is
+at most $g(x)$ because $h(x)\le f(x)+g(x)$. Both cases use $g\ge0$. The
+formal proof is
+\leanref{riesz_decomposition}{RieszKantorovich}{225-L257}; it is a pointwise
+lattice calculation, condensed here because each case is routine.
+
+\subsubsection{Additivity on the cone}
+
+\begin{theorem}[Cone additivity]
+\label{thm:cone-additivity}
+For $f,g\ge0$,
+\[
+  L^{+}(f+g)=L^{+}(f)+L^{+}(g).
+\]
+\end{theorem}
+
+The proof has two directions.
+
+\emph{Upper bound $L^{+}(f+g)\le L^{+}(f)+L^{+}(g)$.} Take any $h$ with
+$0\le h\le f+g$. By Lemma~\ref{lem:riesz-decomposition}, write $h=h_1+h_2$
+with $0\le h_1\le f$ and $0\le h_2\le g$. Then by linearity of $L$ and the
+dominance property,
+\[
+  L(h)=L(h_1)+L(h_2)\le L^{+}(f)+L^{+}(g).
+\]
+Taking the supremum over all such $h$ gives the inequality.
+
+\emph{Lower bound $L^{+}(f)+L^{+}(g)\le L^{+}(f+g)$.} If $0\le g_1\le f$ and
+$0\le g_2\le g$ then $0\le g_1+g_2\le f+g$, so
+\[
+  \texttt{posSet}\ L\ f+\texttt{posSet}\ L\ g
+  \ \subseteq\ \texttt{posSet}\ L\ (f+g)
+\]
+(\leanref{posSet_add_subset}{RieszKantorovich}{261-L267}). For nonempty
+bounded-above sets of reals, $\sup(A+B)=\sup A+\sup B$
+(\externalref{csSup_add}{RieszKantorovich}{290}), so
+\[
+  L^{+}(f)+L^{+}(g)
+  =\sup(\texttt{posSet}\ L\ f+\texttt{posSet}\ L\ g)
+  \le\sup(\texttt{posSet}\ L\ (f+g))
+  =L^{+}(f+g).
+\]
+
+Both directions together are formalized in
+\leanref{posPartOnCone_add}{RieszKantorovich}{270-L296}.
+
+\subsection{Positive homogeneity on the cone}
+
+\begin{theorem}[Cone homogeneity]
+\label{thm:cone-homogeneity}
+For $c\ge0$ and $f\ge0$,
+\[
+  L^{+}(c\cdot f)=c\cdot L^{+}(f).
+\]
+\end{theorem}
+
+For $c=0$ this reduces to $L^{+}(0)=0$. For $c>0$ the proof rests on a scaling
+identity for the underlying sets: multiplication by $c$ is a bijection between
+$\{g:0\le g\le f\}$ and $\{g:0\le g\le cf\}$ (with inverse multiplication by
+$c^{-1}$), and $L$ commutes with scalar multiplication. Hence
+\[
+  \texttt{posSet}\ L\ (c\cdot f)=c\cdot\texttt{posSet}\ L\ f
+\]
+(\leanref{posSet_smul_eq}{RieszKantorovich}{302-L336}). Taking suprema and
+using $\sup(c\cdot A)=c\sup A$ for $c\ge0$
+(\externalref{Real.sSup_smul_of_nonneg}{RieszKantorovich}{344}) gives
+$L^{+}(cf)=c\,L^{+}(f)$
+(\leanref{posPartOnCone_smul}{RieszKantorovich}{339-L345}).
+
+\subsection{Extension to all continuous functions}
+
+The function $L^{+}$ is so far defined only by its behaviour on the positive
+cone. To extend it to all of $C(X,\R)$ we use the lattice decomposition
+$f=f^{+}-f^{-}$ into positive and negative parts,
+\[
+  f^{+}(x)=\max(f(x),0),\qquad f^{-}(x)=\max(-f(x),0),
+\]
+both nonnegative, with $f=f^{+}-f^{-}$
+(\leanref{posPart_sub_negPart_eq}{RieszKantorovich}{74-L75}).
+
+\begin{definition}[Extended positive part]
+For any $f\in C(X,\R)$ define
+\[
+  L_{\mathrm{pos}}(f)=L^{+}(f^{+})-L^{+}(f^{-}).
+\]
+\end{definition}
+
+This is \leanref{Lpos}{RieszKantorovich}{356-L357}. On nonnegative $f$ we have
+$f^{+}=f$ and $f^{-}=0$, so $L_{\mathrm{pos}}$ agrees with $L^{+}$ on the cone
+(\leanref{Lpos_eq_posPartOnCone}{RieszKantorovich}{360-L373}). In particular
+$L_{\mathrm{pos}}(f)\ge0$ for $f\ge0$
+(\leanref{Lpos_nonneg}{RieszKantorovich}{380-L382}) and
+$L(f)\le L_{\mathrm{pos}}(f)$ for $f\ge0$
+(\leanref{L_le_Lpos}{RieszKantorovich}{385-L387}).
+
+\subsubsection{Additivity of the extension}
+
+The extension is additive on all of $C(X,\R)$, not just on the cone. The
+proof reduces additivity to the cone case via a pointwise lattice identity.
+
+\begin{lemma}[Key identity]
+For all $f,g\in C(X,\R)$,
+\[
+  (f+g)^{+}+f^{-}+g^{-}=(f+g)^{-}+f^{+}+g^{+}.
+\]
+\end{lemma}
+
+The identity follows from $f=f^{+}-f^{-}$ and $g=g^{+}-g^{-}$ by ring
+algebra: substituting and rearranging both sides yields the same expression.
+It is formalized as
+\leanref{posPart_add_negPart_add_eq}{RieszKantorovich}{119-L130}.
+
+\begin{theorem}[Additivity of $L_{\mathrm{pos}}$]
+For all $f,g\in C(X,\R)$,
+\[
+  L_{\mathrm{pos}}(f+g)=L_{\mathrm{pos}}(f)+L_{\mathrm{pos}}(g).
+\]
+\end{theorem}
+
+Apply $L^{+}$ to both sides of the key identity. Every term
+$(f+g)^{\pm},f^{\pm},g^{\pm}$ is nonnegative, so cone additivity
+(Theorem~\ref{thm:cone-additivity}) applies to each sum:
+\[
+  \begin{aligned}
+    &L^{+}((f+g)^{+})+L^{+}(f^{-})+L^{+}(g^{-})\\
+    \qquad=L^{+}((f+g)^{-})+L^{+}(f^{+})+L^{+}(g^{+}).
+  \end{aligned}
+\]
+Rearranging,
+\[
+  \underbrace{L^{+}((f+g)^{+})-L^{+}((f+g)^{-})}_{L_{\mathrm{pos}}(f+g)}
+  =
+  \underbrace{L^{+}(f^{+})-L^{+}(f^{-})}_{L_{\mathrm{pos}}(f)}
+  +
+  \underbrace{L^{+}(g^{+})-L^{+}(g^{-})}_{L_{\mathrm{pos}}(g)}.
+\]
+The formal proof is
+\leanref{Lpos_add}{RieszKantorovich}{390-L408}.
+
+\subsubsection{Homogeneity of the extension}
+
+For $c\ge0$ the positive and negative parts scale:
+$(cf)^{+}=c\,f^{+}$ and $(cf)^{-}=c\,f^{-}$
+(\leanref{posPart_smul_of_nonneg'}{RieszKantorovich}{79-L94} and
+\leanref{negPart_smul_of_nonneg'}{RieszKantorovich}{98-L114}; these are
+pointwise calculations with $\max$, condensed here). Combined with cone
+homogeneity (Theorem~\ref{thm:cone-homogeneity}),
+\[
+  L_{\mathrm{pos}}(cf)
+  =L^{+}(cf^{+})-L^{+}(cf^{-})
+  =c\,L^{+}(f^{+})-c\,L^{+}(f^{-})
+  =c\,L_{\mathrm{pos}}(f),
+\]
+which is
+\leanref{Lpos_smul_of_nonneg}{RieszKantorovich}{411-L417}.
+
+Additivity gives $L_{\mathrm{pos}}(-f)=-L_{\mathrm{pos}}(f)$: from
+$L_{\mathrm{pos}}(f+(-f))=L_{\mathrm{pos}}(0)=0$ and additivity
+(\leanref{Lpos_neg}{RieszKantorovich}{420-L423},
+\leanref{Lpos_zero}{RieszKantorovich}{376-L377}). For an arbitrary real $c$,
+write $c=-(-c)$; if $c<0$ then $-c>0$ and
+\[
+  L_{\mathrm{pos}}(cf)
+  =L_{\mathrm{pos}}((-c)(-f))
+  =(-c)\,L_{\mathrm{pos}}(-f)
+  =(-c)(-L_{\mathrm{pos}}(f))
+  =c\,L_{\mathrm{pos}}(f),
+\]
+so $L_{\mathrm{pos}}$ is fully homogeneous
+(\leanref{Lpos_smul}{RieszKantorovich}{426-L435}).
+
+\subsubsection{The norm bound and packaging as a continuous linear map}
+
+\begin{theorem}[Bound for $L_{\mathrm{pos}}$]
+For all $f\in C(X,\R)$,
+\[
+  \abs{L_{\mathrm{pos}}(f)}\le\norm{L}\cdot\norm{f}.
+\]
+\end{theorem}
+
+Since $\norm{f^{+}}\le\norm{f}$ and $\norm{f^{-}}\le\norm{f}$
+(\leanref{norm_posPart_le}{RieszKantorovich}{49-L61},
+\leanref{norm_negPart_le}{RieszKantorovich}{64-L70}), the cone norm bound
+gives
+\[
+  0\le L^{+}(f^{+})\le\norm{L}\cdot\norm{f^{+}}\le\norm{L}\cdot\norm{f},
+  \qquad
+  0\le L^{+}(f^{-})\le\norm{L}\cdot\norm{f^{-}}\le\norm{L}\cdot\norm{f}.
+\]
+The difference of two numbers in $[0,\norm{L}\cdot\norm{f}]$ lies in
+$[-\norm{L}\cdot\norm{f},\,\norm{L}\cdot\norm{f}]$, which is the claim. The
+formal proof is
+\leanref{abs_Lpos_le}{RieszKantorovich}{438-L464}.
+
+\begin{leanbox}
+Additivity, homogeneity, and the norm bound say exactly that $L_{\mathrm{pos}}$
+is a bounded linear functional with $\norm{L_{\mathrm{pos}}}\le\norm{L}$.
+Mathlib packages this via \externalref{LinearMap.mkContinuous}{RieszKantorovich}{468}, producing a genuine
+continuous linear map
+\leanref{LposCLM}{RieszKantorovich}{467-L476} with
+\leanref{LposCLM_apply}{RieszKantorovich}{480} confirming the action and
+\leanref{LposCLM_nonneg}{RieszKantorovich}{483-L485} confirming positivity.
+Note the bound obtained is $\norm{L_{\mathrm{pos}}}\le\norm{L}$, the same
+constant as for $L$ itself.
+\end{leanbox}
+
+\subsection{The negative part and the Riesz--Kantorovich decomposition}
+
+\begin{definition}[Negative part]
+Define
+\[
+  L_{\mathrm{neg}}(f)=L_{\mathrm{pos}}(f)-L(f).
+\]
+\end{definition}
+
+This is \leanref{Lneg}{RieszKantorovich}{490-L491}. By construction
+$L=L_{\mathrm{pos}}-L_{\mathrm{neg}}$. The crucial observation is that
+$L_{\mathrm{neg}}$ is \emph{positive}: for $f\ge0$ we proved
+$L(f)\le L_{\mathrm{pos}}(f)$, so $L_{\mathrm{neg}}(f)\ge0$
+(\leanref{Lneg_nonneg}{RieszKantorovich}{494-L497}).
+
+Additivity and homogeneity of $L_{\mathrm{neg}}$ follow immediately from those
+of $L_{\mathrm{pos}}$ and $L$ by ring algebra:
+\leanref{Lneg_add}{RieszKantorovich}{500-L503} and
+\leanref{Lneg_smul}{RieszKantorovich}{506-L509}. The norm bound is slightly
+worse than for $L_{\mathrm{pos}}$: by the triangle inequality,
+\[
+  \abs{L_{\mathrm{neg}}(f)}
+  \le\abs{L_{\mathrm{pos}}(f)}+\abs{L(f)}
+  \le\norm{L}\cdot\norm{f}+\norm{L}\cdot\norm{f}
+  =2\norm{L}\cdot\norm{f},
+\]
+formalized as
+\leanref{abs_Lneg_le}{RieszKantorovich}{512-L521}. Packaging via
+\texttt{LinearMap.mkContinuous} with constant $\norm{L}+\norm{L}$ gives the
+continuous linear map
+\leanref{LnegCLM}{RieszKantorovich}{524-L533}, with action confirmed by
+\leanref{LnegCLM_apply}{RieszKantorovich}{537} and positivity by
+\leanref{LnegCLM_nonneg}{RieszKantorovich}{540-L542}.
+
+\begin{theorem}[Riesz--Kantorovich decomposition]
+\label{thm:riesz-kantorovich}
+Every continuous linear functional $L$ on $C(X,\R)$ for a compact Hausdorff
+space $X$ decomposes as
+\[
+  L=L_1-L_2
+\]
+with $L_1,L_2$ positive continuous linear functionals.
+\end{theorem}
+
+Take $L_1=L_{\mathrm{pos}}$ and $L_2=L_{\mathrm{neg}}$; the identity
+$L(f)=L_{\mathrm{pos}}(f)-L_{\mathrm{neg}}(f)$ is
+\leanref{decomposition}{RieszKantorovich}{545-L547}, and the full theorem
+assembling positivity and the decomposition is
+\leanref{exists_positive_decomposition}{RieszKantorovich}{556-L563}.
+
+\begin{leanbox}
+The decomposition is not unique: adding any positive functional to both $L_1$
+and $L_2$ preserves $L=L_1-L_2$. The construction above produces the
+\emph{minimal} (Kantorovich) decomposition, characterised by
+$L_1(f)=\sup\{L(g):0\le g\le f\}$ on the cone. The proof does not need
+minimality, only positivity of both parts.
+\end{leanbox}
+
+\subsection{From positive functionals to signed measures}
+
+Theorem~\ref{thm:riesz-kantorovich} reduces signed representation to positive
+representation. This subsection assembles the measure-theoretic side.
+
+\subsubsection{Integration against signed measures}
+
+A finite signed Borel measure $\mu$ on a compact space integrates every
+continuous function: the variation $|\mu|$ is a finite measure
+(\leanref{isFiniteMeasure_variation}{Measure}{84-L86}), and a continuous
+function on a compact space has compact support, hence is integrable
+(\leanref{integrable_continuous_of_compactSpace}{Measure}{97-L103}).
+
+The measure-theoretic mirror of Riesz--Kantorovich is the \emph{Jordan
+decomposition}: every signed measure $\mu$ writes uniquely as
+$\mu=\mu^{+}-\mu^{-}$ with $\mu^{+},\mu^{-}$ positive, and integration
+respects this decomposition:
+\[
+  \int f\,\dd\mu=\int f\,\dd\mu^{+}-\int f\,\dd\mu^{-}
+\]
+(\leanref{integral_signedMeasure_eq_sub_jordan}{Measure}{108-L129}).
+This lemma is not strictly needed for the representation theorem below (which
+builds the signed measure directly as a difference), but it records the
+consistency between the functional-analytic and measure-theoretic
+decompositions.
+
+\subsubsection{Assembling the signed representation}
+
+\begin{theorem}[Reduction to positive decomposition]
+\label{thm:reduction}
+Let $X$ be compact Hausdorff. If every continuous linear functional
+$L:C(X,\R)\to\R$ admits a decomposition $L=L_1-L_2$ with $L_1,L_2$ positive,
+then every such $L$ is represented by a finite signed Borel measure:
+\[
+  L(f)=\int_X f\,\dd\mu\qquad(f\in C(X,\R)).
+\]
+\end{theorem}
+
+Given $L$, decompose $L=L_1-L_2$ by hypothesis. Apply
+Theorem~\ref{thm:positive-clm} to each $L_i$ to obtain finite regular measures
+$\mu_1,\mu_2$ with $L_i(f)=\int f\,\dd\mu_i$. Set
+$\mu=\mu_1-\mu_2$ (difference of the associated signed measures). Then
+\[
+  L(f)=L_1(f)-L_2(f)
+  =\int f\,\dd\mu_1-\int f\,\dd\mu_2
+  =\int f\,\dd(\mu_1-\mu_2)
+  =\int f\,\dd\mu,
+\]
+where the third equality uses linearity of the integral in the measure
+(\externalref{VectorMeasure.integral_sub_vectorMeasure}{Measure}{354}), applicable because
+continuous $f$ is integrable against both $\mu_1$ and $\mu_2$. The formal
+proof is
+\leanref{signedRieszRepresentation_of_positive_decomposition}{Measure}{335-L355}.
+
+\begin{theorem}[Signed Riesz representation on the cube]
+\label{thm:signed-riesz-cube}
+Every continuous linear functional $L:C(\cube,\R)\to\R$ is represented by a
+finite signed Borel measure $\mu$ on $\cube$:
+\[
+  L(f)=\int_{\cube} f\,\dd\mu\qquad(f\in C(\cube,\R)).
+\]
+\end{theorem}
+
+Instantiate Theorem~\ref{thm:reduction} with $X=\cube$, supplying the
+decomposition hypothesis from
+Theorem~\ref{thm:riesz-kantorovich}
+(\leanref{exists_positive_decomposition}{RieszKantorovich}{556-L563}). The
+cube is compact, so the required \texttt{CompactSpace} instance is available.
+The formal statement
+\leanref{SignedRieszRepresentation}{Measure}{219-L222} packages the
+representation predicate, and the instance for the cube is proved in
+\leanref{signedRieszRepresentation_unitCube}{Representation}{30-L33}.
+
+\subsection{Where this leads}
+
+Theorem~\ref{thm:signed-riesz-cube} is the representation half of Cybenko's
+dual-annihilator argument. Combined with discriminativity, it shows that any
+continuous linear functional annihilating all ridge functions must be zero:
+the representing measure $\mu$ annihilates every ridge function, discriminativity
+forces $\mu=0$, and hence $L=0$. This bridge is formalized as
+\leanref{dual_annihilator_of_signedRiesz_and_discriminatory}{Measure}{244-L267}
+and feeds directly into the proof of Theorem 1 in Section~\ref{sec:density},
+\leanref{dense_networkSubmoduleOnCube_of_discriminatory}{Representation}{37-L44}.

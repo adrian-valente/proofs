@@ -1,0 +1,80 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{geometry}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{xstring}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!70!black,citecolor=blue!60!black,breaklinks=true]{hyperref}
+
+\geometry{margin=1in}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
+\microtypesetup{protrusion=true,expansion=false}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{notation}[theorem]{Notation}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\leancodesha}{3859c4ed4dadcd680f365da1bf7d828c2d4d4d6b}
+\newcommand{\leanurl}[2]{https://github.com/adrian-valente/proofs/blob/\leancodesha/cybenko_approximation_1989/CybenkoApproximation/#1.lean\#L#2}
+\newcommand{\code}[1]{\texttt{\footnotesize\StrSubstitute{\detokenize{#1}}{\string_}{\_\allowbreak}}}
+\newcommand{\leanref}[3]{\href{\leanurl{#2}{#3}}{\code{#1}}}
+\newcommand{\externalref}[3]{{\color{gray!55!black}\footnotesize[Mathlib] }\leanref{#1}{#2}{#3}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\cube}{I_n}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
+\newcommand{\ip}[2]{\left\langle #1,#2 \right\rangle}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\vol}{\operatorname{vol}}
+\newenvironment{leanbox}{\begin{quote}\small\textbf{Lean correspondence.}}{\end{quote}}
+
+\title{A Pedagogical Proof of Cybenko's Universal Approximation Theorem\\[0.4em]
+\large With a declaration-level guide to the Lean formalization}
+\author{Companion to the Lean project \texttt{cybenko\_approximation\_1989}}
+\date{Code permalink: \texttt{3859c4e}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This document gives a self-contained mathematical proof of Cybenko's Lemma 1 and
+main Theorems 1--3, together with precise links to the Lean declarations that
+formalize each definition, lemma, and proof step. It also records where the
+formal proof deliberately differs from the paper and which later results in the
+paper remain outside the formalization's scope.
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+\input{sections/introduction}
+\input{sections/foundations}
+\input{sections/density}
+\input{sections/riesz}
+\input{sections/discriminatory}
+\input{sections/main-theorems}
+\input{sections/decision}
+\input{sections/scope}
+
+\end{document}

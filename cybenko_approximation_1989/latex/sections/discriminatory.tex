@@ -1,0 +1,336 @@
+\section{Discriminativity: Cybenko's Lemma 1}\label{sec:discriminatory}
+
+\begin{lemma}[Cybenko's Lemma 1]
+\label{lem:cybenko-1}
+Let $\sigma$ be bounded, measurable, and sigmoidal. Then $\sigma$ is
+\emph{discriminatory}: the only finite signed Borel measure on
+$I_n=[0,1]^n$ that annihilates every ridge function
+$x\mapsto\sigma(y^{T}x+\theta)$ is the zero measure.
+\end{lemma}
+
+Discriminativity is the hinge on which the Hahn--Banach density argument of
+Theorem 1 turns: if the dual annihilator of the network submodule is trivial,
+the submodule is dense.
+
+The formal predicate
+\leanref{IsDiscriminatoryOnCube}{Measure}{194-L196} quantifies over every signed
+measure $\mu$ on \leanref{unitCube}{Basic}{45-L46}. Its hypothesis is
+\[
+  \int_{I_n}\sigma(y^{T}x+\theta)\,\dd\mu(x)=0
+  \qquad\text{for every }y\in\R^n\text{ and }\theta\in\R,
+\]
+and its conclusion is $\mu=0$. The ridge function itself is defined in
+\leanref{ridge}{Basic}{68-L69}. No continuity of $\sigma$ is assumed.
+Integrability is supplied separately by
+\leanref{integrable_restricted_ridge_of_bounded_measurable}{Measure}{148-L171}
+when $\sigma$ is bounded and measurable.
+
+The proof of Lemma~\ref{lem:cybenko-1} has two independent halves, formalized in separate files:
+
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{The dominated-convergence half}
+    (\texttt{DiscriminatoryLimit.lean}): assuming $\mu$ annihilates all ridge
+    functions, scale the weights $(y, \theta)$ by $k \to \infty$ with an
+    independent bias $\varphi$, apply the dominated convergence theorem, and
+    evaluate the limiting integral to deduce $\mu(H) = 0$ on every open
+    halfspace $H = \{x \mid y^{T}x + \theta > 0\}$ and $\mu(P) = 0$ on every
+    hyperplane $P = \{x \mid y^{T}x + \theta = 0\}$.
+
+  \item \textbf{The measure-theoretic half}
+    (\texttt{DiscriminatoryFourier.lean}): from vanishing on all halfspaces
+    and hyperplanes, deduce $\mu = 0$ using the Jordan decomposition,
+    pushforward measures on $\R$, and Fourier uniqueness for finite measures.
+\end{enumerate}
+
+The final combination lives in \texttt{Discriminatory.lean}. We treat each
+half in turn, then explain why the formalization deliberately departs from the
+paper's own argument at a critical point.
+
+% =====================================================================
+\subsection{Sigmoidal functions and their scaling limits}
+% =====================================================================
+
+A function $\sigma : \R \to \R$ is \emph{sigmoidal} in Cybenko's sense if
+$\sigma(t) \to 1$ as $t \to +\infty$ and $\sigma(t) \to 0$ as
+$t \to -\infty$. The formal definition
+\leanref{IsSigmoidal}{Sigmoidal}{48-L49} is a pair of \texttt{Tendsto}
+statements. Three elementary consequences drive the entire proof.
+
+\paragraph{Nonconstancy.}
+A sigmoidal function cannot be constant:
+\leanref{IsSigmoidal.exists_ne}{Sigmoidal}{55-L66} produces $a, b \in \R$
+with $\sigma(a) \neq \sigma(b)$. The proof is immediate from the definition:
+near $+\infty$ the values eventually exceed $1/2$, near $-\infty$ they
+eventually fall below $1/2$, so any sufficiently large $a$ and sufficiently
+negative $b$ work. This nonconstancy is what makes the two-bias subtraction in
+the dominated-convergence half possible.
+
+\paragraph{Boundedness under continuity.}
+A \emph{continuous} sigmoidal function is bounded on all of $\R$. The proof in
+\leanref{IsSigmoidal.bounded_of_continuous}{Sigmoidal}{74-L143} combines
+eventual bounds near $\pm\infty$ with compactness on the remaining interval.
+For Lemma~\ref{lem:cybenko-1} itself, boundedness is an explicit hypothesis:
+the lemma also applies to measurable sigmoidal functions that are not continuous.
+
+\paragraph{Scaling limits.}
+The engine of the dominated-convergence half is the behaviour of
+$k \mapsto \sigma(k t + \varphi)$ as $k : \N \to \infty$. Three lemmas in
+\texttt{Sigmoidal.lean} capture this:
+\begin{itemize}[leftmargin=2em]
+  \item \leanref{IsSigmoidal.tendsto_scaling_pos}{Sigmoidal}{162-L167}: if
+    $t > 0$, then $\sigma(k t + \varphi) \to 1$ because $k t + \varphi \to
+    +\infty$.
+  \item \leanref{IsSigmoidal.tendsto_scaling_neg}{Sigmoidal}{172-L177}: if
+    $t < 0$, then $\sigma(k t + \varphi) \to 0$ because $k t + \varphi \to
+    -\infty$.
+  \item \leanref{IsSigmoidal.tendsto_scaling}{Sigmoidal}{184-L193}: the
+    unified statement --- the limit is $1$ when $t > 0$, $0$ when $t < 0$, and
+    $\sigma(\varphi)$ when $t = 0$.
+\end{itemize}
+With $t = y^{T}x + \theta$, this is exactly the pointwise limit of the scaled
+ridge functions $x \mapsto \sigma(k(y^{T}x + \theta) + \varphi)$ used in
+Cybenko's argument. The pair
+\leanref{tendsto_scaling_and_bounded}{Sigmoidal}{212-L219} packages the
+pointwise limit together with the uniform bound from
+\leanref{bounded_scaling}{Sigmoidal}{201-L204},
+$|\sigma(kt + \varphi)| \le C$ --- precisely the hypotheses needed for the
+dominated convergence theorem.
+
+% =====================================================================
+\subsection{The dominated-convergence half: vanishing on halfspaces and hyperplanes}
+% =====================================================================
+
+Fix a bounded measurable sigmoidal $\sigma$ and a signed measure $\mu$ on
+$I_n$ satisfying $\int x \mapsto \sigma(y^{T}x + \theta) \, d\mu = 0$ for all
+$y, \theta$. The goal is to show $\mu(H) = 0$ and $\mu(P) = 0$ for every
+halfspace $H$ and hyperplane $P$.
+
+\paragraph{The scaling identity.}
+The key algebraic fact
+\leanref{ridge_smul_add_apply}{DiscriminatoryLimit}{51-L62} rewrites the
+scaled ridge function:
+\[
+  \sigma\bigl((k \cdot y)^{T}x + (k\theta + \varphi)\bigr)
+  \;=\; \sigma\bigl(k \cdot (y^{T}x + \theta) + \varphi\bigr).
+\]
+This connects scaling the weights $(y, \theta) \mapsto (ky, k\theta + \varphi)$
+to scaling the argument of $\sigma$, which is what the sigmoidal scaling
+limits describe. The sets
+\leanref{measurableSet_halfspace}{DiscriminatoryLimit}{81-L83} and
+\leanref{measurableSet_hyperplane}{DiscriminatoryLimit}{87-L89} are measurable
+because the affine functional $x \mapsto y^{T}x + \theta$ is continuous, hence
+measurable
+(\leanref{measurable_affine_on_cube}{DiscriminatoryLimit}{72-L77}).
+
+\paragraph{The limiting function.}
+Define
+\leanref{limitingFunction}{DiscriminatoryLimit}{147-L150} $f_\varphi(x)$ as the
+pointwise limit of the scaled ridges: $f_\varphi(x) = 1$ on the open halfspace
+$\{y^{T}x + \theta > 0\}$, $f_\varphi(x) = 0$ on the opposite halfspace
+$\{y^{T}x + \theta < 0\}$, and $f_\varphi(x) = \sigma(\varphi)$ on the
+hyperplane $\{y^{T}x + \theta = 0\}$. The decomposition
+\leanref{limitingFunction_eq_indicator_add_indicator}{DiscriminatoryLimit}{155-L176}
+writes $f_\varphi = \mathbf{1}_{H} + \sigma(\varphi) \cdot \mathbf{1}_{P}$ as a
+sum of two indicator functions. Pointwise convergence of the scaled ridges to
+$f_\varphi$ is
+\leanref{tendsto_scaled_ridge}{DiscriminatoryLimit}{180-L190}, a direct
+application of \leanref{IsSigmoidal.tendsto_scaling}{Sigmoidal}{184-L193}
+through the scaling identity.
+
+\paragraph{The dominated-convergence argument.}
+For each fixed bias $\varphi$, the seven steps below are formalized by
+\leanref{halfspace_and_hyperplane_vanishing}{DiscriminatoryLimit}{205-L345}:
+
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Setup}: extract the bound $C$ with
+    $|\sigma(x)| \le C$, note that $\mu.\mathrm{variation}$ is a finite measure
+    (\leanref{isFiniteMeasure_variation}{Measure}{84-L86}), and choose two
+    biases $\varphi_1, \varphi_2$ with $\sigma(\varphi_1) \neq
+    \sigma(\varphi_2)$ using
+    \leanref{IsSigmoidal.exists_ne}{Sigmoidal}{55-L66}.
+
+  \item \textbf{Measurability and integrability}: each scaled
+    ridge $F_k(x) = \sigma(k(y^{T}x + \theta) + \varphi)$ is measurable (as a
+    composition of $\sigma$ with a continuous affine map) and integrable
+    against $\mu$ by
+    \leanref{integrable_restricted_ridge_of_bounded_measurable}{Measure}{148-L171}.
+    The constant bound function $x \mapsto C$ is integrable against the finite
+    measure $\mu.\mathrm{variation}$.
+
+  \item \textbf{Uniform bound}: $|F_k(x)| \le C$ for all
+    $k, x$, providing the dominating function for DCT.
+
+  \item \textbf{Pointwise convergence}: $F_k(x) \to
+    f_\varphi(x)$ for all $x$, by
+    \leanref{tendsto_scaled_ridge}{DiscriminatoryLimit}{180-L190}.
+
+  \item \textbf{Dominated convergence}: the vector-measure DCT
+    (\externalref{VectorMeasure.tendsto_integral_of_dominated_convergence}{DiscriminatoryLimit}{264})
+    yields $\int F_k \, d\mu \to \int f_\varphi \, d\mu$.
+
+  \item \textbf{The limit is zero}: each $\int F_k \, d\mu = 0$
+    by the annihilation hypothesis (since $F_k$ is a ridge function with
+    weights $(ky, k\theta + \varphi)$), so the limit $\int f_\varphi \, d\mu$
+    must also be $0$.
+
+  \item \textbf{Evaluating the limiting integral}: using the
+    indicator decomposition of $f_\varphi$, linearity of the integral, and
+    \leanref{integral_indicator_const_signedMeasure}{DiscriminatoryLimit}{103-L111}
+    (which computes $\int \mathbf{1}_S \cdot c \, d\mu = \mu(S) \cdot c$),
+    we obtain
+    \[
+      \mu(H) + \sigma(\varphi) \cdot \mu(P) = 0,
+    \]
+    where $H = \{y^{T}x + \theta > 0\}$ and $P = \{y^{T}x + \theta = 0\}$.
+\end{enumerate}
+
+\paragraph{The two-bias subtraction.}
+The equation $\mu(H) + \sigma(\varphi) \cdot \mu(P) = 0$ holds for
+\emph{every} $\varphi \in \R$. Applying it at $\varphi_1$ and $\varphi_2$
+and subtracting gives
+$(\sigma(\varphi_1) - \sigma(\varphi_2)) \cdot \mu(P) = 0$. Since
+$\sigma(\varphi_1) \neq \sigma(\varphi_2)$, the scalar factor is nonzero,
+forcing $\mu(P) = 0$. Substituting back into the equation for $\varphi_1$ then
+gives $\mu(H) = 0$. This is the logical core of the
+half: the independent bias $\varphi$ contributes a tunable coefficient
+$\sigma(\varphi)$ on the hyperplane term, and nonconstancy of $\sigma$ lets us
+eliminate it.
+
+\paragraph{An illustrative consequence: total mass.}
+The lemma \leanref{total_mass_zero}{DiscriminatoryLimit}{357-L374} takes
+$y = 0$ and $\theta = 1$: the halfspace $\{x \mid 0 < 0 \cdot x + 1\}$ is the
+entire cube, so $\mu(I_n) = 0$. This consequence is not needed in the formal
+Fourier argument below, where \externalref{Measure.ext_of_Ici}{DiscriminatoryFourier}{208} handles total mass
+directly.
+
+% =====================================================================
+\subsection{The measure-theoretic half: from halfspace vanishing to $\mu = 0$}
+% =====================================================================
+
+We now know $\mu(H) = 0$ on every open halfspace and $\mu(P) = 0$ on every
+hyperplane. The remaining task is to deduce $\mu = 0$. This is where the
+formalization \emph{deliberately departs} from Cybenko's paper, and the
+departure is essential: the paper's argument at this point is incorrect. We
+explain the flaw and the repair after presenting the formal proof.
+
+\paragraph{Jordan decomposition.}
+Write $\mu = \mu^{+} - \mu^{-}$ via the Jordan decomposition
+($\mu^{+}, \mu^{-}$ finite positive measures). The helper
+\leanref{signedMeasure_apply_eq_sub_measureReal}{DiscriminatoryFourier}{95-L104}
+expresses $\mu(S)$ as $\mu^{+}(S) - \mu^{-}(S)$ for measurable $S$, and
+\leanref{posPart_eq_negPart_of_signedMeasure_eq_zero}{DiscriminatoryFourier}{121-L128}
+observes that $\mu(S) = 0$ forces $\mu^{+}(S) = \mu^{-}(S)$ (using
+\leanref{measure_eq_of_measureReal_eq}{DiscriminatoryFourier}{108-L117} to
+lift equality of real-valued measures to equality of
+$\overline{\R}_{\ge 0}$-valued ones). In particular, $\mu^{+}$ and $\mu^{-}$
+agree on every halfspace and every hyperplane.
+
+\paragraph{Pushforward equality on $\R$.}
+For each weight vector $y$, consider the linear functional
+\leanref{cubeLinearFunc}{DiscriminatoryFourier}{47-L48}
+$\ell_y(x) = \sum_i y_i x_i$ on the cube and the pushforward measures
+$\nu^{\pm}_y = (\ell_y)_* \mu^{\pm}$ on $\R$. The key set-theoretic lemma
+\leanref{ici_preimage_eq_union}{DiscriminatoryFourier}{135-L153} decomposes
+the preimage of a closed ray $[t, \infty)$ as the disjoint union
+\[
+  \ell_y^{-1}([t, \infty)) \;=\; \{x \mid y^{T}x - t > 0\} \;\cup\;
+  \{x \mid y^{T}x - t = 0\},
+\]
+an open halfspace and a hyperplane (disjoint by
+\leanref{disjoint_halfspace_hyperplane}{DiscriminatoryFourier}{156-L160}).
+Since $\mu^{+}$ and $\mu^{-}$ agree on each piece,
+\leanref{map_cubeLinearFunc_Ici_eq}{DiscriminatoryFourier}{166-L194} deduces
+$\nu^{+}_y([t, \infty)) = \nu^{-}_y([t, \infty))$ for all $t$. Two finite
+measures on $\R$ that agree on all sets $[t, \infty)$ are equal:
+\leanref{map_cubeLinearFunc_eq}{DiscriminatoryFourier}{198-L210} applies
+\externalref{Measure.ext_of_Ici}{DiscriminatoryFourier}{208}. Thus $(\ell_y)_* \mu^{+} = (\ell_y)_* \mu^{-}$
+for \emph{every} $y$.
+
+\paragraph{Fourier uniqueness on the ambient space.}
+Let
+\leanref{toEuclidean}{DiscriminatoryFourier}{42-L43} be the canonical isometry
+$\R^n \cong \texttt{EuclideanSpace}\,\R\,(\texttt{Fin } n)$, and let
+$\iota : I_n \hookrightarrow \texttt{EuclideanSpace}$ be the composition with
+the subtype embedding. Push $\mu^{\pm}$ forward to finite measures
+$\tilde\mu^{\pm} = \iota_* \mu^{\pm}$ on the ambient Euclidean space. The
+characteristic function (Fourier transform) of $\tilde\mu^{\pm}$ at frequency
+$\xi$ is $\int e^{i \langle \xi, \iota(x) \rangle} \, d\mu^{\pm}(x)$. The
+inner product $\langle \xi, \iota(x) \rangle$ equals $\ell_y(x)$ for
+$y = \xi$ (via
+\leanref{inner_toEuclidean_eq}{DiscriminatoryFourier}{216-L222}), so the
+one-dimensional pushforward equality $(\ell_y)_* \mu^{+} = (\ell_y)_* \mu^{-}$
+implies that the characteristic functions agree at every frequency:
+\leanref{charFun_map_toEuclidean_eq}{DiscriminatoryFourier}{234-L257}.
+
+\paragraph{Characteristic-function uniqueness and pullback.}
+Finite measures on a finite-dimensional Euclidean space are determined by their
+characteristic functions: \externalref{Measure.ext_of_charFun}{DiscriminatoryFourier}{284} gives
+$\tilde\mu^{+} = \tilde\mu^{-}$. The map $\iota$ is a measurable embedding
+(the composition of a homeomorphism with the subtype embedding of a closed
+set), so \texttt{Measure.map} along $\iota$ is injective, yielding
+$\mu^{+} = \mu^{-}$ on the cube. Finally $\mu = \mu^{+} - \mu^{-} = 0$. All
+five steps are assembled in
+\leanref{signedMeasure_eq_zero_of_halfspace_hyperplane_vanishing}{DiscriminatoryFourier}{269-L307}:
+characteristic-function equality via
+\externalref{Measure.ext_of_charFun}{DiscriminatoryFourier}{284}, the measurable-embedding argument, the
+pullback via \externalref{MeasurableEmbedding.map_injective}{DiscriminatoryFourier}{295}, and the Jordan
+recombination.
+
+% =====================================================================
+\subsection{The repair: why the pushforward argument replaces the paper's proof}
+
+After establishing vanishing on halfspaces and hyperplanes, Cybenko's text
+considers, for fixed $y$, the functional
+\[
+  F(h)=\int_{I_n}h(y^{T}x)\,\dd\mu(x).
+\]
+It observes that $F$ vanishes on indicators of intervals and hence on
+interval-based simple functions.  The next step asserts that such simple
+functions are dense in $L^\infty(\R)$, which would imply $F=0$.
+
+\textbf{That density assertion is false.}  A finite interval-based step
+function on $\R$ is eventually constant.  Such functions cannot approximate
+every bounded measurable function uniformly.  For example, no eventually
+constant function $s$ can satisfy
+\[
+  \operatorname*{ess\,sup}_{x\in\R}\abs{s(x)-\sin x}<\frac12:
+\]
+if $s(x)=c$ for all sufficiently large $x$, then $\sin x$ would have to stay
+within distance $1/2$ of $c$ for all sufficiently large $x$, contradicting its
+oscillation between $-1$ and $1$.  Thus interval-based simple functions are not
+dense in $L^\infty(\R)$ in the essential-supremum norm.  This is precisely the
+kind of simple function generated by the interval indicators in the paper's
+argument. On a compact interval, $x\mapsto\sin(1/x)$ near $0$ gives the same
+obstruction, so compact support of the pushforward does not repair the claim.
+
+The formalization therefore proves $\mu=0$ without any $L^\infty$ density
+claim.  It writes $\mu=\mu^{+}-\mu^{-}$ using the Jordan decomposition and
+shows that the pushforwards of $\mu^{+}$ and $\mu^{-}$ along every linear
+functional $\ell_y(x)=y^{T}x$ agree on all rays $[t,\infty)$.  Measure
+extensionality gives equality of these one-dimensional pushforwards, formally
+\leanref{map_cubeLinearFunc_eq}{DiscriminatoryFourier}{198-L210}.  Equality for
+every $y$ then yields equality of characteristic functions on the ambient
+Euclidean space, and Fourier uniqueness gives $\mu^{+}=\mu^{-}$; see
+\leanref{signedMeasure_eq_zero_of_halfspace_hyperplane_vanishing}{DiscriminatoryFourier}{269-L307}.
+This repairs the proof of Lemma~\ref{lem:cybenko-1} without changing its statement.
+
+\subsection{Conclusion}
+% =====================================================================
+
+The two halves combine in \texttt{Discriminatory.lean}. The main theorem
+\leanref{isDiscriminatoryOnCube_of_bounded_measurable_sigmoidal}{Discriminatory}{26-L33}
+is a three-line proof: given $\mu$ annihilating all ridges,
+\leanref{halfspace_and_hyperplane_vanishing}{DiscriminatoryLimit}{205-L345}
+supplies vanishing on all halfspaces and hyperplanes, and
+\leanref{signedMeasure_eq_zero_of_halfspace_hyperplane_vanishing}{DiscriminatoryFourier}{269-L307}
+concludes $\mu = 0$. The corollary
+\leanref{isDiscriminatoryOnCube_of_continuous_sigmoidal}{Discriminatory}{36-L40}
+specializes to continuous $\sigma$, obtaining boundedness from
+\leanref{IsSigmoidal.bounded_of_continuous}{Sigmoidal}{74-L143} and
+measurability from continuity.
+
+This completes Lemma~\ref{lem:cybenko-1}: every bounded measurable sigmoidal activation
+is discriminatory on the unit cube. The result feeds directly into the
+dual-annihilator bridge
+\leanref{dual_annihilator_of_signedRiesz_and_discriminatory}{Measure}{244-L267}
+on the way to the density theorem.

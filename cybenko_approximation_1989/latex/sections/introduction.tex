@@ -1,0 +1,78 @@
+\section{Introduction and scope}
+
+Cybenko's 1989 paper \emph{Approximation by Superpositions of a Sigmoidal
+Function} proved that a single hidden layer suffices for universal
+approximation, provided the activation is continuous and sigmoidal and no bound
+is imposed on the number of hidden units or the sizes of the weights.
+This document explains that proof and its companion Lean formalization.
+The primary reference is George Cybenko, \emph{Mathematics of Control, Signals,
+and Systems} 2 (1989), 303--314, \href{https://doi.org/10.1007/BF02551274}{doi:10.1007/BF02551274}.
+
+The informal main theorem is the following. For every continuous
+$f:[0,1]^n\to\R$ and every $\varepsilon>0$, there are a finite number $N$,
+output coefficients $a_j$, weight vectors $y_j\in\R^n$, and biases
+$\theta_j\in\R$ such that
+\[
+  \sup_{x\in[0,1]^n}
+  \abs{f(x)-\sum_{j=1}^{N}a_j\,\sigma(y_j^{T}x+\theta_j)}<\varepsilon .
+\]
+The activation $\sigma$ need only be continuous and satisfy
+$\sigma(t)\to1$ as $t\to+\infty$ and $\sigma(t)\to0$ as $t\to-\infty$.
+In particular, monotonicity is not required.
+
+\subsection{What is proved here}
+
+We prove Cybenko's Lemma 1 and main Theorems 1--3. The route is
+\[
+  \text{dual annihilators}
+  \;+\;
+  \text{signed Riesz representation}
+  \;\Longrightarrow\;
+  \text{Theorem 1},
+\]
+followed by
+\[
+  \text{continuous sigmoidal }\sigma
+  \;\Longrightarrow\;
+  \sigma\text{ is discriminatory (Lemma 1)}
+  \;\Longrightarrow\;
+  \text{Theorem 2 (via Theorem 1)}.
+\]
+Lemma 1 is proved for bounded measurable activations; continuity additionally
+supplies boundedness and the continuous-map setting required by Theorem 1.
+For Theorem 3 we use a different final step from the paper: continuous
+$L^1$-density and Markov's inequality replace Lusin's theorem. This proves a
+stronger statement for arbitrary bounded measurable targets.
+
+The later $L^1$ results, Theorems 4 and 5, and the additional activation-function
+examples in Section 4 of the paper are \emph{not} formalized. Section~\ref{sec:scope}
+contains an itemized scope table.
+
+\subsection{How to use the Lean links}
+
+Blue declaration names are clickable links to the exact project source at commit
+\texttt{3859c4e}. For example,
+\leanref{dense_networkSubmoduleOnCube_of_continuous_sigmoidal}{Theorems}{24-L28}
+is the final density theorem. The links use a fixed commit rather than a moving
+branch, so later edits cannot silently change the code to which this document
+refers. Line ranges identify coherent proof blocks, not merely the theorem
+statement. Long identifiers break only at underscores.
+
+References marked \textcolor{gray!55!black}{[Mathlib]} are external ingredients.
+Their links go to the project line where the Mathlib declaration is used, not to
+the Mathlib declaration itself. This distinguishes Hahn--Banach, the positive
+Riesz--Markov--Kakutani representation theorem, dominated convergence,
+characteristic-function uniqueness, and similar library results from the custom
+project glue, which is proved here and linked to its project source.
+
+\subsection{Two places where the formal proof differs from the paper}
+
+First, the paper's proof of Lemma 1 contains an invalid assertion about the
+density of interval-based simple functions in $L^\infty$. The formalization does
+not reproduce that step. It uses pushforward measures and Fourier uniqueness
+instead; Section~\ref{sec:discriminatory} explains the repair.
+
+Second, the paper derives Theorem 3 using Lusin's theorem. The formalization
+uses continuous $L^1$-density and Markov's inequality. Besides avoiding a
+sizeable additional formalization dependency, this proves the result for every
+bounded measurable target, not only finite-partition decision functions.

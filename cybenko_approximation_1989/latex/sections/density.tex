@@ -1,0 +1,242 @@
+\section{Hahn--Banach density and the dual-annihilator criterion}
+\label{sec:density}
+
+This section establishes the functional-analytic heart of the proof: a
+subspace of a normed space is dense if the only continuous linear functional
+annihilating it is zero.  We then specialize to the
+network submodule on the cube and assemble Cybenko's Theorem~1 from
+discriminativity via signed Riesz representation.
+
+\subsection{The general dual-annihilator criterion}
+
+Let $E$ be a real normed space and $S \subseteq E$ a linear subspace.  The
+following criterion reduces a density question to a duality question.
+
+\begin{theorem}[Dual-annihilator density criterion]
+\label{thm:dual-annihilator}
+If every continuous linear functional $L \in E^{*}$ satisfying
+$L(x) = 0$ for all $x \in S$ is itself the zero functional, then $S$ is
+dense in $E$.
+\end{theorem}
+
+\begin{proof}
+Write $\overline{S}$ for the topological closure of $S$.  Since $S$ is a
+subspace, $\overline{S}$ is a closed subspace, and
+$S$ is dense in $E$ if and only if $\overline{S} = E$
+(\externalref{Submodule.dense_iff_topologicalClosure_eq_top}{Density}{60}).
+Suppose for contradiction that $\overline{S} \neq E$.
+
+\emph{Step 1: the quotient is a nontrivial normed space.}
+Because $\overline{S}$ is closed, the quotient $E / \overline{S}$ carries a
+well-defined quotient norm (not merely a seminorm), making it a normed
+space.  Since $\overline{S} \neq E$, the quotient is nontrivial: there
+exists $x \in E / \overline{S}$ with $x \neq 0$
+(\externalref{Submodule.Quotient.nontrivial_iff}{Density}{67}).
+
+\emph{Step 2: Hahn--Banach separates $x$ from $0$.}
+By the Hahn--Banach theorem in its geometric form---specifically, that the
+continuous dual of a real normed space separates points---there exists a
+nonzero continuous linear functional $f$ on $E / \overline{S}$ with
+$f(x) \neq 0$
+(\externalref{SeparatingDual.exists_ne_zero}{Density}{71}).
+
+\emph{Step 3: pull $f$ back to $E$.}
+Let $\pi : E \to E / \overline{S}$ be the quotient map, which is continuous
+and linear.  The composition $L = f \circ \pi$ is a continuous linear
+functional on $E$.  For any $y \in S$, we have
+$\pi(y) = 0$ because $y \in \overline{S}$, so $L(y) = f(\pi(y)) = f(0) = 0$.
+Thus $L$ annihilates $S$
+(\externalref{Submodule.mkQL_apply}{Density}{78}).
+
+\emph{Step 4: $L$ is nonzero, contradiction.}
+Lift $x$ to a representative $z \in E$ with $\pi(z) = x$.  Then
+$L(z) = f(\pi(z)) = f(x) \neq 0$, so $L \neq 0$.  But $L$ annihilates $S$,
+contradicting the hypothesis.  Therefore $\overline{S} = E$ and $S$ is
+dense.
+\end{proof}
+
+The formal proof is
+\leanref{dense_of_forall_dual_eq_zero}{Density}{56-L91}.
+The key ingredients are: the quotient by the topological closure is a
+normed space because the closure is closed
+(\externalref{Submodule.isClosed_topologicalClosure}{Density}{64}); the
+quotient is nontrivial precisely when the closure is proper; Hahn--Banach
+provides the separating functional; and composition with the quotient map
+$\pi$ (formalized as
+\externalref{Submodule.topologicalClosure.mkQL}{Density}{73}) pulls the
+functional back to $E$.
+
+\subsection{From ridge generators to the full span}
+
+The network submodule on the cube is defined as the linear span of the
+continuous ridge maps:
+\[
+  \mathcal N_\sigma \;=\; \operatorname{span}_{\R}\,
+  \{\, x \mapsto \sigma(y^{T}x + \theta) \;:\; y \in \R^{n},\ \theta \in \R \,\}
+  \;\subseteq\; C(I_n, \R),
+\]
+formalized as
+\leanref{networkSubmoduleOnCube}{Basic}{174-L176}.
+Its elements are exactly the finite network sums
+$G(x) = \sum_{j} a_j \, \sigma(y_j^{T}x + \theta_j)$, by
+\leanref{mem_networkSubmoduleOnCube_iff}{Basic}{235-L264}.
+
+To apply the dual-annihilator criterion, it suffices to check annihilation
+on the generators rather than on the whole span.
+
+\begin{lemma}[Annihilation extends from generators to the span]
+\label{lem:span-extension}
+Let $\sigma$ be continuous and let $L \in C(I_n, \R)^{*}$.  If
+$L(\text{ridge}_{y,\theta}) = 0$ for every weight vector $y$ and bias
+$\theta$, then $L(g) = 0$ for every $g \in \mathcal N_\sigma$.
+\end{lemma}
+
+\begin{proof}
+The subspace $\mathcal N_\sigma$ is the span of the ridge maps.  We induct on the
+span construction: the claim holds for each generator by hypothesis, for
+$0$ trivially, and is preserved under addition and scalar multiplication
+because $L$ is linear.  This is exactly
+\externalref{Submodule.span_induction}{Density}{105}.
+\end{proof}
+
+The formal proof is
+\leanref{annihilates_networkSubmoduleOnCube_of_annihilates_ridgeOnCube}
+{Density}{99-L111}.
+
+Consequently the two hypotheses---``every functional annihilating the ridge
+maps is zero'' and ``every functional annihilating the whole network
+submodule is zero''---are equivalent
+(\leanref{forall_dual_eq_zero_networkSubmoduleOnCube_iff}{Density}{140-L153}).
+
+\subsection{Density of the network submodule from a dual hypothesis}
+
+Combining the general criterion with the span-extension lemma gives the
+specialized density result.
+
+\begin{theorem}
+\label{thm:density-from-dual}
+Let $\sigma$ be continuous.  If every continuous linear functional
+$L \in C(I_n, \R)^{*}$ satisfying $L(\text{ridge}_{y,\theta}) = 0$ for all
+$y, \theta$ is the zero functional, then $\mathcal N_\sigma$ is dense in
+$C(I_n, \R)$ under the uniform norm.
+\end{theorem}
+
+\begin{proof}
+Apply \ref{thm:dual-annihilator} to $S = \mathcal N_\sigma$.  If $L$ annihilates
+$\mathcal N_\sigma$, then in particular it annihilates each ridge generator, so
+$L = 0$ by hypothesis.  The formal proof is
+\leanref{dense_networkSubmoduleOnCube_of_forall_dual_eq_zero}
+{Density}{123-L134}.
+\end{proof}
+
+\subsection{Assembling Theorem 1: discriminativity implies density}
+
+Cybenko's Theorem~1 states that for a continuous discriminatory activation,
+finite network sums are uniformly dense in $C(I_n)$.  The assembly has
+three ingredients, two of which are proved in other sections:
+
+\begin{enumerate}[label=\emph{(\alph*)}]
+  \item \textbf{Signed Riesz representation} (proved in
+  Section~\ref{sec:riesz}): every $L \in C(I_n, \R)^{*}$ is represented by
+  integration against a finite signed Borel measure $\mu$ on $I_n$, i.e.
+  $L(f) = \int f \, d\mu$ for all $f \in C(I_n, \R)$.
+  Formally:
+  \leanref{signedRieszRepresentation_unitCube}{Representation}{30-L33},
+  using the predicate
+  \leanref{SignedRieszRepresentation}{Measure}{219-L222}.
+
+  \item \textbf{Discriminativity} (proved in
+  Section~\ref{sec:discriminatory}): an activation $\sigma$ is
+  \emph{discriminatory} on $I_n$ if the only finite signed Borel measure
+  $\mu$ satisfying $\int \sigma(y^{T}x + \theta) \, d\mu(x) = 0$ for all
+  $y, \theta$ is $\mu = 0$.  Formally:
+  \leanref{IsDiscriminatoryOnCube}{Measure}{194-L196}.
+
+  \item \textbf{The bridge} (this section): signed Riesz representation
+  plus discriminativity implies that the only continuous linear functional
+  annihilating $\mathcal N_\sigma$ is zero.
+\end{enumerate}
+
+\begin{lemma}[Bridge: Riesz + discriminativity $\Rightarrow$ dual annihilator]
+\label{lem:bridge}
+Let $\sigma$ be continuous and discriminatory on $I_n$.  If
+$L \in C(I_n, \R)^{*}$ satisfies $L(g) = 0$ for all $g \in \mathcal N_\sigma$, then
+$L = 0$.
+\end{lemma}
+
+\begin{proof}
+By signed Riesz representation, there is a finite signed Borel measure
+$\mu$ on $I_n$ with $L(f) = \int f \, d\mu$ for all $f \in C(I_n, \R)$.
+For each ridge map, $L(\text{ridge}_{y,\theta}) = 0$ because
+$\text{ridge}_{y,\theta} \in \mathcal N_\sigma$.  Since $\sigma$ is continuous, the
+continuous ridge map on the cube agrees with the plain restricted ridge
+function:
+\leanref{ridgeOnCube_apply}{Basic}{166-L167}.
+Hence $\int \sigma(y^{T}x + \theta) \, d\mu(x) = 0$ for all $y, \theta$.
+By discriminativity, $\mu = 0$, and therefore $L = 0$.
+\end{proof}
+
+The formal proof is
+\leanref{dual_annihilator_of_signedRiesz_and_discriminatory}
+{Measure}{244-L267}.
+
+\begin{theorem}[Cybenko's Theorem 1]
+\label{thm:cybenko-1}
+Let $\sigma$ be continuous and discriminatory on $I_n$.  Then $\mathcal N_\sigma$
+is dense in $C(I_n, \R)$ under the uniform norm.
+\end{theorem}
+
+\begin{proof}
+Let $L$ annihilate every ridge generator.  By \ref{lem:span-extension}, $L$
+annihilates all of $\mathcal N_\sigma$, and \ref{lem:bridge} then gives $L=0$.
+Thus \ref{thm:density-from-dual} applies, and $\mathcal N_\sigma$ is dense.
+The formal proof is
+\leanref{dense_networkSubmoduleOnCube_of_discriminatory}
+{Representation}{37-L44}. It combines three declarations:
+\begin{itemize}
+  \item \leanref{dense_networkSubmoduleOnCube_of_forall_dual_eq_zero}
+  {Density}{123-L134};
+  \item \leanref{dual_annihilator_of_signedRiesz_and_discriminatory}
+  {Measure}{244-L267}; and
+  \item \leanref{annihilates_networkSubmoduleOnCube_of_annihilates_ridgeOnCube}
+  {Density}{99-L111}.
+\end{itemize}
+\end{proof}
+
+\subsection{The explicit $\varepsilon$-approximation corollary}
+
+Density in a metric space means that every point can be approximated
+arbitrarily closely.  Unwinding the definitions yields the concrete
+approximation statement of Theorem~1.
+
+\begin{corollary}[Explicit $\varepsilon$-approximation by a finite network]
+\label{cor:eps-approx}
+Let $\sigma$ be continuous and suppose $\mathcal N_\sigma$ is dense in
+$C(I_n, \R)$.  For every $f \in C(I_n, \R)$ and every $\varepsilon > 0$,
+there exist $N \in \N$, output coefficients $a \in \R^{N}$, weight vectors
+$y_1, \dots, y_N \in \R^{n}$, and biases
+$\theta_1, \dots, \theta_N \in \R$ such that
+\[
+  \sup_{x \in I_n} \abs{f(x) - \sum_{j=1}^{N} a_j \, \sigma(y_j^{T}x + \theta_j)}
+  \;<\; \varepsilon .
+\]
+\end{corollary}
+
+\begin{proof}
+Density means $f$ lies in the closure of $\mathcal N_\sigma$.  In a metric space,
+closure membership gives, for each $\varepsilon > 0$, a point
+$g \in \mathcal N_\sigma$ with $\norm{f - g} < \varepsilon$
+(\externalref{Metric.mem_closure_iff}{Density}{173}).
+By \leanref{mem_networkSubmoduleOnCube_iff}{Basic}{235-L264}, every
+$g \in \mathcal N_\sigma$ is an explicit finite network sum
+$g = \sum_j a_j \, \sigma(y_j^{T} \cdot + \theta_j)$.  The uniform norm
+$\norm{f - g}$ is exactly the supremum above.
+\end{proof}
+
+The formal proof is
+\leanref{exists_finiteNetworkOnCube_approx}{Density}{163-L183}.
+
+Specializing to a discriminatory $\sigma$ via \ref{thm:cybenko-1} gives
+the approximation form of Theorem~1:
+\leanref{exists_finiteNetworkOnCube_approx_of_discriminatory}
+{Representation}{47-L53}.

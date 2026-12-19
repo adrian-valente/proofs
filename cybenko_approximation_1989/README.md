@@ -78,6 +78,25 @@ The principal final declarations are:
 - `exists_finiteNetworkOnCube_approx_of_continuous_sigmoidal`;
 - `exists_finiteNetworkOnCube_approx_on_large_set_of_continuous_sigmoidal`.
 
+## Pedagogical proof with Lean links
+
+The [LaTeX companion](latex/cybenko-proof.pdf) presents Lemma 1 and Theorems 1–3
+as a self-contained mathematical proof. Its identifiers link to the exact Lean
+source at the pinned commit `3859c4ed4dadcd680f365da1bf7d828c2d4d4d6b`;
+external Mathlib ingredients are marked separately and link to their project
+usage sites. The final section distinguishes the formalized results from the
+paper's unformalized Theorems 4–5 and explains the two repairs to the original
+proofs.
+
+The sources are in [`latex/`](latex/), with the master document at
+[`latex/cybenko-proof.tex`](latex/cybenko-proof.tex). Rebuild the PDF with
+[Tectonic](https://tectonic-typesetting.github.io/):
+
+```bash
+cd latex
+tectonic cybenko-proof.tex
+```
+
 ## Building
 
 The project pins Mathlib to the exact revision in `lake-manifest.json`

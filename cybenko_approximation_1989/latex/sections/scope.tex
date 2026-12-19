@@ -1,0 +1,78 @@
+\clearpage
+\section{Formalization scope and proof audit}
+\label{sec:scope}
+
+\subsection{Result-by-result scope}
+
+The word ``formalized'' below means that a Lean declaration proves the stated
+result from the listed hypotheses, without ``sorry'' or a custom axiom. It does
+not mean that every theorem appearing anywhere in the paper has been proved.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Paper result} & \textbf{Status} & \textbf{Formal statement and comment} \\
+\midrule
+Lemma 1 & Full &
+\leanref{isDiscriminatoryOnCube_of_bounded_measurable_sigmoidal}{Discriminatory}{26-L33}.
+Boundedness and measurability are explicit.\\
+\midrule
+Theorem 1 & Full &
+\leanref{dense_networkSubmoduleOnCube_of_discriminatory}{Representation}{37-L44}
+and \leanref{exists_finiteNetworkOnCube_approx_of_discriminatory}{Representation}{47-L53}.\\
+\midrule
+Theorem 2 & Full &
+\leanref{dense_networkSubmoduleOnCube_of_continuous_sigmoidal}{Theorems}{24-L28}
+and \leanref{exists_finiteNetworkOnCube_approx_of_continuous_sigmoidal}{Theorems}{31-L37}.\\
+\midrule
+Theorem 3 & Full, stronger target class &
+\leanref{exists_finiteNetworkOnCube_approx_on_large_set_of_continuous_sigmoidal}{Theorems}{43-L53}.
+The target may be any bounded measurable function; finite-partition decision
+functions are a special case.\\
+\midrule
+Theorem 4 & Not formalized & $L^1$-density for bounded measurable sigmoidal
+activations.\\
+\midrule
+Theorem 5 & Not formalized & The $L^1$/convergence-in-measure decision analogue
+for general sigmoidal activations.\\
+\midrule
+Section 4 examples & Not formalized & Trigonometric and exponential
+Stone--Weierstrass arguments, Wiener--Tauberian $L^1$ results, and rotated
+rectangle activations.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Differences from the paper's presentation}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Signed Riesz representation.} Mathlib provides the positive
+  Riesz--Markov--Kakutani theorem but not the signed dual representation needed
+  here. The project proves the required Riesz--Kantorovich positive
+  decomposition and assembles the signed representation from it.
+  \item \textbf{Lemma 1.} The formal proof does not use the paper's invalid
+  interval-simple-function density assertion in $L^\infty$. Pushforward
+  measures and characteristic-function uniqueness provide a complete
+  alternative.
+  \item \textbf{Theorem 3.} Lusin's theorem is replaced by continuous
+  $L^1$-density and Markov's inequality. The resulting statement applies to all
+  bounded measurable targets.
+  \item \textbf{Finite networks.} Density is proved first for a submodule span.
+  A separate span-induction theorem recovers an explicit finite index type and
+  explicit network parameters.
+\end{itemize}
+
+\subsection{Verification at the permalink commit}
+
+During the formalization review at commit \texttt{3859c4e}, the reviewers ran
+\texttt{lake build} and reported 18{,}507 jobs with zero warnings. The principal
+declarations were also audited with
+\texttt{\#print axioms}. Their only axiomatic dependencies are Lean's standard
+\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}; there is
+no \texttt{sorryAx} or project-specific axiom.
+
+The source and build instructions are in the
+\href{https://github.com/adrian-valente/proofs/tree/3859c4ed4dadcd680f365da1bf7d828c2d4d4d6b/cybenko_approximation_1989}{project
+at the same permalink commit}. This LaTeX document adds exposition only; it does
+not change the formal statements or their hypotheses.

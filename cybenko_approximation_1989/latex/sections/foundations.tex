@@ -1,0 +1,105 @@
+\section{Networks, sigmoidal activations, and discriminativity}
+
+\subsection{The unit cube and continuous functions}
+
+Fix $n\in\N$ and write
+\[
+  \cube=[0,1]^n=\{x\in\R^n:0\le x_i\le1\text{ for every }i\}.
+\]
+We identify $\R^n$ with functions from a finite index type to $\R$ in Lean.
+The cube is compact, and
+$C(\cube)$ denotes the Banach space of continuous real-valued functions on
+$\cube$, equipped with the uniform norm
+\[
+  \norm{f}_\infty=\sup_{x\in\cube}\abs{f(x)}.
+\]
+The formal definitions and compactness proof are in
+\leanref{unitCube}{Basic}{45-L46} and
+\leanref{isCompact_unitCube}{Basic}{60-L62}.
+
+\begin{leanbox}
+The on-cube development uses the subtype `unitCube n`. Continuity hypotheses
+are needed to package a ridge function as a continuous map on the cube;
+this is why the final density theorems assume a continuous activation.
+\leanref{ridgeOnCube}{Basic}{161-L164} and
+\leanref{networkSubmoduleOnCube}{Basic}{174-L176}.
+\end{leanbox}
+
+\subsection{Ridge functions and finite networks}
+
+For an activation $\sigma:\R\to\R$, a weight vector $y\in\R^n$, and a bias
+$\theta\in\R$, the associated \emph{ridge function} is
+\[
+  r_{\sigma,y,\theta}(x)=\sigma(y^{T}x+\theta),
+  \qquad y^{T}x=\sum_{i=1}^{n}y_i x_i .
+\]
+A finite network is a finite linear combination
+\[
+  G(x)=\sum_{j=1}^{N}a_j\,r_{\sigma,y_j,\theta_j}(x)
+      =\sum_{j=1}^{N}a_j\,\sigma(y_j^{T}x+\theta_j).
+\]
+See \leanref{ridge}{Basic}{68-L69} and
+\leanref{finiteNetwork}{Basic}{84-L86}.
+
+It is convenient to prove density for a linear space rather than to manipulate
+the number $N$ throughout the argument. Define
+\[
+  \mathcal N_\sigma
+  =\operatorname{span}_{\R}
+    \{r_{\sigma,y,\theta}:y\in\R^n,\ \theta\in\R\}.
+\]
+When $\sigma$ is continuous, we regard these generators as elements of
+$C(\cube)$ and write $\mathcal N_\sigma$ for the resulting submodule. Every
+element of this span is an explicit finite network, and conversely. The formal
+characterization is
+\leanref{mem_networkSubmoduleOnCube_iff}{Basic}{235-L264}; its proof is by
+span induction, combining finite index types for addition and rescaling output
+coefficients for scalar multiplication.
+
+\subsection{Sigmoidal activations}
+
+\begin{definition}[Sigmoidal activation]
+A function $\sigma:\R\to\R$ is \emph{sigmoidal} if
+\[
+  \lim_{t\to+\infty}\sigma(t)=1,
+  \qquad
+  \lim_{t\to-\infty}\sigma(t)=0.
+\]
+\end{definition}
+
+This is \leanref{IsSigmoidal}{Sigmoidal}{48-L49}. No continuity, measurability,
+boundedness, or monotonicity is included in the definition. Those properties
+must be assumed separately when needed. In particular, sigmoidal alone does
+not imply boundedness; Lemma 1 therefore assumes boundedness explicitly.
+Continuity plus the two limits does imply boundedness, proved by combining
+eventual bounds near $\pm\infty$ with compactness on the remaining closed
+interval: \leanref{IsSigmoidal.bounded_of_continuous}{Sigmoidal}{74-L143}.
+
+\subsection{Discriminatory activations}
+
+Let $M(\cube)$ be the space of finite signed regular Borel measures on $\cube$.
+On this compact metric space, finiteness and the usual Borel regularity
+assumptions are automatic in the situations we need.
+
+\begin{definition}[Discriminatory activation]
+An activation $\sigma$ is \emph{discriminatory} if the following holds. Whenever
+$\mu\in M(\cube)$ satisfies
+\[
+  \int_{\cube}\sigma(y^{T}x+\theta)\,\dd\mu(x)=0
+  \qquad\text{for every }y\in\R^n\text{ and }\theta\in\R,
+\]
+we must have $\mu=0$.
+\end{definition}
+
+The formal predicate
+\leanref{IsDiscriminatoryOnCube}{Measure}{194-L196} deliberately does not assume
+continuity of $\sigma$. This allows Lemma 1 to be stated for bounded measurable,
+possibly discontinuous, activations. Continuity enters only when ridge functions
+are packaged as elements of $C(\cube)$ for the density theorem.
+
+The logical role of discriminativity is easiest to see in dual language. If a
+continuous linear functional $L$ on $C(\cube)$ is represented by $\mu$, then
+annihilation of every ridge function says precisely that $\mu$ satisfies the
+integral condition above. Discriminativity forces $\mu=0$, hence $L=0$. The
+next sections make this argument rigorous and prove that sigmoidal activations
+satisfy the definition.

@@ -1,0 +1,162 @@
+\section{Decision-theoretic approximation on large sets}
+\label{sec:decision}
+
+Cybenko's Theorem~3 concerns approximation of \emph{decision functions}---functions
+constant on the cells of a finite measurable partition---by finite networks,
+uniformly on a set of arbitrarily large measure.  The paper derives this from
+Theorem~2 using Lusin's theorem.  We give a different argument that replaces Lusin's theorem with
+continuous $L^1$-density and Markov's inequality, and thereby proves a \emph{stronger}
+statement: the target may be \emph{any} bounded measurable function, not only a
+finite-partition decision function.
+
+\subsection{Measure structure on the cube}
+
+The unit cube $I_n = [0,1]^n$ is viewed as a subtype of $\R^n$.  It carries the
+restricted Lebesgue measure, under which it has total volume $1$.
+
+\begin{itemize}
+  \item The cube equals the product interval:
+  \leanref{unitCube_eq_Icc}{Decision}{48-L60}.
+  \item Its ambient Lebesgue volume is $1$:
+  \leanref{volume_unitCube}{Decision}{63-L66}.
+  \item The subtype measure space instance:
+  \leanref{measureSpaceUnitCube}{Decision}{70-L71}.
+  \item The restricted measure is finite with total mass $1$:
+  \leanref{isFiniteMeasureUnitCube}{Decision}{79-L83},
+  \leanref{volume_univ_unitCube}{Decision}{86-L88}, and
+  \leanref{measureReal_univ_unitCube}{Decision}{91-L93}.
+\end{itemize}
+
+\subsection{The large-set approximation theorem}
+
+\begin{theorem}[Large-set approximation from uniform density]
+\label{thm:large-set}
+Assume the network submodule $\mathcal N_\sigma$ is dense in $C(I_n, \R)$ under the uniform
+norm.  Let $f : I_n \to \R$ be bounded and measurable, and let $\varepsilon > 0$.
+Then there exist a finite network sum
+$G(x) = \sum_{j=1}^{N} a_j \, \sigma(y_j^{T}x + \theta_j)$ and a measurable set
+$D \subseteq I_n$ such that
+\[
+  \operatorname{vol}(D) \;\ge\; 1 - \varepsilon
+  \qquad\text{and}\qquad
+  \abs{G(x) - f(x)} < \varepsilon \quad \text{for all } x \in D .
+\]
+\end{theorem}
+
+The proof proceeds in five steps.
+
+\begin{proof}
+\emph{Step 0: $f$ is integrable.}
+Since $f$ is bounded (say $\abs{f(x)} \le C$ for all $x$) and measurable on a
+finite measure space, it is Bochner integrable via
+\externalref{Integrable.of_bound}{Decision}{127}.
+
+\emph{Step 1: continuous $L^1$-approximation with $\delta = \varepsilon^2/2$.}
+Set $\delta = \varepsilon^2 / 2 > 0$.  Continuous functions are dense in
+$L^1(I_n)$; since $f$ is integrable, there exists a bounded continuous
+function $h : I_n \to \R$ with
+\[
+  \int_{I_n} \abs{f(x) - h(x)} \, dx \;\le\; \delta .
+\]
+Formally this uses
+\externalref{Integrable.exists_boundedContinuous_integral_sub_le}{Decision}{135}.
+
+\emph{Step 2: define the good set $D$.}
+Let
+\[
+  D \;=\; \{\, x \in I_n : \abs{h(x) - f(x)} < \varepsilon/2 \,\} .
+\]
+This set is measurable because $h - f$ is measurable and the absolute value
+of a measurable function is measurable
+(\externalref{measurableSet_lt}{Decision}{155}).
+
+\emph{Step 3: Markov's inequality bounds the complement.}
+On $D^c$ we have $\abs{h(x) - f(x)} \ge \varepsilon/2$.  The function
+$g(x) = \abs{h(x) - f(x)}$ is nonnegative and integrable (both $h$ and $f$
+are integrable, and the absolute value of an integrable function is
+integrable).  Markov's inequality
+(\externalref{mul_meas_ge_le_integral_of_nonneg}{Decision}{175}) gives
+\[
+  \frac{\varepsilon}{2} \cdot \operatorname{vol}(D^c)
+  \;\le\; \int_{I_n} g(x) \, dx
+  \;=\; \int_{I_n} \abs{f(x) - h(x)} \, dx
+  \;\le\; \delta \;=\; \frac{\varepsilon^2}{2} .
+\]
+Dividing by $\varepsilon/2 > 0$ yields
+$\operatorname{vol}(D^c) \le \varepsilon$, hence
+$\operatorname{vol}(D) \ge 1 - \varepsilon$ using
+$\operatorname{vol}(D) + \operatorname{vol}(D^c) = \operatorname{vol}(I_n) = 1$
+(\externalref{measureReal_add_measureReal_compl}{Decision}{193}).
+
+\emph{Step 4: uniform $\varepsilon/2$-approximation of $h$ by a network.}
+Since $\mathcal N_\sigma$ is dense in $C(I_n, \R)$ and $h \in C(I_n, \R)$, there
+exists $G \in \mathcal N_\sigma$ with $\norm{G - h}_\infty < \varepsilon/2$
+(\externalref{Metric.dense_iff}{Decision}{198}).
+By \leanref{mem_networkSubmoduleOnCube_iff}{Basic}{235-L264}, $G$ is an
+explicit finite network sum $\sum_j a_j \, \sigma(y_j^{T} \cdot + \theta_j)$.
+
+\emph{Step 5: triangle inequality on $D$.}
+For $x \in D$,
+\[
+  \abs{G(x) - f(x)}
+  \;\le\; \abs{G(x) - h(x)} + \abs{h(x) - f(x)}
+  \;<\; \frac{\varepsilon}{2} + \frac{\varepsilon}{2}
+  \;=\; \varepsilon ,
+\]
+where the first term is bounded by $\norm{G - h}_\infty < \varepsilon/2$
+(\externalref{ContinuousMap.norm_coe_le_norm}{Decision}{222}) and the
+second by the definition of $D$.
+\end{proof}
+
+The complete formal proof is
+\leanref{exists_finiteNetworkOnCube_approx_on_large_set}{Decision}{110-L231}.
+
+\subsection{Cybenko's Theorem 3 and the stronger formal statement}
+
+\begin{theorem}[Cybenko's Theorem 3]
+\label{thm:cybenko-3}
+Let $\sigma$ be continuous and sigmoidal, and let $f$ be a decision function
+for a finite measurable partition of $I_n$. For every $\varepsilon>0$, there
+exist a finite network $G$ and a measurable set $D\subseteq I_n$ such that
+$\operatorname{vol}(D)\ge1-\varepsilon$ and
+$\abs{G(x)-f(x)}<\varepsilon$ for every $x\in D$.
+\end{theorem}
+
+\begin{proof}
+A finite-partition decision function is bounded and measurable, so
+Theorem~\ref{thm:large-set} applies directly. Instantiate its density
+hypothesis with Theorem~2, using that continuous sigmoidal activations are
+discriminatory and hence dense. The final specialization is
+\leanref{exists_finiteNetworkOnCube_approx_on_large_set_of_continuous_sigmoidal}
+{Theorems}{43-L53}.
+\end{proof}
+
+\textbf{The statement is stronger in its target class.}  The formal theorem
+allows every bounded measurable $f$; no partition structure is needed.
+Finite-partition decision functions are bounded and measurable, so the paper's
+Theorem~3 follows immediately.  The paper chose to state the result for decision
+functions because that was its classification application, not because Lusin's
+theorem is unable to handle more general measurable targets.
+
+\textbf{The proof also differs.}  Cybenko uses Lusin's theorem to obtain a
+continuous $h$ that agrees with $f$ on a large set, and then approximates $h$
+uniformly using Theorem~2.  Here continuous $L^1$-density first gives an $h$
+close to $f$ in $L^1$, Markov's inequality turns that into pointwise closeness
+on a large set, and uniform density of $\mathcal N_\sigma$ approximates $h$
+everywhere.  The triangle inequality assembles the pieces.  This avoids
+formalizing Lusin's theorem; it is a different proof, not an additional
+strengthening of the conclusion.
+
+\subsection{Remark on the choice $\delta = \varepsilon^2/2$}
+
+The specific choice $\delta = \varepsilon^2/2$ in Step~1 is designed so
+that after Markov's inequality divides by $\varepsilon/2$, the bound on
+$\operatorname{vol}(D^c)$ becomes exactly $\varepsilon$:
+\[
+  \operatorname{vol}(D^c)
+  \;\le\; \frac{2}{\varepsilon} \cdot \delta
+  \;=\; \frac{2}{\varepsilon} \cdot \frac{\varepsilon^2}{2}
+  \;=\; \varepsilon .
+\]
+Any $\delta \le \varepsilon^2/2$ would suffice; the quadratic choice is the
+natural one that makes the arithmetic clean.

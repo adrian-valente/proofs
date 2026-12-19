@@ -1,0 +1,34 @@
+\section{Theorem 2: continuous sigmoidal activations}
+
+We can now combine the general density theorem with the discriminativity proof.
+
+\begin{theorem}[Cybenko's Theorem 2]
+Let $\sigma$ be continuous and sigmoidal. Then $\mathcal N_\sigma$ is dense in
+$C(\cube)$ with respect to the uniform norm. Equivalently, for every
+$f\in C(\cube)$ and $\varepsilon>0$, there is a finite network $G$ such that
+\[
+  \norm{f-G}_\infty<\varepsilon.
+\]
+\end{theorem}
+
+\begin{proof}
+Continuity and the sigmoidal limits imply that $\sigma$ is bounded and
+measurable. Lemma~\ref{lem:cybenko-1} therefore shows that $\sigma$ is
+discriminatory. Theorem~\ref{thm:cybenko-1} now gives the asserted density. The explicit finite-network statement follows
+because every member of $\mathcal N_\sigma$ is a finite linear combination of
+ridge functions.
+\end{proof}
+
+The final Lean declarations are
+\leanref{dense_networkSubmoduleOnCube_of_continuous_sigmoidal}{Theorems}{24-L28}
+and
+\leanref{exists_finiteNetworkOnCube_approx_of_continuous_sigmoidal}{Theorems}{31-L37}.
+The first is exactly the density statement; the second supplies the finite
+index type, output coefficients, weight vectors, and biases explicitly.
+
+\begin{remark}[What the theorem does not provide]
+The proof is nonconstructive. It gives no bound on $N$, on the output
+coefficients, or on the weights and biases, and it gives no approximation rate.
+Nor does it require monotonicity of $\sigma$. These are features of the theorem,
+not omissions in the formal statement.
+\end{remark}
