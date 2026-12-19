@@ -22,7 +22,7 @@ definitions in the project.
 |---|---|---|---|---|
 | Definitions | Done, scalar | Done, scalar | Done, function-level Haar formulation | Done, function-level Haar formulation |
 | Forward: convolution ⇒ equivariance | **Proved for arbitrary convolutional layers** | **Proved** | **Proved on integrable inputs** | **Proved on integrable activation sequences** |
-| Backward: equivariance ⇒ convolution | **Proved for complex-linear `φ`, before activation** | Not formalized | Not formalized | Not formalized |
+| Backward: equivariance ⇒ convolution | **Proved for linear `φ`; full layer with injective `σ`** | Not formalized | Not formalized | Not formalized |
 
 The compact arbitrary-layer theorems retain normalized-Haar/probability antecedents from their
 paper-facing specifications, although their proofs use only the convolution equation and explicit
@@ -41,12 +41,13 @@ theory, quotient `L²` decompositions, or analytic kernel reconstruction.
 
 | File | Paper location | Contents | Status |
 |---|---|---|---|
-| `CompactGroupCNN/Core/Basic.lean` | §3.1–3.2, Definition 2 | Induced actions on functions, equivariance, pointwise maps, composition | **Proved definitions and lemmas** |
+| `CompactGroupCNN/Core/Basic.lean` | §3.1–3.2, Definition 2 | Induced actions, equivariance, pointwise maps, composition, injective cancellation | **Proved definitions and lemmas** |
 | `CompactGroupCNN/Network/Generic.lean` | §3, Definitions 1 and 3; §5 forward proof | Generic single layers, dependent multilayer networks, activation relations | **Generic single- and multilayer forward theorems proved** |
 | `CompactGroupCNN/Finite/QuotientConvolution.lean` | §4, Definition 4/equation (8), Case III; Appendix C, Lemma 1; §5 forward proof | Coset lifts, finite quotient convolution, descent, linearity, single-layer equivariance | **Proved definitions and theorems** |
 | `CompactGroupCNN/Finite/Fourier.lean` | §4.2, equations (13)–(14); Appendix D | Finite group convolution and matrix Fourier transform | **Proved group-case convolution theorem** |
 | `CompactGroupCNN/Finite/SingleLayer.lean` | §5, Definition 5 and Theorem 1, scalar single-layer specialization | Arbitrary and concrete finite convolutional layers | **Forward direction proved** |
 | `CompactGroupCNN/Finite/Converse.lean` | §5, Theorem 1, linear single-layer converse; Appendix E goal | Delta functions, kernel invariance, double-coset descent, filter reconstruction | **Complex-linear single-layer converse proved** |
+| `CompactGroupCNN/Finite/InjectiveConverse.lean` | §5, Theorem 1 reverse direction with pointwise activation | Injective activation cancellation and full nonlinear-layer reconstruction | **Converse proved for injective `σ`** |
 | `CompactGroupCNN/Finite/Multilayer.lean` | §3, Definition 3; §5, Definition 5 and Theorem 1 | Finite scalar network telescope, filters, activations, convolutional predicate | **Forward direction proved** |
 | `CompactGroupCNN/Compact/Convolution.lean` | §1, equation (1); §4, equation (6); §5 forward proof | Haar-integral convolution, bi-invariance, integrability, quotient descent | **Right invariance, descent, and equivariance proved** |
 | `CompactGroupCNN/Compact/SingleLayer.lean` | §5, scalar compact single-layer specialization | Compact layer, convolutional predicate, concrete integral filter layer | **Forward direction proved on integrable inputs** |
@@ -143,9 +144,28 @@ Because `quotientConvolution` sums over every `v : G` without dividing by a cose
 expansion counts each quotient representative `Nat.card H` times. The constructed filter therefore
 contains the factor `(Nat.card H : ℂ)⁻¹`.
 
-This converse concerns the **linear map `phi` before any pointwise activation**. It does not prove
-a converse for an arbitrary nonlinear map or for `σ ∘ phi` without additional hypotheses. For
-example, a nonzero constant map is equivariant but is not linear and need not be convolutional.
+This basic converse concerns the **linear map `phi` before any pointwise activation**. An
+arbitrary nonlinear map is not covered: for example, a nonzero constant map is equivariant but is
+not linear and need not be convolutional. The next section adds full layers with injective
+pointwise activations.
+
+### Finite injective-activation converse
+
+`Core/Basic.lean` proves `equivariant_of_pointwise_comp_injective`: if `σ` is injective and the
+full map `fun f => pointwise σ (phi f)` is equivariant, then `phi` is equivariant. The proof
+cancels `σ` pointwise; no linearity of `σ` is needed.
+
+`Finite/InjectiveConverse.lean` combines this with `finite_singleLayer_converse` and proves:
+
+- `finite_singleLayer_injectiveActivation_converse`: equivariance of the full layer with injective
+  `σ` yields a double-coset filter representing the linear preactivation map `phi`;
+- `finite_singleLayer_injectiveActivation_converse_layer`: the full nonlinear layer equals
+  `pointwise σ` applied to the corresponding `quotientConvLayer`.
+
+Thus the full layer may be nonlinear, but `phi` remains complex-linear and `σ` must be injective.
+Noninjective activations such as ordinary ReLU are not covered. Multilayer converses also remain
+unformalized because equivariance of an entire network does not by itself isolate its internal
+layers.
 
 ### Finite Fourier convolution
 
@@ -264,13 +284,14 @@ topological-group/Borel structures are explicit in the compact forward statement
 
 ## Next proof milestones
 
-1. Add explicit layerwise linearity and activation hypotheses before attempting any nonlinear or
-   multilayer converse.
-2. Develop an `L²` compact formulation with quotient measures and appropriate integrable or
+1. Extend the single-layer converse to noninjective activations such as ReLU using additional
+   range or structural hypotheses.
+2. Add explicit layerwise hypotheses before attempting any multilayer converse.
+3. Develop an `L²` compact formulation with quotient measures and appropriate integrable or
    square-integrable hypotheses.
-3. Develop or import the quotient `L²` and Peter–Weyl infrastructure needed for a compact
+4. Develop or import the quotient `L²` and Peter–Weyl infrastructure needed for a compact
    converse, including convergent double-coset kernel reconstruction.
-4. Add the paper's vector/matrix-valued channels (Definition 7) to the concrete specializations.
+5. Add the paper's vector/matrix-valued channels (Definition 7) to the concrete specializations.
 
 ## Building and checking
 

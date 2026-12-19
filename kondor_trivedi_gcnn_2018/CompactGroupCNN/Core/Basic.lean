@@ -43,4 +43,13 @@ theorem Equivariant.comp [Group G] [MulAction G X] [MulAction G Y] [MulAction G 
   intro g f
   simp only [Function.comp_apply, hφ, hψ]
 
+theorem equivariant_of_pointwise_comp_injective [Group G] [MulAction G X] [MulAction G Y]
+    {φ : (X → R) → (Y → S)} {σ : S → S} (hσ : Function.Injective σ)
+    (h : Equivariant (G := G) (fun f => pointwise σ (φ f))) :
+    Equivariant (G := G) φ := by
+  intro g f
+  funext y
+  apply hσ
+  exact congrFun (h g f) y
+
 end CompactGroupCNN
