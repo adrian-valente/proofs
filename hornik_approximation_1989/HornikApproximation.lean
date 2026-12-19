@@ -8,3 +8,4 @@ public import HornikApproximation.Approximation
 public import HornikApproximation.CosineSquasher
 public import HornikApproximation.Theorems
 public import HornikApproximation.Corollaries
+public import HornikApproximation.LemmaA5
