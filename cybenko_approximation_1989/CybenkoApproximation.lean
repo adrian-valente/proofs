@@ -5,5 +5,6 @@ public import CybenkoApproximation.Decision
 public import CybenkoApproximation.Density
 public import CybenkoApproximation.DiscriminatoryLimit
 public import CybenkoApproximation.Measure
+public import CybenkoApproximation.Representation
 public import CybenkoApproximation.RieszKantorovich
 public import CybenkoApproximation.Sigmoidal
