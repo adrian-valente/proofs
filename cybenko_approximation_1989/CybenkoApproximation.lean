@@ -10,3 +10,4 @@ public import CybenkoApproximation.Measure
 public import CybenkoApproximation.Representation
 public import CybenkoApproximation.RieszKantorovich
 public import CybenkoApproximation.Sigmoidal
+public import CybenkoApproximation.Theorems
