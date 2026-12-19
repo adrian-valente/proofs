@@ -939,7 +939,7 @@ theorem lemma_A_2 {F Ψ : ℝ → ℝ} (hF : IsSquashing F) (hFcont : Continuous
           have h_le_one : (kval : ℝ)/(Q:ℝ) ≤ 1 :=
             (div_le_one hQreal_pos).mpr (by exact_mod_cast hkval_le_Q)
           nlinarith
-        linarith
+        exact le_trans h_ineq (le_trans h_s_lower h_total_ge_s)
       -- Upper bound for H(x): H(x) ≤ (kval+1)/Q + ε/2
       have hH_high_bound : H x ≤ ((kval+1 : ℕ) : ℝ)/(Q:ℝ) + ε/2 := by
         rw [hH_def, sigmaNetworkℝ_apply]
@@ -1002,13 +1002,28 @@ theorem lemma_A_2 {F Ψ : ℝ → ℝ} (hF : IsSquashing F) (hFcont : Continuous
           linarith
         exact h_total
       -- Combine bounds to get |F x - H x| < ε
+      -- Combine bounds to get |F x - H x| < ε
       rw [abs_lt]
       constructor
-      · have h_diff : H x - F x ≤ 1/(Q:ℝ) + ε/2 := by linarith
+      · -- -ε < F x - H x
+        have h_lower : -((1/(Q:ℝ)) + ε/2) ≤ F x - H x := by
+          have h := sub_le_sub hFx_low_bound hH_high_bound
+          have h_eq : (kval : ℝ)/(Q:ℝ) - (((kval+1 : ℕ) : ℝ)/(Q:ℝ) + ε/2) = -((1/(Q:ℝ)) + ε/2) := by
+            push_cast; ring
+          rw [h_eq] at h
+          exact h
+        have h_lt : -ε < -((1/(Q:ℝ)) + ε/2) := by
+          have hpos : 1/(Q:ℝ) + ε/2 < ε := by linarith [hQε]
+          linarith
+        exact lt_of_lt_of_le h_lt h_lower
+      · -- F x - H x < ε
+        have h_upper : F x - H x ≤ 1/(Q:ℝ) + ε/2 := by
+          have h := sub_le_sub hFx_high_bound hH_low_bound
+          have h_eq : ((kval+1 : ℕ) : ℝ)/(Q:ℝ) - ((kval : ℝ)/(Q:ℝ) - ε/2) = 1/(Q:ℝ) + ε/2 := by
+            push_cast; ring
+          rw [h_eq] at h
+          exact h
         have h_lt : 1/(Q:ℝ) + ε/2 < ε := by linarith [hQε]
-        linarith
-      · have h_diff : F x - H x ≤ 1/(Q:ℝ) + ε/2 := by linarith
-        have h_lt : 1/(Q:ℝ) + ε/2 < ε := by linarith [hQε]
-        linarith
+        exact lt_of_le_of_lt h_upper h_lt
 
 end HornikApproximation
