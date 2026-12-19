@@ -351,4 +351,112 @@ compacta in `C'`.
 **Remaining formalization**: Depends on Theorem 2.1 and Lemma A.4.
 -/
 
+/-! ## Lemma A.6: composition of dense classes -/
+
+/-- One-dimensional version of `UniformDenseOnCompacta` for functions `ℝ → ℝ`.
+A set `S` of functions `ℝ → ℝ` is uniformly dense on compacta in `T` if for every
+compact `K ⊆ ℝ`, every `f ∈ T`, and every `ε > 0`, there exists `g ∈ S` with
+`sup_{x∈K} |g(x) - f(x)| < ε`. -/
+def UniformDenseOnCompactaℝ (S T : Set (ℝ → ℝ)) : Prop :=
+  ∀ (K : Set ℝ), IsCompact K →
+  ∀ f ∈ T, ∀ ε > 0,
+    ∃ g ∈ S, ∀ x ∈ K, |g x - f x| < ε
+
+/-- **Lemma A.6** (Hornik, Stinchcombe & White 1989).
+
+Let `F` be a class of functions `ℝ → ℝ` that is uniformly dense on compacta in `C¹`
+(the continuous functions on `ℝ`). Let `G` be a class of functions `ℝ^r → ℝ` that is
+uniformly dense on compacta in `C^r`. Then the composition class
+`G ∘ F = {f ∘ g : g ∈ G, f ∈ F}` is uniformly dense on compacta in `C^r`.
+
+**Proof**: Given `h ∈ C^r`, compact `K ⊆ ℝ^r`, and `ε > 0`:
+1. Pick `g ∈ G` with `sup_{x∈K} |g(x) - h(x)| < ε/2` (by density of `G`).
+2. Since `h` is continuous and `K` is compact, `h(K)` is compact, hence bounded.
+   Pick `M₁, M₂` with `M₂ ≤ h(x) ≤ M₁` on `K`. Then on `K`,
+   `|g(x)| ≤ |g(x) - h(x)| + |h(x)| < ε/2 + max(|M₁|, |M₂|)`.
+   Set `M := |M₁| + |M₂| + ε/2`; then `g(K) ⊆ [-M, M] =: S`.
+3. `S` is a compact interval. The identity `id : ℝ → ℝ` is continuous, so by
+   density of `F`, pick `f ∈ F` with `sup_{s∈S} |f(s) - s| < ε/2`.
+4. For `x ∈ K`: `|f(g(x)) - h(x)| ≤ |f(g(x)) - g(x)| + |g(x) - h(x)| < ε/2 + ε/2 = ε`. -/
+theorem lemma_A_6 {r : ℕ} {F : Set (ℝ → ℝ)} {G : Set ((Fin r → ℝ) → ℝ)}
+    (hF : UniformDenseOnCompactaℝ F {f : ℝ → ℝ | Continuous f})
+    (hG : UniformDenseOnCompacta G (continuousClass r)) :
+    UniformDenseOnCompacta {h | ∃ g ∈ G, ∃ f ∈ F, h = f ∘ g}
+      (continuousClass r) := by
+  intro K hK h hh_cont ε hε
+  have hε2_pos : 0 < ε / 2 := by linarith
+  -- Step 1: Pick g ∈ G close to h on K
+  rcases hG K hK h hh_cont (ε / 2) hε2_pos with ⟨g, hg_mem, hg_approx⟩
+  -- hg_approx : ∀ x ∈ K, |g x - h x| < ε / 2
+  have hh_cont' : Continuous h := hh_cont
+  -- Step 2: h is bounded on K (continuous image of compact is compact, hence bounded)
+  have h_image_compact : IsCompact (h '' K) := hK.image hh_cont'
+  have h_bdd_above : BddAbove (h '' K) := h_image_compact.bddAbove
+  have h_bdd_below : BddBelow (h '' K) := h_image_compact.bddBelow
+  rcases h_bdd_above with ⟨M₁, hM₁⟩
+  rcases h_bdd_below with ⟨M₂, hM₂⟩
+  -- hM₁ : ∀ y ∈ h '' K, y ≤ M₁
+  -- hM₂ : ∀ y ∈ h '' K, M₂ ≤ y
+  set M := |M₁| + |M₂| + ε / 2 with hM_def
+  -- For x ∈ K, we have |h x| ≤ |M₁| + |M₂|
+  have h_bound (x : Fin r → ℝ) (hx : x ∈ K) : |h x| ≤ |M₁| + |M₂| := by
+    have hx_image : h x ∈ h '' K := ⟨x, hx, rfl⟩
+    have h_le_M₁ : h x ≤ M₁ := hM₁ hx_image
+    have h_ge_M₂ : M₂ ≤ h x := hM₂ hx_image
+    rw [abs_le]
+    constructor
+    · -- -(|M₁| + |M₂|) ≤ h x
+      have hneg : -(|M₁| + |M₂|) ≤ M₂ := by
+        have h_abs_nonneg : 0 ≤ |M₁| := abs_nonneg _
+        have h_neg_abs : -|M₂| ≤ M₂ := neg_abs_le M₂
+        linarith
+      linarith
+    · -- h x ≤ |M₁| + |M₂|
+      have hpos : M₁ ≤ |M₁| + |M₂| := by
+        have h_abs_nonneg : 0 ≤ |M₂| := abs_nonneg _
+        have h_le_abs : M₁ ≤ |M₁| := le_abs_self M₁
+        linarith
+      linarith
+  -- For x ∈ K, we have |g x| ≤ M
+  have hg_bound (x : Fin r → ℝ) (hx : x ∈ K) : |g x| ≤ M := by
+    have h_approx := hg_approx x hx
+    -- h_approx : |g x - h x| < ε / 2
+    have h_triangle : |g x| ≤ |g x - h x| + |h x| := by
+      calc
+        |g x| = |(g x - h x) + h x| := by rw [sub_add_cancel]
+        _ ≤ |g x - h x| + |h x| := abs_add_le _ _
+    have h_h_bound : |h x| ≤ |M₁| + |M₂| := h_bound x hx
+    rw [hM_def]
+    linarith
+  -- Hence g x ∈ [-M, M] for x ∈ K
+  have hg_mem_Icc (x : Fin r → ℝ) (hx : x ∈ K) : g x ∈ Set.Icc (-M) M := by
+    have h := hg_bound x hx
+    rw [abs_le] at h
+    exact h
+  -- The interval [-M, M] is compact
+  have hS_compact : IsCompact (Set.Icc (-M) M) := isCompact_Icc
+  -- Step 3: The identity function is continuous, so apply density of F
+  have hid_mem : id ∈ {f : ℝ → ℝ | Continuous f} := continuous_id
+  rcases hF (Set.Icc (-M) M) hS_compact id hid_mem (ε / 2) hε2_pos with ⟨f, hf_mem, hf_approx⟩
+  -- hf_approx : ∀ s ∈ Set.Icc (-M) M, |f s - id s| < ε / 2
+  -- Step 4: f ∘ g approximates h on K
+  refine ⟨f ∘ g, ?_, ?_⟩
+  · -- f ∘ g is in the composition class
+    refine ⟨g, hg_mem, f, hf_mem, rfl⟩
+  · -- approximation bound
+    intro x hx
+    have hgx_mem : g x ∈ Set.Icc (-M) M := hg_mem_Icc x hx
+    have h_f_approx := hf_approx (g x) hgx_mem
+    -- h_f_approx : |f (g x) - id (g x)| < ε / 2, i.e., |f (g x) - g x| < ε / 2
+    simp only [id_eq] at h_f_approx
+    have h_g_approx := hg_approx x hx
+    -- h_g_approx : |g x - h x| < ε / 2
+    calc
+      |(f ∘ g) x - h x| = |f (g x) - h x| := rfl
+      _ = |(f (g x) - g x) + (g x - h x)| := by
+        rw [show f (g x) - h x = (f (g x) - g x) + (g x - h x) by ring]
+      _ ≤ |f (g x) - g x| + |g x - h x| := abs_add_le _ _
+      _ < ε / 2 + ε / 2 := by linarith
+      _ = ε := by ring
+
 end HornikApproximation
