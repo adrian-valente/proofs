@@ -59,7 +59,7 @@ lemma measurable_cubeLinearFunc (y : Fin n → ℝ) : Measurable (cubeLinearFunc
   (continuous_cubeLinearFunc y).measurable
 
 /-- The open halfspace `{x | 0 < ∑ i, y i * x.1 i + θ}` is measurable. -/
-lemma measurableSet_halfspace (y : Fin n → ℝ) (θ : ℝ) :
+lemma measurableSet_fourier_halfspace (y : Fin n → ℝ) (θ : ℝ) :
     MeasurableSet {x : unitCube n | 0 < ∑ i, y i * x.1 i + θ} := by
   have h_cont : Continuous (fun x : unitCube n => ∑ i, y i * x.1 i + θ) := by
     have : (fun x : unitCube n => ∑ i, y i * x.1 i + θ) =
@@ -74,7 +74,7 @@ lemma measurableSet_halfspace (y : Fin n → ℝ) (θ : ℝ) :
   exact h_cont.measurable measurableSet_Ioi
 
 /-- The hyperplane `{x | ∑ i, y i * x.1 i + θ = 0}` is measurable. -/
-lemma measurableSet_hyperplane (y : Fin n → ℝ) (θ : ℝ) :
+lemma measurableSet_fourier_hyperplane (y : Fin n → ℝ) (θ : ℝ) :
     MeasurableSet {x : unitCube n | ∑ i, y i * x.1 i + θ = 0} := by
   have h_cont : Continuous (fun x : unitCube n => ∑ i, y i * x.1 i + θ) := by
     have : (fun x : unitCube n => ∑ i, y i * x.1 i + θ) =
@@ -176,9 +176,9 @@ lemma map_cubeLinearFunc_Ici_eq (μ : SignedMeasure (unitCube n))
     Measure.map_apply h_meas measurableSet_Ici]
   rw [ici_preimage_eq_union y t]
   have hA : MeasurableSet {x : unitCube n | 0 < ∑ i, y i * x.1 i + (-t)} :=
-    measurableSet_halfspace y (-t)
+    measurableSet_fourier_halfspace y (-t)
   have hB : MeasurableSet {x : unitCube n | ∑ i, y i * x.1 i + (-t) = 0} :=
-    measurableSet_hyperplane y (-t)
+    measurableSet_fourier_hyperplane y (-t)
   have hdisj : Disjoint ({x : unitCube n | 0 < ∑ i, y i * x.1 i + (-t)})
       ({x : unitCube n | ∑ i, y i * x.1 i + (-t) = 0}) :=
     disjoint_halfspace_hyperplane y t

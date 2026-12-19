@@ -3,6 +3,7 @@ module
 public import CybenkoApproximation.Basic
 public import CybenkoApproximation.Decision
 public import CybenkoApproximation.Density
+public import CybenkoApproximation.Discriminatory
 public import CybenkoApproximation.DiscriminatoryFourier
 public import CybenkoApproximation.DiscriminatoryLimit
 public import CybenkoApproximation.Measure
