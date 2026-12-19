@@ -469,75 +469,234 @@ theorem exists_M_measure_abs_lt {f : (Fin r → ℝ) → ℝ} (hf : Measurable f
   rw [Real.dist_eq, sub_zero, abs_of_nonneg ENNReal.toReal_nonneg] at h
   exact h
 
+/-- If `a, b > 0` satisfy the `ρ_μ` measure conditions for `(f, h)` and `(h, g)`
+respectively, then `a + b` satisfies the condition for `(f, g)`.
+This is the key subadditivity property used to prove the triangle inequality. -/
+theorem rhoMu_measure_add {f g h : (Fin r → ℝ) → ℝ} {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (ha_cond : (μ {x | a < |f x - h x|}).toReal < a)
+    (hb_cond : (μ {x | b < |h x - g x|}).toReal < b) :
+    (μ {x | a + b < |f x - g x|}).toReal < a + b := by
+  -- Key set inclusion: {x | a+b < |f-g|} ⊆ {x | a < |f-h|} ∪ {x | b < |h-g|}
+  have h_sub : {x | a + b < |f x - g x|} ⊆ {x | a < |f x - h x|} ∪ {x | b < |h x - g x|} := by
+    intro x hx
+    simp only [Set.mem_setOf_eq] at hx
+    by_contra! hnot
+    -- hnot : x ∉ {x | a < |f x - h x|} ∪ {x | b < |h x - g x|}
+    have hnot' : ¬ (a < |f x - h x| ∨ b < |h x - g x|) := by
+      simpa [Set.mem_union, Set.mem_setOf_eq] using hnot
+    rcases not_or.mp hnot' with ⟨h1, h2⟩
+    -- h1 : ¬ a < |f x - h x|, so |f x - h x| ≤ a
+    -- h2 : ¬ b < |h x - g x|, so |h x - g x| ≤ b
+    have h1' : |f x - h x| ≤ a := by linarith
+    have h2' : |h x - g x| ≤ b := by linarith
+    have h_triangle : |f x - g x| ≤ |f x - h x| + |h x - g x| := by
+      have h_eq : f x - g x = (f x - h x) - (-(h x - g x)) := by ring
+      rw [h_eq]
+      have h_abs_sub := abs_sub (f x - h x) (-(h x - g x))
+      -- h_abs_sub : |(f x - h x) - (-(h x - g x))| ≤ |f x - h x| + |-(h x - g x)|
+      simpa [abs_neg, abs_sub_comm] using h_abs_sub
+    linarith
+  have h_measure_union : μ ({x | a < |f x - h x|} ∪ {x | b < |h x - g x|}) ≤
+      μ {x | a < |f x - h x|} + μ {x | b < |h x - g x|} :=
+    measure_union_le _ _
+  have h_fin1 : μ {x | a < |f x - h x|} ≠ ∞ := measure_ne_top _ _
+  have h_fin2 : μ {x | b < |h x - g x|} ≠ ∞ := measure_ne_top _ _
+  have h_toReal_union : (μ ({x | a < |f x - h x|} ∪ {x | b < |h x - g x|})).toReal ≤
+      (μ {x | a < |f x - h x|}).toReal + (μ {x | b < |h x - g x|}).toReal := by
+    calc
+      (μ ({x | a < |f x - h x|} ∪ {x | b < |h x - g x|})).toReal
+          ≤ (μ {x | a < |f x - h x|} + μ {x | b < |h x - g x|}).toReal :=
+        ENNReal.toReal_mono (by simp [h_fin1, h_fin2]) h_measure_union
+      _ = (μ {x | a < |f x - h x|}).toReal + (μ {x | b < |h x - g x|}).toReal := by
+        rw [ENNReal.toReal_add h_fin1 h_fin2]
+  have h_measure : (μ {x | a + b < |f x - g x|}).toReal ≤
+      (μ ({x | a < |f x - h x|} ∪ {x | b < |h x - g x|})).toReal :=
+    ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono h_sub)
+  linarith
+
+/-- A specialized triangle inequality for `ρ_μ`: if `ρ_μ(f, h) < ε₁` and `ρ_μ(h, g) < ε₂`,
+then `ρ_μ(f, g) < ε₁ + ε₂`.  This avoids the degenerate case at 0 that the full
+triangle inequality would require. -/
+theorem rhoMu_lt_add {f g h : (Fin r → ℝ) → ℝ} {ε₁ ε₂ : ℝ} (hε₁ : 0 < ε₁) (hε₂ : 0 < ε₂)
+    (h1 : rhoMu μ f h < ε₁) (h2 : rhoMu μ h g < ε₂) : rhoMu μ f g < ε₁ + ε₂ := by
+  rcases (rhoMu_lt_iff (μ := μ) f h hε₁).mp h1 with ⟨a, ⟨ha_lo, ha_hi⟩, ha_cond⟩
+  rcases (rhoMu_lt_iff (μ := μ) h g hε₂).mp h2 with ⟨b, ⟨hb_lo, hb_hi⟩, hb_cond⟩
+  have h_sum_pos : 0 < a + b := add_pos ha_lo hb_lo
+  have h_sum_lt : a + b < ε₁ + ε₂ := add_lt_add ha_hi hb_hi
+  have h_cond : (μ {x | a + b < |f x - g x|}).toReal < a + b :=
+    rhoMu_measure_add ha_lo hb_lo ha_cond hb_cond
+  have h_rho_le : rhoMu μ f g ≤ a + b :=
+    rhoMu_le_of_measure_lt (μ := μ) h_sum_pos h_cond
+  linarith
+
+/-- Helper lemma: the integrable case of Lemma A.1.
+For an integrable function `f` and `ε > 0`, there exists a continuous `g`
+with `ρ_μ(f, g) < ε`. -/
+theorem lemma_A_1_integrable {f : (Fin r → ℝ) → ℝ} (hf : Measurable f) (h_int : Integrable f μ)
+    (ε : ℝ) (hε : 0 < ε) : ∃ g : (Fin r → ℝ) → ℝ, Continuous g ∧ rhoMu μ f g < ε := by
+  have hδ : 0 < ε ^ 2 / 8 := by positivity
+  rcases h_int.exists_hasCompactSupport_integral_sub_le hδ with
+    ⟨g, hg_support, hg_int_le, hg_cont, hg_int⟩
+  refine ⟨g, hg_cont, ?_⟩
+  -- hg_int_le : ∫ x, ‖f x - g x‖ ∂μ ≤ ε²/8
+  have hg_int_le' : ∫ x, |f x - g x| ∂μ ≤ ε ^ 2 / 8 := by
+    simpa [Real.norm_eq_abs] using hg_int_le
+  -- By Markov's inequality: (ε/2) * μ.real(|f-g| ≥ ε/2) ≤ ∫ |f-g|
+  set η := ε / 2 with hη_def
+  have hη_pos : 0 < η := by linarith
+  have h_nonneg : 0 ≤ᵐ[μ] fun x => |f x - g x| := by
+    filter_upwards with x; exact abs_nonneg _
+  have h_int_diff : Integrable (fun x => |f x - g x|) μ :=
+    (h_int.sub hg_int).abs
+  have h_markov : η * μ.real {x | η ≤ |f x - g x|} ≤ ∫ x, |f x - g x| ∂μ :=
+    mul_meas_ge_le_integral_of_nonneg h_nonneg h_int_diff η
+  -- Combine: η * μ.real(|f-g| ≥ η) ≤ ε²/8
+  have h_comb : η * μ.real {x | η ≤ |f x - g x|} ≤ ε ^ 2 / 8 := by
+    linarith
+  -- Since η = ε/2, we have η * μ.real(...) ≤ ε²/8 = η * (ε/4)
+  -- So μ.real(...) ≤ ε/4 < η = ε/2
+  have h_measure_lt : μ.real {x | η ≤ |f x - g x|} < η := by
+    have h_eq : ε ^ 2 / 8 = η * (ε / 4) := by
+      rw [hη_def]
+      ring
+    rw [h_eq] at h_comb
+    have h_le : μ.real {x | η ≤ |f x - g x|} ≤ ε / 4 :=
+      le_of_mul_le_mul_left h_comb hη_pos
+    linarith
+  -- Now we need: (μ {x | η < |f x - g x|}).toReal < η
+  have h_subset : {x | η < |f x - g x|} ⊆ {x | η ≤ |f x - g x|} := by
+    intro x hx; simp at hx ⊢; linarith
+  have h_measure_lt' : (μ {x | η < |f x - g x|}).toReal < η := by
+    rw [measureReal_def] at h_measure_lt
+    have h_le : (μ {x | η < |f x - g x|}).toReal ≤ (μ {x | η ≤ |f x - g x|}).toReal :=
+      ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono h_subset)
+    linarith
+  -- Now η = ε/2 is in (0, ε) and satisfies the condition, so ρ_μ(f,g) ≤ η < ε
+  have h_rho_le : rhoMu μ f g ≤ η :=
+    rhoMu_le_of_measure_lt (μ := μ) hη_pos h_measure_lt'
+  linarith
+
 /-- Lemma A.1: For any measurable `f` and any `ε > 0`, there exists a continuous `g`
 such that `ρ_μ(f, g) < ε`. In other words, `C'` is `ρ_μ`-dense in `M'`.
 
-**Proof sketch:** 
-1. If `f` is integrable, use `Integrable.exists_hasCompactSupport_integral_sub_le`
-   to get a continuous `g` with `∫ |f - g| dμ ≤ ε²/8`.
-   By Markov's inequality, `μ(|f - g| > ε/2) ≤ (ε²/8)/(ε/2) = ε/4 < ε/2`,
-   so `ε/2` witnesses `ρ_μ(f, g) ≤ ε/2 < ε`.
+**Proof:** 
+1. If `f` is integrable, use `lemma_A_1_integrable`.
 2. For general measurable `f`, truncate at level `M` using `exists_M_measure_abs_lt`
-   to make the tail measure `< ε/4`, apply step 1 to the bounded truncation `f_M`,
-   and combine via `{x : |f-g| > ε/2} ⊆ {x : |f| > M} ∪ {x : |f_M-g| > ε/2}`.
-
-We give the complete proof for the integrable case; the truncation step is standard
-and the helper lemma `exists_M_measure_abs_lt` is provided above. -/
+   to make the tail measure `< ε/4`. The truncated function `f_M` is bounded, hence
+   integrable. Apply `lemma_A_1_integrable` to `f_M` with `ε/2`, then combine using
+   the specialized triangle inequality `rhoMu_lt_add`. -/
 theorem lemma_A_1 {f : (Fin r → ℝ) → ℝ} (hf : Measurable f) (ε : ℝ) (hε : 0 < ε) :
     ∃ g : (Fin r → ℝ) → ℝ, Continuous g ∧ rhoMu μ f g < ε := by
   by_cases h_int : Integrable f μ
-  · -- Case 1: f is integrable
-    have hδ : 0 < ε ^ 2 / 8 := by positivity
-    rcases h_int.exists_hasCompactSupport_integral_sub_le hδ with
-      ⟨g, hg_support, hg_int_le, hg_cont, hg_int⟩
+  · exact lemma_A_1_integrable hf h_int ε hε
+  · -- Case 2: f is not integrable. Use a truncation argument.
+    have hε4_pos : 0 < ε / 4 := by linarith
+    rcases exists_M_measure_abs_lt (μ := μ) hf hε4_pos with ⟨M, hM⟩
+    -- hM : (μ {x | M < |f x|}).toReal < ε / 4
+    -- Use M' = max M 0 to ensure a nonnegative truncation level.
+    set M' := max M 0 with hM'_def
+    have hM'_nonneg : 0 ≤ M' := by
+      rw [hM'_def]
+      exact le_max_right _ _
+    have hM'_tail : (μ {x | M' < |f x|}).toReal < ε / 4 := by
+      have h_sub : {x | M' < |f x|} ⊆ {x | M < |f x|} := by
+        intro x hx
+        simp only [Set.mem_setOf_eq] at hx ⊢
+        rw [hM'_def] at hx
+        have h_le : M ≤ max M 0 := le_max_left _ _
+        linarith
+      have h_le : (μ {x | M' < |f x|}).toReal ≤ (μ {x | M < |f x|}).toReal :=
+        ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono h_sub)
+      linarith
+    -- Define the truncated function f_M(x) = max(-M', min(f(x), M')).
+    set f_M := fun x : Fin r → ℝ => max (-M') (min (f x) M') with hf_M_def
+    have hf_M_meas : Measurable f_M := by
+      dsimp [f_M]
+      exact Measurable.max measurable_const (Measurable.min hf measurable_const)
+    have hf_M_bounded : ∀ x, |f_M x| ≤ M' := by
+      intro x
+      dsimp [f_M]
+      rw [abs_le]
+      constructor
+      · -- -M' ≤ max (-M') (min (f x) M')
+        exact le_max_left _ _
+      · -- max (-M') (min (f x) M') ≤ M'
+        have h_min_le : min (f x) M' ≤ M' := min_le_right _ _
+        have h_max_le : max (-M') (min (f x) M') ≤ max (-M') M' :=
+          max_le_max (le_refl _) h_min_le
+        have h_max_M' : max (-M') M' = M' :=
+          max_eq_right (by linarith)
+        rw [h_max_M'] at h_max_le
+        exact h_max_le
+    have hf_M_int : Integrable f_M μ := by
+      refine Integrable.of_bound (hf_M_meas.aestronglyMeasurable) M' ?_
+      filter_upwards with x
+      rw [Real.norm_eq_abs]
+      exact hf_M_bounded x
+    -- Apply the integrable case to f_M with ε/2.
+    have hε2_pos : 0 < ε / 2 := by linarith
+    rcases lemma_A_1_integrable hf_M_meas hf_M_int (ε / 2) hε2_pos with ⟨g, hg_cont, hg_rho⟩
     refine ⟨g, hg_cont, ?_⟩
-    -- hg_int_le : ∫ x, ‖f x - g x‖ ∂μ ≤ ε²/8
-    have hg_int_le' : ∫ x, |f x - g x| ∂μ ≤ ε ^ 2 / 8 := by
-      simpa [Real.norm_eq_abs] using hg_int_le
-    -- By Markov's inequality: (ε/2) * μ.real(|f-g| ≥ ε/2) ≤ ∫ |f-g|
-    set η := ε / 2 with hη_def
-    have hη_pos : 0 < η := by linarith
-    have h_nonneg : 0 ≤ᵐ[μ] fun x => |f x - g x| := by
-      filter_upwards with x; exact abs_nonneg _
-    have h_int_diff : Integrable (fun x => |f x - g x|) μ :=
-      (h_int.sub hg_int).abs
-    have h_markov : η * μ.real {x | η ≤ |f x - g x|} ≤ ∫ x, |f x - g x| ∂μ :=
-      mul_meas_ge_le_integral_of_nonneg h_nonneg h_int_diff η
-    -- Combine: η * μ.real(|f-g| ≥ η) ≤ ε²/8
-    have h_comb : η * μ.real {x | η ≤ |f x - g x|} ≤ ε ^ 2 / 8 := by
-      linarith
-    -- Since η = ε/2, we have η * μ.real(...) ≤ ε²/8 = η * (ε/4)
-    -- So μ.real(...) ≤ ε/4 < η = ε/2
-    have h_measure_lt : μ.real {x | η ≤ |f x - g x|} < η := by
-      -- From h_comb: η * m ≤ ε²/8 = (ε/2) * (ε/4) = η * (ε/4)
-      -- Since η > 0, we can cancel: m ≤ ε/4 < ε/2 = η
-      have h_eq : ε ^ 2 / 8 = η * (ε / 4) := by
-        rw [hη_def]
+    -- Show rhoMu μ f f_M < ε/2 using the tail bound.
+    -- Key identity: |f x - f_M x| = max 0 (|f x| - M').
+    have h_abs_sub_eq : ∀ x, |f x - f_M x| = max 0 (|f x| - M') := by
+      intro x
+      dsimp [f_M]
+      by_cases hle : f x ≤ -M'
+      · -- f x ≤ -M' ≤ 0, so f x ≤ 0
+        have hmin : min (f x) M' = f x := min_eq_left (by linarith)
+        have hmax : max (-M') (f x) = -M' := max_eq_left hle
+        rw [hmin, hmax]
+        have h_sub_eq : f x - (-M') = f x + M' := by ring
+        rw [h_sub_eq]
+        have h_nonpos : f x + M' ≤ 0 := by linarith
+        rw [abs_of_nonpos h_nonpos]
+        have h_abs_f : |f x| = -f x := abs_of_nonpos (by linarith)
+        rw [h_abs_f]
+        have h_nonneg' : 0 ≤ -f x - M' := by linarith
+        rw [max_eq_right h_nonneg']
         ring
-      rw [h_eq] at h_comb
-      have h_le : μ.real {x | η ≤ |f x - g x|} ≤ ε / 4 :=
-        le_of_mul_le_mul_left h_comb hη_pos
-      linarith
-    -- Now we need: (μ {x | η < |f x - g x|}).toReal < η
-    -- Note that {x | η < |f x - g x|} ⊆ {x | η ≤ |f x - g x|}
-    have h_subset : {x | η < |f x - g x|} ⊆ {x | η ≤ |f x - g x|} := by
-      intro x hx; simp at hx ⊢; linarith
-    have h_measure_lt' : (μ {x | η < |f x - g x|}).toReal < η := by
-      -- (μ A).toReal ≤ μ.real B < η
-      rw [measureReal_def] at h_measure_lt
-      -- h_measure_lt : (μ {x | η ≤ |f x - g x|}).toReal < η
-      have h_le : (μ {x | η < |f x - g x|}).toReal ≤ (μ {x | η ≤ |f x - g x|}).toReal :=
-        ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono h_subset)
-      linarith
-    -- Now η = ε/2 is in (0, ε) and satisfies the condition, so ρ_μ(f,g) ≤ η < ε
-    have h_rho_le : rhoMu μ f g ≤ η :=
-      rhoMu_le_of_measure_lt (μ := μ) hη_pos h_measure_lt'
+      · -- f x > -M'
+        by_cases hge : M' ≤ f x
+        · -- f x ≥ M' ≥ 0, so f x ≥ 0
+          have hmin : min (f x) M' = M' := min_eq_right hge
+          have hmax : max (-M') M' = M' := max_eq_right (by linarith)
+          rw [hmin, hmax]
+          have h_nonneg : 0 ≤ f x - M' := by linarith
+          rw [abs_of_nonneg h_nonneg]
+          have h_abs_f : |f x| = f x := abs_of_nonneg (by linarith)
+          rw [h_abs_f]
+          rw [max_eq_right h_nonneg]
+        · -- -M' < f x < M'
+          have hmin : min (f x) M' = f x := min_eq_left (by linarith)
+          have hmax : max (-M') (f x) = f x := max_eq_right (by linarith)
+          rw [hmin, hmax, sub_self, abs_zero]
+          have h_abs_lt : |f x| < M' := by
+            rw [abs_lt]
+            constructor <;> linarith
+          have h_neg : |f x| - M' ≤ 0 := by linarith
+          rw [max_eq_left h_neg]
+    have h_rho_f_fM : rhoMu μ f f_M < ε / 2 := by
+      have hδ_pos : 0 < ε / 4 := by linarith
+      have hδ_lt : ε / 4 < ε / 2 := by linarith
+      have h_sub : {x | ε / 4 < |f x - f_M x|} ⊆ {x | M' < |f x|} := by
+        intro x hx
+        simp only [Set.mem_setOf_eq] at hx ⊢
+        rw [h_abs_sub_eq x] at hx
+        by_contra! hle
+        -- hle : |f x| ≤ M'
+        have h_nonpos : |f x| - M' ≤ 0 := by linarith
+        have hmax : max 0 (|f x| - M') = 0 := max_eq_left h_nonpos
+        rw [hmax] at hx
+        linarith
+      have h_measure_lt : (μ {x | ε / 4 < |f x - f_M x|}).toReal < ε / 4 := by
+        have h_le : (μ {x | ε / 4 < |f x - f_M x|}).toReal ≤ (μ {x | M' < |f x|}).toReal :=
+          ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono h_sub)
+        linarith
+      exact (rhoMu_lt_iff (μ := μ) f f_M hε2_pos).mpr ⟨ε / 4, ⟨hδ_pos, hδ_lt⟩, h_measure_lt⟩
+    -- Combine using the specialized triangle inequality.
+    have h_total : rhoMu μ f g < ε / 2 + ε / 2 :=
+      rhoMu_lt_add hε2_pos hε2_pos h_rho_f_fM hg_rho
     linarith
-  · -- Case 2: f is not integrable. Truncation argument needed.
-    -- This requires combining `exists_M_measure_abs_lt` with the integrable case
-    -- applied to the truncated function f_M = max(-M, min(f, M)).
-    -- The helper lemma `exists_M_measure_abs_lt` is proved above.
-    -- We leave the complete truncation argument as future work.
-    sorry
 
 end HornikApproximation
