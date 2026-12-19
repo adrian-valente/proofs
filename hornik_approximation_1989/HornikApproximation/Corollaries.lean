@@ -461,4 +461,217 @@ theorem corollary_2_1 {r : ℕ} {μ : Measure (Fin r → ℝ)} [IsProbabilityMea
     linarith
   linarith
 
+/-! ## Local definitions for `ρ_μ`-density (alternative to importing Theorems.lean) -/
+
+/-- A set `S` of functions is **`ρ_μ`-dense** in a set `T` if for every `f ∈ T`
+and every `ε > 0`, there exists `g ∈ S` with `ρ_μ(f, g) < ε`.
+
+This is defined locally to avoid a dependency on `Theorems.lean` (which is
+concurrently being modified).  It matches the definition in `Theorems.lean`. -/
+def RhoMuDense {r : ℕ} {μ : Measure (Fin r → ℝ)} [IsProbabilityMeasure μ]
+    (S T : Set ((Fin r → ℝ) → ℝ)) : Prop :=
+  ∀ f ∈ T, ∀ ε > 0, ∃ g ∈ S, rhoMu μ f g < ε
+
+/-- If `S` is uniformly dense on compacta in the continuous functions, then `S`
+is `ρ_μ`-dense in the continuous functions.
+
+This is a local copy of `uniformDenseOnCompacta_imp_rhoMuDense` from
+`Theorems.lean`, included to avoid a dependency on that file. -/
+theorem uniformDenseOnCompacta_imp_rhoMuDense_local {r : ℕ} {μ : Measure (Fin r → ℝ)}
+    [IsProbabilityMeasure μ] {S : Set ((Fin r → ℝ) → ℝ)}
+    (h_unif : UniformDenseOnCompacta S (continuousClass r)) :
+    RhoMuDense (μ := μ) S (continuousClass r) := by
+  intro f hf ε hε
+  have hf_cont : Continuous f := hf
+  have hε2_pos : 0 < ε / 2 := by linarith
+  -- Step 1: Find a compact K with small complement measure.
+  have h_ennreal_pos : (ENNReal.ofReal (ε / 2)) ≠ 0 :=
+    (ENNReal.ofReal_pos.mpr hε2_pos).ne'
+  rcases MeasurableSet.exists_isCompact_sdiff_lt (μ := μ) MeasurableSet.univ
+    (by simp) h_ennreal_pos with ⟨K, _, hK_compact, hK_diff⟩
+  have hK_diff_real : (μ (Set.univ \ K)).toReal < ε / 2 := by
+    have h_ne_top : μ (Set.univ \ K) ≠ ∞ := measure_ne_top _ _
+    have h_ofReal_ne_top : ENNReal.ofReal (ε / 2) ≠ ∞ := by simp
+    have h_ofReal_toReal : (ENNReal.ofReal (ε / 2)).toReal = ε / 2 :=
+      ENNReal.toReal_ofReal (by linarith)
+    rw [← h_ofReal_toReal]
+    rw [ENNReal.toReal_lt_toReal h_ne_top h_ofReal_ne_top]
+    exact hK_diff
+  -- Step 2: By uniform density, get g ∈ S close to f on K.
+  rcases h_unif K hK_compact f hf (ε / 2) hε2_pos with ⟨g, hg_mem, hg_approx⟩
+  refine ⟨g, hg_mem, ?_⟩
+  -- Step 3: Show ρ_μ(f, g) < ε using δ = ε/2 as witness.
+  have h_sub : {x | ε / 2 < |f x - g x|} ⊆ Set.univ \ K := by
+    intro x hx
+    simp only [Set.mem_setOf_eq] at hx
+    rw [Set.mem_sdiff]
+    refine ⟨Set.mem_univ _, ?_⟩
+    intro hxK
+    have h_lt := hg_approx x hxK
+    rw [abs_sub_comm] at h_lt
+    linarith
+  have h_measure_lt : (μ {x | ε / 2 < |f x - g x|}).toReal < ε / 2 := by
+    have h_le : (μ {x | ε / 2 < |f x - g x|}).toReal ≤ (μ (Set.univ \ K)).toReal :=
+      ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono h_sub)
+    linarith
+  -- Step 4: Conclude ρ_μ(f, g) ≤ ε/2 < ε.
+  have h_rho_le : rhoMu μ f g ≤ ε / 2 :=
+    rhoMu_le_of_measure_lt (μ := μ) hε2_pos h_measure_lt
+  linarith
+
+/-! ## Corollary 2.7: multi-layer networks are universal approximators -/
+
+/-- The class of **2-layer feedforward networks** with scalar output and activation `Ψ`.
+
+A 2-layer network computes `x ↦ f(g(x))` where:
+- `g ∈ Σ'(Ψ)` is a single-hidden-layer network on `ℝ^r` (first hidden layer +
+  linear output), i.e., `g(x) = Σ_i γ_i · Ψ(w_i·x + c_i)`;
+- `f ∈ Σ'(Ψ)` is a one-dimensional single-hidden-layer network on `ℝ` (second
+  hidden layer + output), i.e., `f(t) = Σ_j β_j · Ψ(a_j·t + b_j)`.
+
+Composing gives `f(g(x)) = Σ_j β_j · Ψ(a_j · (Σ_i γ_i · Ψ(w_i·x + c_i)) + b_j)`,
+which is exactly a 2-hidden-layer feedforward network with scalar output.
+This formalizes the paper's class `Σ_2^{r,1}(Ψ)`. -/
+def sigmaClass2Layer (Ψ : ℝ → ℝ) (r : ℕ) : Set ((Fin r → ℝ) → ℝ) :=
+  {h | ∃ g ∈ sigmaClass Ψ r, ∃ f ∈ sigmaClassℝ Ψ, h = f ∘ g}
+
+/-- Every explicit 2-layer network (with `N` units in the second hidden layer and
+`M` units in the first hidden layer) lies in `sigmaClass2Layer Ψ r`. -/
+theorem sigmaClass2Layer_explicit {Ψ : ℝ → ℝ} {r N M : ℕ}
+    (β : Fin N → ℝ) (a b : Fin N → ℝ)
+    (γ : Fin M → ℝ) (w : Fin M → Fin r → ℝ) (c : Fin M → ℝ) :
+    (fun x => ∑ j : Fin N, β j * Ψ (a j * (∑ i : Fin M, γ i * Ψ (affineMap (w i) (c i) x)) + b j)) ∈
+      sigmaClass2Layer Ψ r := by
+  -- The inner network g(x) = Σ_i γ_i · Ψ(w_i·x + c_i) is in Σ'(Ψ) on ℝ^r
+  let g : (Fin r → ℝ) → ℝ := sigmaNetworkAffine Ψ γ w c
+  have hg_mem : g ∈ sigmaClass Ψ r := sigmaNetworkAffine_mem_sigmaClass Ψ γ w c
+  -- The outer network f(t) = Σ_j β_j · Ψ(a_j·t + b_j) is in Σ'(Ψ) on ℝ
+  let f : ℝ → ℝ := sigmaNetworkℝ Ψ β a b
+  have hf_mem : f ∈ sigmaClassℝ Ψ := sigmaNetworkℝ_mem_sigmaClassℝ Ψ β a b
+  -- The composition f ∘ g equals the explicit formula
+  have h_eq : (fun x => ∑ j : Fin N, β j * Ψ (a j * (∑ i : Fin M, γ i * Ψ (affineMap (w i) (c i) x)) + b j)) =
+      f ∘ g := by
+    ext x
+    simp [f, g, sigmaNetworkℝ, sigmaNetworkAffine, sigmaNetwork, Function.comp_apply,
+      affineMap]
+  rw [h_eq]
+  exact ⟨g, hg_mem, f, hf_mem, rfl⟩
+
+/-- **Corollary 2.7** (Hornik, Stinchcombe & White 1989), two-layer case (`l = 2`, `s = 1`).
+
+The class `Σ_2^{r,1}(Ψ)` of 2-layer feedforward networks is uniformly dense on
+compacta in `C^r` (the continuous functions on `ℝ^r`).
+
+**Proof**: By Lemma A.6 (`lemma_A_6`), if `F ⊆ (ℝ→ℝ)` is uniformly dense on
+compacta in `C¹` and `G ⊆ (ℝ^r→ℝ)` is uniformly dense on compacta in `C^r`,
+then the composition class `{f ∘ g | g ∈ G, f ∈ F}` is uniformly dense on
+compacta in `C^r`.
+
+Take `F = Σ'(Ψ)` (one-dimensional) and `G = Σ'(Ψ)` (on `ℝ^r`).  The uniform
+density of `G` is the uniform density part of Theorem 2.4, taken as hypothesis
+`h_unif_r` (its proof relies on Lemma A.5, not yet formalized).  The uniform
+density of `F` is the one-dimensional analog, taken as hypothesis `h_unif_1`.
+
+The composition class `{f ∘ g | g ∈ Σ'(Ψ), f ∈ Σ'(Ψ)_ℝ}` is exactly
+`sigmaClass2Layer Ψ r`, so the result follows directly from `lemma_A_6`. -/
+theorem corollary_2_7_two_layers {r : ℕ} {Ψ : ℝ → ℝ}
+    (h_unif_r : UniformDenseOnCompacta (sigmaClass Ψ r) (continuousClass r))
+    (h_unif_1 : UniformDenseOnCompactaℝ (sigmaClassℝ Ψ) {f : ℝ → ℝ | Continuous f}) :
+    UniformDenseOnCompacta (sigmaClass2Layer Ψ r) (continuousClass r) :=
+  lemma_A_6 h_unif_1 h_unif_r
+
+/-! ### General `l`-layer networks (induction on `l`) -/
+
+/-- The class of **`l`-layer feedforward networks** with scalar output, defined
+recursively for `l ≥ 1`:
+
+- `sigmaClassLayer Ψ r 1 = Σ'(Ψ)` on `ℝ^r` (single hidden layer);
+- `sigmaClassLayer Ψ r (l+1) = {f ∘ g | g ∈ sigmaClassLayer Ψ r l, f ∈ Σ'(Ψ)_ℝ}`.
+
+We index by `n : ℕ` where `sigmaClassLayer Ψ r n` represents `(n+1)`-layer
+networks (so `n = 0` gives 1 layer, `n = 1` gives 2 layers, etc.).  This
+avoids a dependent pattern match on `l ≥ 1`. -/
+def sigmaClassLayer (Ψ : ℝ → ℝ) (r : ℕ) : ℕ → Set ((Fin r → ℝ) → ℝ)
+  | 0   => sigmaClass Ψ r
+  | n+1 => {h | ∃ g ∈ sigmaClassLayer Ψ r n, ∃ f ∈ sigmaClassℝ Ψ, h = f ∘ g}
+
+/-- `sigmaClassLayer Ψ r 1` (2-layer networks) coincides with `sigmaClass2Layer`. -/
+theorem sigmaClassLayer_one_eq_sigmaClass2Layer (Ψ : ℝ → ℝ) (r : ℕ) :
+    sigmaClassLayer Ψ r 1 = sigmaClass2Layer Ψ r := by
+  ext h; simp [sigmaClassLayer, sigmaClass2Layer]
+
+/-- **Corollary 2.7** (Hornik, Stinchcombe & White 1989), general case.
+
+For every `l ≥ 1`, the class `Σ_l^{r,1}(Ψ)` of `l`-layer feedforward networks
+is uniformly dense on compacta in `C^r`.  We state this for all `l : ℕ` using
+the convention that `sigmaClassLayer Ψ r (l-1)` represents `l`-layer networks
+(so `l = 0` gives 1-layer networks, `l = 1` gives 2-layer networks, etc.).
+
+**Proof by induction on `l`**:
+- **Base case `l = 1`**: `Σ_1^{r,1}(Ψ) = Σ'(Ψ)` is dense by the uniform density
+  part of Theorem 2.4 (hypothesis `h_unif_r`).
+- **Inductive step**: Assume `Σ_l^{r,1}(Ψ)` is dense in `C^r`.  Then
+  `Σ_{l+1}^{r,1}(Ψ) = {f ∘ g | g ∈ Σ_l^{r,1}(Ψ), f ∈ Σ'(Ψ)_ℝ}`.  By Lemma A.6
+  with `F = Σ'(Ψ)_ℝ` (dense in `C¹` by `h_unif_1`) and `G = Σ_l^{r,1}(Ψ)`
+  (dense in `C^r` by the induction hypothesis), the composition class is dense
+  in `C^r`. -/
+theorem corollary_2_7 {r : ℕ} {Ψ : ℝ → ℝ}
+    (h_unif_r : UniformDenseOnCompacta (sigmaClass Ψ r) (continuousClass r))
+    (h_unif_1 : UniformDenseOnCompactaℝ (sigmaClassℝ Ψ) {f : ℝ → ℝ | Continuous f})
+    (l : ℕ) :
+    UniformDenseOnCompacta (sigmaClassLayer Ψ r (l - 1)) (continuousClass r) := by
+  -- We prove by induction on `n` that `sigmaClassLayer Ψ r n` is dense for all `n : ℕ`.
+  -- Then specialize to `n = l - 1`.  Note: `sigmaClassLayer Ψ r n` represents
+  -- `(n+1)`-layer networks, so `sigmaClassLayer Ψ r (l-1)` represents `l`-layer
+  -- networks (for `l ≥ 1`; when `l = 0`, `l-1 = 0` gives 1-layer networks).
+  have h_all : ∀ n : ℕ, UniformDenseOnCompacta (sigmaClassLayer Ψ r n) (continuousClass r) := by
+    intro n
+    induction n with
+    | zero =>
+      -- n = 0: sigmaClassLayer Ψ r 0 = sigmaClass Ψ r (1-layer networks)
+      simpa [sigmaClassLayer] using h_unif_r
+    | succ n ih =>
+      -- n+1: sigmaClassLayer Ψ r (n+1) = {f ∘ g | g ∈ sigmaClassLayer Ψ r n, f ∈ sigmaClassℝ Ψ}
+      -- By Lemma A.6 with F = sigmaClassℝ Ψ (dense by h_unif_1) and
+      -- G = sigmaClassLayer Ψ r n (dense by IH)
+      simpa [sigmaClassLayer] using lemma_A_6 h_unif_1 ih
+  exact h_all (l - 1)
+
+/-- **Corollary 2.7** (Hornik, Stinchcombe & White 1989), `ρ_μ`-density version.
+
+For every `l ≥ 1` and every probability measure `μ` on `ℝ^r`, the class
+`Σ_l^{r,1}(Ψ)` of `l`-layer networks is `ρ_μ`-dense in `M^r` (the measurable
+functions).
+
+**Proof**: The uniform density on compacta (proved in `corollary_2_7`) implies
+`ρ_μ`-density in `C^r` via `uniformDenseOnCompacta_imp_rhoMuDense`.  Then
+`ρ_μ`-density in `M^r` follows from Lemma A.1 (`C^r` is `ρ_μ`-dense in `M^r`)
+and the triangle inequality `rhoMu_lt_add`, exactly as in Theorem 2.2. -/
+theorem corollary_2_7_rhoMu {r : ℕ} {μ : Measure (Fin r → ℝ)} [IsProbabilityMeasure μ]
+    {Ψ : ℝ → ℝ}
+    (h_unif_r : UniformDenseOnCompacta (sigmaClass Ψ r) (continuousClass r))
+    (h_unif_1 : UniformDenseOnCompactaℝ (sigmaClassℝ Ψ) {f : ℝ → ℝ | Continuous f})
+    (l : ℕ) :
+    RhoMuDense (μ := μ) (sigmaClassLayer Ψ r (l - 1)) (measurableClass r) := by
+  -- Step 1: Uniform density on compacta (from corollary_2_7)
+  have h_unif : UniformDenseOnCompacta (sigmaClassLayer Ψ r (l - 1)) (continuousClass r) :=
+    corollary_2_7 h_unif_r h_unif_1 l
+  -- Step 2: Uniform density implies ρ_μ-density in C^r
+  have h_rhoDense_C : RhoMuDense (μ := μ) (sigmaClassLayer Ψ r (l - 1)) (continuousClass r) :=
+    uniformDenseOnCompacta_imp_rhoMuDense_local (μ := μ) h_unif
+  -- Step 3: Extend to M^r using Lemma A.1 and the triangle inequality
+  intro f hf ε hε
+  have hf_meas : Measurable f := hf
+  have hε2_pos : 0 < ε / 2 := by linarith
+  -- Get a continuous h close to f in ρ_μ (Lemma A.1)
+  rcases lemma_A_1 (μ := μ) hf_meas (ε / 2) hε2_pos with ⟨h, hh_cont, hh_rho⟩
+  have hh_mem_C : h ∈ continuousClass r := hh_cont
+  -- Get g ∈ Σ_l^{r,1}(Ψ) close to h in ρ_μ
+  rcases h_rhoDense_C h hh_mem_C (ε / 2) hε2_pos with ⟨g, hg_mem, hg_rho⟩
+  refine ⟨g, hg_mem, ?_⟩
+  -- Combine using the specialized triangle inequality
+  have h_total : rhoMu μ f g < ε / 2 + ε / 2 :=
+    rhoMu_lt_add (μ := μ) hε2_pos hε2_pos hh_rho hg_rho
+  linarith
+
 end HornikApproximation
