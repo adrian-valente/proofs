@@ -25,9 +25,17 @@ def IsConvolutional [Fintype G] [CommSemiring R] (L : SingleLayer G R H K) : Pro
   ∃ χ : DoubleCoset H K → R, ∀ f u,
     L.φ f (QuotientGroup.mk u) = quotientConvolution H K f χ u
 
-def forwardStatement [Fintype G] [CommSemiring R] (L : SingleLayer G R H K) : Prop :=
-  L.IsConvolutional →
-    Equivariant (G := G) (fun f => pointwise L.σ (L.φ f))
+theorem forwardStatement [Fintype G] [CommSemiring R] (L : SingleLayer G R H K) :
+    L.IsConvolutional →
+      Equivariant (G := G) (fun f => pointwise L.σ (L.φ f)) := by
+  rintro ⟨χ, hχ⟩
+  have hφ : L.φ = quotientConvLayer H K χ := by
+    funext f x
+    refine QuotientGroup.induction_on x ?_
+    intro u
+    rw [hχ f u, quotientConvLayer_mk]
+  rw [hφ]
+  exact quotientConvLayer_pointwise_equivariant H K χ L.σ
 
 def ofFilter [Fintype G] [CommSemiring R]
     (H K : Subgroup G) (χ : DoubleCoset H K → R) (σ : R → R) : SingleLayer G R H K where
@@ -48,10 +56,11 @@ theorem ofFilter_forward [Fintype G] [CommSemiring R]
 
 theorem ofFilter_forwardStatement [Fintype G] [CommSemiring R]
     (H K : Subgroup G) (χ : DoubleCoset H K → R) (σ : R → R) :
-    (ofFilter H K χ σ).forwardStatement := by
-  unfold forwardStatement
-  intro _
-  exact ofFilter_forward H K χ σ
+    (ofFilter H K χ σ).IsConvolutional →
+      Equivariant (G := G)
+        (fun f => pointwise σ ((ofFilter H K χ σ).φ f)) := by
+  intro h
+  exact forwardStatement (ofFilter H K χ σ) h
 
 end SingleLayer
 

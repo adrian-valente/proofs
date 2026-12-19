@@ -17,9 +17,12 @@ hypothesis).
 [`kondor_trivedi_gcnn_2018/`](kondor_trivedi_gcnn_2018/) — Lean 4 + Mathlib formalization of
 **"On the Generalization of Equivariance and Convolution in Neural Networks to the Action of Compact
 Groups"** by Risi Kondor & Shubhendu Trivedi (*ICML 2018;
-[arXiv:1802.03690](https://arxiv.org/abs/1802.03690)). It **proves** the finite scalar
-single-layer forward equivariance theorem for concrete `ofFilter` layers and the finite
-group-case matrix Fourier convolution theorem. It also **defines** generic, finite, and compact single-layer and multilayer network
-specifications, with unproved goals clearly marked as `forwardStatement` propositions. See the
+[arXiv:1802.03690](https://arxiv.org/abs/1802.03690)). It **proves** generic layer/network
+induction (layer equivariance implies activation equivariance), the forward direction from
+convolution to equivariance for finite scalar single-layer and multilayer networks, and the
+function-level compact Haar-integral version with explicit integrability hypotheses. It also proves
+finite quotient-convolution descent, compact normalized-Haar right invariance and
+quotient descent, and the finite group-case matrix Fourier convolution theorem. The converse
+direction and vector/matrix-valued channels are not yet formalized. See the
 [project README](kondor_trivedi_gcnn_2018/README.md) for the file-by-file paper map and exact
 proof status.

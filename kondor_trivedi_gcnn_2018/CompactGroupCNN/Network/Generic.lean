@@ -23,8 +23,11 @@ variable {G : Type*} [Group G]
 def apply (L : Layer G X Y V W) (f : X → V) : Y → W :=
   pointwise L.σ (L.φ f)
 
-def forwardStatement (L : Layer G X Y V W) : Prop :=
-  Equivariant (G := G) L.φ → Equivariant (G := G) L.apply
+theorem forwardStatement (L : Layer G X Y V W) :
+    Equivariant (G := G) L.φ → Equivariant (G := G) L.apply := by
+  intro hφ
+  unfold Layer.apply
+  exact Equivariant.comp (pointwise_equivariant (G := G) (X := Y) L.σ) hφ
 
 end Layer
 
@@ -56,8 +59,14 @@ def LayerEquivariant (N : Network G L) : Prop :=
       (N.V ℓ.castSucc) (N.V ℓ.succ) _
       (N.action ℓ.castSucc) (N.action ℓ.succ) (N.φ ℓ)
 
-def forwardStatement (N : Network G L) : Prop :=
-  N.LayerEquivariant → N.ActivationEquivariant
+theorem forwardStatement (N : Network G L) :
+    N.LayerEquivariant → N.ActivationEquivariant := by
+  intro hLayer g input f f' hf hf' ℓ
+  induction ℓ using Fin.induction with
+  | zero => rw [hf'.1, hf.1]
+  | succ ℓ ih =>
+      rw [hf'.2 ℓ, hf.2 ℓ, ih, hLayer ℓ g (f ℓ.castSucc)]
+      rfl
 
 end Network
 

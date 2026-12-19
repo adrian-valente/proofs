@@ -43,10 +43,35 @@ def EquivariantOn (L : SingleLayer G H K) (χ : G → ℂ) : Prop :=
     pointwise L.σ (L.φ (inducedAction (G := G) g f)) =
       inducedAction (G := G) g (pointwise L.σ (L.φ f))
 
-def forwardStatement (L : SingleLayer G H K) : Prop :=
-  Measure.IsHaarMeasure L.μ →
-  IsProbabilityMeasure L.μ →
-  ∀ χ, L.ConvolutionalWith χ → L.EquivariantOn χ
+theorem forwardStatement (L : SingleLayer G H K) :
+    Measure.IsHaarMeasure L.μ →
+    IsProbabilityMeasure L.μ →
+    ∀ χ, L.ConvolutionalWith χ → L.EquivariantOn χ := by
+  intro _hHaar _hProb χ hConv
+  rcases hConv with ⟨_hBi, hConvEq⟩
+  intro g f hfInt hfInt'
+  funext x
+  refine QuotientGroup.induction_on x ?_
+  intro u
+  simp [pointwise, inducedAction, MulAction.Quotient.smul_mk]
+  have hleft := hConvEq (inducedAction (G := G) g f) hfInt' u
+  have hright := hConvEq f hfInt (g⁻¹ * u)
+  rw [hleft, hright]
+  rw [convolution_inducedAction L.μ f χ g u]
+
+noncomputable def ofFilter (μ : Measure G) [MeasurableMul G] [Measure.IsMulRightInvariant μ]
+    (H K : Subgroup G) (χ : G → ℂ) (hχ : ∀ (g : G) (k : K), χ (g * (k : G)) = χ g) (σ : ℂ → ℂ) :
+    SingleLayer G H K where
+  μ := μ
+  φ := fun f => quotientConvLayer μ f χ hχ
+  σ := σ
+
+theorem ofFilter_convolutionalWith (μ : Measure G) [MeasurableMul G]
+    [Measure.IsMulRightInvariant μ] (H K : Subgroup G) (χ : G → ℂ) (hBi : BiInvariant H K χ)
+    (σ : ℂ → ℂ) : (ofFilter μ H K χ hBi.2 σ).ConvolutionalWith χ := by
+  refine ⟨hBi, ?_⟩
+  intro f _hfInt u
+  simp [ofFilter, quotientConvLayer_mk μ f χ hBi.2 u]
 
 end SingleLayer
 

@@ -11,44 +11,49 @@ The project intentionally has several versions of the same ideas:
 - **finite**: readable scalar definitions using finite sums;
 - **compact**: scalar definitions using Haar integrals and explicit invariance/integrability predicates.
 
-## Read this first: proved versus specified
+## Read this first: proved versus not yet formalized
 
 **A Lean `theorem` is proved. A `def ... : Prop` only states a proposition.**
-In particular, a declaration named `forwardStatement` is a specification, not a proof.
-The exception is `Finite.SingleLayer.ofFilter_forwardStatement`, which is explicitly listed
-below as a proved theorem.
+All declarations currently named `forwardStatement` are proved `theorem`s; the historical name was
+retained when the original specifications were proved. There are no unproved `forwardStatement`
+definitions in the project.
 
 | Result | Finite single layer | Finite multilayer | Compact single layer | Compact multilayer |
 |---|---|---|---|---|
 | Definitions | Done, scalar | Done, scalar | Done, function-level Haar formulation | Done, function-level Haar formulation |
-| Forward: convolution ⇒ equivariance | **Proved for `ofFilter`** | Statement only | Statement only | Statement only |
+| Forward: convolution ⇒ equivariance | **Proved for arbitrary convolutional layers** | **Proved** | **Proved on integrable inputs** | **Proved on integrable activation sequences** |
 | Backward: equivariance ⇒ convolution | Not formalized | Not formalized | Not formalized | Not formalized |
 
-The generic telescope supports different channel types at different layers. The concrete
-finite and compact specializations in this step are nevertheless **scalar-valued**. Full
-vector/matrix-valued convolution from the paper's Definition 7 is not yet formalized.
+The compact arbitrary-layer theorems retain normalized-Haar/probability antecedents from their
+paper-facing specifications, although their proofs use only the convolution equation and explicit
+integrability hypotheses. Normalized Haar right invariance provides one sufficient route for
+constructing the concrete descended integral layer.
 
-The compact files currently define the Haar-integral formula on ordinary functions and the
-predicates needed to state the results. They are **not yet an `L²` development**, and they do
-not include Peter–Weyl theory, quotient `L²` decompositions, or analytic kernel reconstruction.
+The generic telescope supports different channel types at different layers. The concrete
+finite and compact specializations are nevertheless **scalar-valued**. Full vector/matrix-valued
+convolution from the paper's Definition 7 is not yet formalized.
+
+The compact files define the Haar-integral formula on ordinary functions using Mathlib's totalized
+Bochner integral. They are **not yet an `L²` development**, and they do not include Peter–Weyl
+theory, quotient `L²` decompositions, or analytic kernel reconstruction.
 
 ## Directory and paper map
 
 | File | Paper location | Contents | Status |
 |---|---|---|---|
 | `CompactGroupCNN/Core/Basic.lean` | §3.1–3.2, Definition 2 | Induced actions on functions, equivariance, pointwise maps, composition | **Proved definitions and lemmas** |
-| `CompactGroupCNN/Network/Generic.lean` | §3, Definitions 1 and 3 | Generic single layers and dependent multilayer networks | Definitions and unproved statement propositions |
+| `CompactGroupCNN/Network/Generic.lean` | §3, Definitions 1 and 3; §5 forward proof | Generic single layers, dependent multilayer networks, activation relations | **Generic single- and multilayer forward theorems proved** |
 | `CompactGroupCNN/Finite/QuotientConvolution.lean` | §4, Definition 4/equation (8), Case III; Appendix C, Lemma 1; §5 forward proof | Coset lifts, finite quotient convolution, descent, linearity, single-layer equivariance | **Proved definitions and theorems** |
 | `CompactGroupCNN/Finite/Fourier.lean` | §4.2, equations (13)–(14); Appendix D | Finite group convolution and matrix Fourier transform | **Proved group-case convolution theorem** |
-| `CompactGroupCNN/Finite/SingleLayer.lean` | §5, Definition 5, scalar single-layer specialization | Arbitrary single-layer specification and concrete `ofFilter` version | **Proved for `ofFilter`**; arbitrary `forwardStatement` is only a specification |
-| `CompactGroupCNN/Finite/Multilayer.lean` | §3, Definition 3; §5, Definition 5 and Theorem 1 | Finite scalar network telescope, filters, activations, convolutional predicate | Definitions and unproved `forwardStatement` |
-| `CompactGroupCNN/Compact/Convolution.lean` | §1, equation (1); §4, equation (6) | Haar-integral convolution, bi-invariance, integrability | Definitions only |
-| `CompactGroupCNN/Compact/SingleLayer.lean` | §5, scalar compact single-layer specialization | Compact layer, convolutional predicate, forward statement | Definitions and unproved `forwardStatement` |
-| `CompactGroupCNN/Compact/Multilayer.lean` | §3, Definition 3; §5, Definition 5 and Theorem 1 | Compact scalar network telescope and convolutional predicate | Definitions and unproved `forwardStatement` |
+| `CompactGroupCNN/Finite/SingleLayer.lean` | §5, Definition 5 and Theorem 1, scalar single-layer specialization | Arbitrary and concrete finite convolutional layers | **Forward direction proved** |
+| `CompactGroupCNN/Finite/Multilayer.lean` | §3, Definition 3; §5, Definition 5 and Theorem 1 | Finite scalar network telescope, filters, activations, convolutional predicate | **Forward direction proved** |
+| `CompactGroupCNN/Compact/Convolution.lean` | §1, equation (1); §4, equation (6); §5 forward proof | Haar-integral convolution, bi-invariance, integrability, quotient descent | **Right invariance, descent, and equivariance proved** |
+| `CompactGroupCNN/Compact/SingleLayer.lean` | §5, scalar compact single-layer specialization | Compact layer, convolutional predicate, concrete integral filter layer | **Forward direction proved on integrable inputs** |
+| `CompactGroupCNN/Compact/Multilayer.lean` | §3, Definition 3; §5, Definition 5 and Theorem 1 | Compact scalar network telescope and convolutional predicate | **Forward direction proved on integrable activation sequences** |
 
 ## What is actually proved
 
-### Generic actions and equivariance
+### Generic actions, layers, and networks
 
 `Core/Basic.lean` proves the basic laws for
 
@@ -58,6 +63,16 @@ inducedAction g f x = f (g⁻¹ • x)
 
 including identity, multiplication, composition of equivariant maps, and preservation by
 pointwise nonlinearities. These definitions and lemmas do not require finiteness or compactness.
+
+`Network/Generic.lean` proves:
+
+- `Layer.forwardStatement`: an equivariant layer map remains equivariant after composition with
+  its pointwise activation;
+- `Network.forwardStatement`: if every linear layer map is equivariant, then transformed inputs
+  produce correspondingly transformed activations at every layer.
+
+The multilayer proof is an induction over the dependent `Fin` telescope. It uses the activation
+equations directly and needs no additional hypothesis on the pointwise nonlinearities.
 
 ### Finite quotient convolution
 
@@ -80,13 +95,24 @@ quotientConvolution H K f χ u =
 This is equation (8), including Case III. The reduced representative formulas and normalization
 factors in equations (9)–(12) are not separately formalized.
 
-`Finite/SingleLayer.lean` packages this as `SingleLayer.ofFilter`. The following are proved:
+### Finite single- and multilayer forward direction
+
+`Finite/SingleLayer.lean` proves `SingleLayer.forwardStatement` for **every** layer satisfying
+`IsConvolutional`, not only for the concrete constructor. The proof identifies the arbitrary layer
+with `quotientConvLayer` by quotient induction and applies the proved convolution equivariance.
+The concrete `ofFilter` interface and its theorems are also preserved:
 
 - `ofFilter_isConvolutional`;
 - `ofFilter_forward`;
 - `ofFilter_forwardStatement`.
 
-The arbitrary-layer `SingleLayer.forwardStatement` remains a specification.
+`Finite/Multilayer.lean` proves `Network.forwardStatement`: a finite scalar network whose layers
+all satisfy `IsConvolutional` is activation-equivariant. It derives layerwise equivariance and
+applies the generic telescope induction. `ofFilters_forward` gives the result directly for a
+network constructed from double-coset filters.
+
+These are scalar finite-group versions of the forward direction of Theorem 1. The converse is not
+formalized.
 
 ### Finite Fourier convolution
 
@@ -101,7 +127,53 @@ fourierTransform ρ (groupConv f g) =
 This is Proposition 2/equation (14) **for functions on the group**, not yet for all quotient
 combinations. Irreducibility is not needed for this algebraic identity.
 
-## What the new definitions mean
+### Compact Haar integral and quotient descent
+
+`Compact/Convolution.lean` defines the scalar Haar-integral formula
+
+```lean
+convolution μ f χ u =
+  ∫ v, f (QuotientGroup.mk (u * v⁻¹)) * χ v ∂μ
+```
+
+and proves:
+
+- `convolution_inducedAction`: the integral has the required translation/equivariance identity;
+- `convolution_mul_right`: right-`K` invariance of the filter implies right-`K` invariance of the
+  convolution in the output representative, assuming a right-invariant measure;
+- `isMulRightInvariant_of_isHaarMeasure_of_compactSpace`: a normalized Haar probability measure
+  on a compact topological group is right-invariant;
+- `descendLeftCoset` and `quotientConvLayer`: a right-invariant integral descends to `G ⧸ K`;
+- `quotientConvLayer_equivariant`: the concrete descended convolution layer is equivariant for all
+  ordinary functions under Mathlib's totalized integral; the arbitrary-layer network theorems use
+  the more meaningful integrable-input restrictions described below.
+
+The normalized-Haar theorem uses uniqueness of Haar measure on a compact group and the fact that
+both the measure and its right translate have total mass one.
+
+### Compact single- and multilayer forward direction
+
+`Compact/SingleLayer.lean` proves `SingleLayer.forwardStatement` for an arbitrary layer satisfying
+`ConvolutionalWith χ`. The conclusion `EquivariantOn χ` is restricted to inputs for which the
+original and transformed convolution integrands are integrable. It also defines a concrete
+`ofFilter` layer and proves `ofFilter_convolutionalWith`.
+
+For an arbitrary layer already given as a function on quotients, the equivariance proof needs only
+its convolution equation and the algebraic translation identity. The normalized-Haar hypotheses
+are retained in the paper-facing statement but are not used in this arbitrary-layer proof.
+`isMulRightInvariant_of_isHaarMeasure_of_compactSpace` provides one sufficient route to the
+right-invariance required by the concrete descended integral layer; `ofFilter` also accepts any
+measure with a direct `Measure.IsMulRightInvariant` instance.
+
+`Compact/Multilayer.lean` proves `Network.forwardStatement` by induction over the activation
+telescope. `ActivationEquivariantOn` assumes `IntegrableActivations` for both the original and
+transformed activation sequences; these hypotheses supply exactly the integrability needed at each
+layer. The proof does not extend arbitrary layer maps to nonintegrable inputs.
+
+These are function-level scalar compact-group versions of the forward direction. They are not an
+`L²` theorem and do not formalize the compact converse.
+
+## What the definitions mean
 
 ### Generic single layers and network telescopes
 
@@ -113,8 +185,7 @@ combinations. Irreducibility is not needed for this algebraic identity.
 - `Network.IsActivation`: the relation saying that `f` is a valid sequence of activations;
 - `Network.LayerEquivariant`: equivariance of every layer map;
 - `Network.ActivationEquivariant`: transformed inputs produce correspondingly transformed
-  activations at every layer;
-- `Network.forwardStatement`: the proposed generic multilayer forward theorem.
+  activations at every layer.
 
 The indexed family is a **telescope** because each layer's input and output types may depend on
 its position. A plain list of identically typed layers cannot express this directly.
@@ -130,19 +201,9 @@ its position. A plain list of identically typed layers cannot express this direc
   double-coset filter `χ ℓ`;
 - `ofFilters`, a concrete network built directly from filters.
 
-`ofFilters_isConvolutional` is proved. `forwardStatement` is only the intended multilayer
-forward theorem and is not yet proved.
-
 ### Compact single and multilayer networks
 
-`Compact/Convolution.lean` defines the scalar Haar-integral formula
-
-```lean
-convolution μ f χ u =
-  ∫ v, f (QuotientGroup.mk (u * v⁻¹)) * χ v ∂μ
-```
-
-together with:
+`Compact/Convolution.lean` also defines:
 
 - `BiInvariant H K χ`: left-`H` and right-`K` invariance of the filter lift;
 - `IntegrableConvolution μ f χ`: integrability at every output representative.
@@ -150,11 +211,10 @@ together with:
 `Compact/SingleLayer.lean` and `Compact/Multilayer.lean` define arbitrary layer maps,
 `ConvolutionalWith` for a specified filter, and the existential `IsConvolutional` predicate.
 The convolution equation in `ConvolutionalWith` is required only for integrable inputs. Their
-forward statements use `EquivariantOn` or `ActivationEquivariantOn`, with `IntegrableActivations`
-for multilayer networks. Thus integrability is required only for the inputs and activation
-sequences being transformed, **not for literally every function**. Normalized Haar measure and
-compatible topological-group/Borel structures are also explicit. **No compact forward or backward
-theorem is proved yet.**
+forward theorems use `EquivariantOn` or `ActivationEquivariantOn`, with `IntegrableActivations`
+for multilayer networks. Thus integrability is required for the inputs and activation sequences
+being transformed, **not for literally every function**. Normalized Haar measure and compatible
+topological-group/Borel structures are explicit in the compact forward statements.
 
 ## Conventions
 
@@ -163,20 +223,21 @@ theorem is proved yet.**
 - Double cosets use the relation `b = h * a * k` with `h : H` and `k : K`.
 - Proved finite convolution theorems assume `[Fintype G]`; quotient convolution is generic over
   a commutative semiring, while the Fourier module uses `ℂ`.
-- Compact definitions use a measure on `G`; forward statements additionally request a Haar
-  probability measure and integrability of the relevant inputs or activation sequences.
-  Quotient `L²` spaces and their measures are left for the analytic version.
+- Compact definitions use a measure on `G` and Mathlib's totalized Bochner integral. Concrete
+  quotient descent assumes `MeasurableMul G` and `Measure.IsMulRightInvariant μ`; the normalized
+  compact Haar theorem derives the latter. Arbitrary-layer forward statements additionally use
+  the explicit integrability predicates described above.
+- Quotient `L²` spaces and their measures are left for the analytic version.
 
 ## Next proof milestones
 
-1. Prove the generic and finite multilayer forward statements by induction on the telescope.
-2. Prove compact single-layer descent and forward equivariance using Haar invariance, then
-   obtain compact multilayer forward by the same generic induction.
-3. Prove the finite single-layer converse directly using delta functions and kernel invariance.
-4. Add explicit layerwise hypotheses before attempting any multilayer converse.
-5. Develop or import the quotient `L²` and Peter–Weyl infrastructure needed for a compact
+1. Prove the finite single-layer converse directly using delta functions and kernel invariance.
+2. Add explicit layerwise hypotheses before attempting any multilayer converse.
+3. Develop an `L²` compact formulation with quotient measures and appropriate integrable or
+   square-integrable hypotheses.
+4. Develop or import the quotient `L²` and Peter–Weyl infrastructure needed for a compact
    converse, including convergent double-coset kernel reconstruction.
-6. Add the paper's vector/matrix-valued channels (Definition 7) to the concrete specializations.
+5. Add the paper's vector/matrix-valued channels (Definition 7) to the concrete specializations.
 
 ## Building and checking
 
@@ -188,8 +249,7 @@ lake build
 lake env lean CompactGroupCNN.lean
 ```
 
-No `sorry`, `admit`, or project-specific axioms are used. Statement propositions are definitions,
-not unfinished proofs.
+No `sorry`, `admit`, or project-specific axioms are used.
 
 ## License
 
