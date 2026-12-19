@@ -938,7 +938,24 @@ theorem lemma_A_2 {F Ψ : ℝ → ℝ} (hF : IsSquashing F) (hFcont : Continuous
         have h_ineq : (kval : ℝ)/(Q:ℝ) - ε/2 ≤ ((kval : ℝ)/(Q:ℝ)) * (1 - ε/(2*(Q:ℝ))) := by
           have h_le_one : (kval : ℝ)/(Q:ℝ) ≤ 1 :=
             (div_le_one hQreal_pos).mpr (by exact_mod_cast hkval_le_Q)
-          nlinarith
+          have h_mul : ((kval : ℝ)/(Q:ℝ)) * (ε/(2*(Q:ℝ))) ≤ ε/2 := by
+            have h1 : ((kval : ℝ)/(Q:ℝ)) * (ε/(2*(Q:ℝ))) ≤ 1 * (ε/(2*(Q:ℝ))) :=
+              mul_le_mul_of_nonneg_right h_le_one (by positivity)
+            have h2 : 1 * (ε/(2*(Q:ℝ))) = ε/(2*(Q:ℝ)) := by ring
+            rw [h2] at h1
+            have h3 : ε/(2*(Q:ℝ)) ≤ ε/2 := by
+              have h : ε/(2*(Q:ℝ)) = (ε/2) * (1/(Q:ℝ)) := by ring
+              rw [h]
+              have h_nonpos : 1/(Q:ℝ) ≤ 1 := (div_le_one hQreal_pos).mpr (by exact_mod_cast hQpos)
+              have h_nonneg : 0 ≤ ε/2 := by linarith
+              calc
+                (ε/2) * (1/(Q:ℝ)) ≤ (ε/2) * 1 := mul_le_mul_of_nonneg_left h_nonpos h_nonneg
+                _ = ε/2 := by ring
+            linarith
+          have h_rhs : ((kval : ℝ)/(Q:ℝ)) * (1 - ε/(2*(Q:ℝ))) = (kval : ℝ)/(Q:ℝ) - ((kval : ℝ)/(Q:ℝ)) * (ε/(2*(Q:ℝ))) := by
+            ring
+          rw [h_rhs]
+          exact sub_le_sub_left h_mul ((kval : ℝ)/(Q:ℝ))
         exact le_trans h_ineq (le_trans h_s_lower h_total_ge_s)
       -- Upper bound for H(x): H(x) ≤ (kval+1)/Q + ε/2
       have hH_high_bound : H x ≤ ((kval+1 : ℕ) : ℝ)/(Q:ℝ) + ε/2 := by
