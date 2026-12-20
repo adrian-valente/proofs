@@ -22,7 +22,7 @@ definitions in the project.
 |---|---|---|---|---|
 | Definitions | Done, scalar | Done, scalar | Done, function-level Haar formulation | Done, function-level Haar formulation |
 | Forward: convolution ⇒ equivariance | **Proved for arbitrary convolutional layers** | **Proved** | **Proved on integrable inputs** | **Proved on integrable activation sequences** |
-| Backward: equivariance ⇒ convolution | **Proved for linear `φ`; full layer with injective `σ`** | **Proved layerwise, by reachability, and by surjectivity; unrestricted version disproved** | Not formalized | Not formalized |
+| Backward: equivariance ⇒ convolution | **Proved for linear `φ`; full layer with injective `σ`** | **Proved layerwise, by reachability, and by surjectivity; unrestricted version disproved** | **Proved only in the restricted linear Hilbert–Schmidt `L²` formulation** | Not formalized |
 
 The finite multilayer backward theorem assumes `LayerwiseLinear`, `LayerwiseInjective`, and
 `FullLayerEquivariant`. The last predicate requires each full layer `σ ℓ ∘ φ ℓ` to be equivariant
@@ -45,9 +45,12 @@ The generic telescope supports different channel types at different layers. The 
 finite and compact specializations are nevertheless **scalar-valued**. Full vector/matrix-valued
 convolution from the paper's Definition 7 is not yet formalized.
 
-The compact files define the Haar-integral formula on ordinary functions using Mathlib's totalized
-Bochner integral. They are **not yet an `L²` development**, and they do not include Peter–Weyl
-theory, quotient `L²` decompositions, or analytic kernel reconstruction.
+The original compact files define the Haar-integral formula on ordinary functions using Mathlib's
+totalized Bochner integral. The newer `Compact/QuotientL2.lean`, `Compact/InvariantDescent.lean`,
+`Compact/KernelInvariance.lean`, `Compact/GroupHSConverse.lean`, and
+`Compact/QuotientHSConverse.lean` modules additionally develop quotient `L²` spaces and prove a
+restricted Hilbert–Schmidt single-layer converse. They do not formalize the paper's unrestricted
+multilayer theorem, and the proof does not rely on a quotient Peter–Weyl decomposition.
 
 ## Directory and paper map
 
@@ -69,6 +72,11 @@ theory, quotient `L²` decompositions, or analytic kernel reconstruction.
 | `CompactGroupCNN/Compact/Convolution.lean` | §1, equation (1); §4, equation (6); §5 forward proof | Haar-integral convolution, bi-invariance, integrability, quotient descent | **Right invariance, descent, and equivariance proved** |
 | `CompactGroupCNN/Compact/SingleLayer.lean` | §5, scalar compact single-layer specialization | Compact layer, convolutional predicate, concrete integral filter layer | **Forward direction proved on integrable inputs** |
 | `CompactGroupCNN/Compact/Multilayer.lean` | §3, Definition 3; §5, Definition 5 and Theorem 1 | Compact scalar network telescope and convolutional predicate | **Forward direction proved on integrable activation sequences** |
+| `CompactGroupCNN/Compact/QuotientL2.lean` | Analytic quotient setup for §4–5 | Pushforward quotient measures, invariant measures, `L²` pullbacks, and translation compatibility | **Proved definitions and lemmas** |
+| `CompactGroupCNN/Compact/InvariantDescent.lean` | Analytic kernel descent for §5 converse | Haar averaging and descent of invariant `Lᵖ` functions through a measurable section | **Proved definitions and lemmas** |
+| `CompactGroupCNN/Compact/KernelInvariance.lean` | Analytic kernel step for §5 converse | Equivariant integral operators have diagonally invariant `L²` kernels | **Proved** |
+| `CompactGroupCNN/Compact/GroupHSConverse.lean` | Group case of the restricted §5 converse | Hilbert–Schmidt kernel extraction and reconstruction of an `L²` convolution filter on `G` | **Proved** |
+| `CompactGroupCNN/Compact/QuotientHSConverse.lean` | Restricted analytic form of §5, Theorem 1 | Quotient HS kernel descent, a.e. bi-invariant filter, and pulled-back convolution representation | **Proved for one linear HS layer** |
 
 ## What is actually proved
 
@@ -133,7 +141,8 @@ network constructed from double-coset filters.
 These are scalar finite-group versions of the forward direction of Theorem 1. The single-layer,
 layerwise multilayer, explicit-reachability, and full-layer-surjectivity converses are proved
 separately below. The unrestricted end-to-end multilayer converse is disproved by the counterexample
-below; compact converses remain unformalized.
+below; unrestricted compact converses remain unformalized, while the restricted Hilbert–Schmidt
+single-layer converse is described below.
 
 ### Finite linear single-layer converse
 
@@ -363,6 +372,42 @@ layer. The proof does not extend arbitrary layer maps to nonintegrable inputs.
 These are function-level scalar compact-group versions of the forward direction. They are not an
 `L²` theorem and do not formalize the compact converse.
 
+### Restricted compact Hilbert–Schmidt converse
+
+The new analytic modules prove a deliberately narrower converse. Let `ν = TauCeti.haarProb G` be
+normalized Haar probability, and let `ν_H = quotientMeasure ν H` and `ν_K = quotientMeasure ν K`
+be its pushforwards to the left-coset spaces. For a continuous linear map
+
+```lean
+T : Lp ℂ 2 ν_H →L[ℂ] Lp ℂ 2 ν_K
+```
+
+the theorems assume `TauCeti.schattenGauge 2 T < ∞` and equivariance under `lpTranslateQuotient`.
+They also assume `MeasurableMul₂ G` and `MeasurableInv G`; these instances are automatic for
+second-countable compact groups, hence for compact Lie groups. The subgroups may in particular be
+closed, as in the paper.
+
+`Compact/GroupHSConverse.lean` proves the group case `group_hs_converse`.
+`Compact/QuotientHSConverse.lean` proves `quotient_hs_converse`, which reconstructs an `L²`
+kernel on `G × G` factoring as `χ (y⁻¹ * x)`, and `quotient_hs_converse_convolution`, which gives
+an `L²` filter `χ : G → ℂ` with a.e. left-`H` and right-`K` invariance and the representation
+
+```lean
+((T f : G ⧸ K → ℂ) ∘ (QuotientGroup.mk : G → G ⧸ K)) =ᵐ[ν]
+  fun u => convolution ν (f : G ⧸ H → ℂ) χ u
+```
+
+for every `f : Lp ℂ 2 ν_H`. The output is pulled back along `G → G ⧸ K` so that the formula is
+well-defined without choosing a pointwise representative of an only-a.e.-invariant filter. The
+filter lives on `G`; no measure on a double-coset quotient is constructed. Its a.e. bi-invariance
+is the appropriate `L²` double-coset condition.
+
+This is **not** the paper's Theorem 1 verbatim. It covers one linear Hilbert–Schmidt layer with
+`L²` filters and almost-everywhere equalities, not a multilayer nonlinear network, a merely
+bounded operator, or pointwise double-coset descent. In particular, boundedness alone would not
+suffice: the identity on infinite-dimensional `L²(G)` is equivariant but has no `L²` integral
+kernel. The unrestricted compact converse and the compact multilayer converse remain open.
+
 ## What the definitions mean
 
 ### Generic single layers and network telescopes
@@ -417,7 +462,9 @@ topological-group/Borel structures are explicit in the compact forward statement
   quotient descent assumes `MeasurableMul G` and `Measure.IsMulRightInvariant μ`; the normalized
   compact Haar theorem derives the latter. Arbitrary-layer forward statements additionally use
   the explicit integrability predicates described above.
-- Quotient `L²` spaces and their measures are left for the analytic version.
+- Quotient `L²` spaces use the pushforward measures `quotientMeasure ν H`; the restricted HS
+  converse additionally assumes joint measurability of multiplication and measurability of
+  inversion on `G`.
 
 ## Next proof milestones
 
@@ -425,16 +472,18 @@ topological-group/Borel structures are explicit in the compact forward statement
    range or structural hypotheses.
 2. Weaken explicit intermediate reachability to range-restricted hypotheses for non-surjective
    activations such as ReLU.
-3. Develop an `L²` compact formulation with quotient measures and appropriate integrable or
-   square-integrable hypotheses.
-4. Develop or import the quotient `L²` and Peter–Weyl infrastructure needed for a compact
-   converse, including convergent double-coset kernel reconstruction.
+3. Extend the restricted compact HS converse to merely bounded equivariant operators using
+   distributional or approximate-identity kernels, and construct a double-coset quotient measure
+   if a pointwise filter on `H \ G / K` is desired.
+4. Prove a compact multilayer converse under explicit layerwise or reachability hypotheses.
 5. Add the paper's vector/matrix-valued channels (Definition 7) to the concrete specializations.
 
 ## Building and checking
 
 The project pins Lean `v4.37.0` and Mathlib commit
-`863b4fa6ef1ceaa4cc239a10006b71955bb73dcd`.
+`863b4fa6ef1ceaa4cc239a10006b71955bb73dcd`. The analytic modules use TauCeti tag `v4.37.0`
+(resolved commit `8da081f38942c3b2b4930ac863f772106d6ef9d8`) for normalized Haar measure and the
+Hilbert–Schmidt/integral-kernel correspondence; the existing Mathlib pin is retained.
 
 ```sh
 lake build
