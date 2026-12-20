@@ -11,6 +11,10 @@ The project intentionally has several versions of the same ideas:
 - **finite**: readable scalar definitions using finite sums;
 - **compact**: scalar definitions using Haar integrals and explicit invariance/integrability predicates.
 
+The status and source references below track Lean commit
+`a1ae6f6809a69a4fc74987827dd5426787210f22`; the documented full build completed
+successfully with **19,923 jobs**.
+
 ## Read this first: proved versus not yet formalized
 
 **A Lean `theorem` is proved. A `def ... : Prop` only states a proposition.**
@@ -20,9 +24,9 @@ definitions in the project.
 
 | Result | Finite single layer | Finite multilayer | Compact single layer | Compact multilayer |
 |---|---|---|---|---|
-| Definitions | Done, scalar | Done, scalar | Done, function-level Haar formulation | Done, function-level Haar formulation |
+| Definitions | Done, scalar | Done, scalar | Done, function-level Haar formulation | Scalar function-level definitions and forward telescope; no converse wrapper/theorem |
 | Forward: convolution ⇒ equivariance | **Proved for arbitrary convolutional layers** | **Proved** | **Proved on integrable inputs** | **Proved on integrable activation sequences** |
-| Backward: equivariance ⇒ convolution | **Proved for linear `φ`; full layer with injective `σ`** | **Proved layerwise, by reachability, and by surjectivity; unrestricted version disproved** | **Proved for linear HS `T`; full `L²` layer with injective `σ` under explicit a.e. hypotheses** | Not formalized |
+| Backward: equivariance ⇒ convolution | **Proved for linear `φ`; full layer with injective `σ`; hypothesis counterexamples below** | **Proved layerwise, by reachability, and by surjectivity; unrestricted version disproved; full-layer square counterexample** | **Proved for linear HS `T`; full `L²` layer with injective `σ` under explicit a.e. hypotheses; circle identity shows HS is essential for the group converse** | **No converse wrapper/theorem; intentionally omitted as substantial future work** |
 
 The finite multilayer backward theorem assumes `LayerwiseLinear`, `LayerwiseInjective`, and
 `FullLayerEquivariant`. The last predicate requires each full layer `σ ℓ ∘ φ ℓ` to be equivariant
@@ -35,6 +39,19 @@ with `N.toGeneric.ActivationEquivariant`; the generic reachability development d
 `FullLayerEquivariant` from those hypotheses. The weaker `isConvolutional_of_reachable` makes the
 condition explicit as `∀ ℓ, Reachable N.toGeneric ℓ.castSucc`; it imposes no reachability condition
 on the final layer.
+
+Finite discrete groups are compact mathematically, but this does not turn the finite multilayer
+converse into a compact multilayer wrapper or theorem. **No compact multilayer wrapper/theorem for
+the converse is included.** The compact multilayer converse formalization is intentionally omitted
+as substantial future work, not merely an open proof awaiting a final lemma. The existing
+`Compact/Multilayer.lean` still provides the scalar function-level definitions and forward theorem
+listed above; those are not a compact multilayer converse.
+
+The new finite activation counterexamples also delimit the backward hypotheses: complex squaring
+shows that injectivity cannot be dropped even with separate full-layer equivariance, while the real
+ReLU example is end-to-end equivariant but explicitly not full-layer equivariant. A separate
+pointwise-square example shows why linear preactivations matter. The compact circle counterexample
+shows that boundedness and equivariance alone do not give an `L²` kernel or filter.
 
 The compact arbitrary-layer theorems retain normalized-Haar/probability antecedents from their
 paper-facing specifications, although their proofs use only the convolution equation and explicit
@@ -70,6 +87,7 @@ multilayer theorem, and the proof does not rely on a quotient Peter–Weyl decom
 | `CompactGroupCNN/Finite/ReachabilityConverse.lean` | §5, Theorem 1 reverse direction with explicit reachability | Finite converse using reachability at each `ℓ.castSucc` | **Converse proved with explicit intermediate reachability** |
 | `CompactGroupCNN/Finite/SurjectivityConverse.lean` | §5, Theorem 1 reverse direction with full-layer surjectivity | Surjectivity implies reachability, then applies the explicit-reachability converse | **Surjectivity converse proved as a corollary** |
 | `CompactGroupCNN/Finite/EndToEndCounterexample.lean` | §3, Definition 3 versus §5, Theorem 1 reverse direction | Explicit two-layer network over `Multiplicative (ZMod 2)` | **Unrestricted end-to-end converse disproved** |
+| `CompactGroupCNN/Finite/ActivationCounterexamples.lean` | §5, Theorem 1 hypotheses; Definition 1 linear preactivations | Complex square and real ReLU networks, plus a pointwise complex-square map | **Linearity, injectivity, full-layer, and end-to-end distinctions proved; full-layer ReLU converse not settled** |
 | `CompactGroupCNN/Compact/Convolution.lean` | §1, equation (1); §4, equation (6); §5 forward proof | Haar-integral convolution, bi-invariance, integrability, quotient descent | **Right invariance, descent, and equivariance proved** |
 | `CompactGroupCNN/Compact/SingleLayer.lean` | §5, scalar compact single-layer specialization | Compact layer, convolutional predicate, concrete integral filter layer | **Forward direction proved on integrable inputs** |
 | `CompactGroupCNN/Compact/Multilayer.lean` | §3, Definition 3; §5, Definition 5 and Theorem 1 | Compact scalar network telescope and convolutional predicate | **Forward direction proved on integrable activation sequences** |
@@ -79,6 +97,7 @@ multilayer theorem, and the proof does not rely on a quotient Peter–Weyl decom
 | `CompactGroupCNN/Compact/GroupHSConverse.lean` | Group case of the restricted §5 converse | Hilbert–Schmidt kernel extraction and reconstruction of an `L²` convolution filter on `G` | **Proved** |
 | `CompactGroupCNN/Compact/QuotientHSConverse.lean` | Restricted analytic form of §5, Theorem 1 | Quotient HS kernel descent, a.e. bi-invariant filter, and pulled-back convolution representation | **Proved for one linear HS layer** |
 | `CompactGroupCNN/Compact/InjectiveHSConverse.lean` | §5 reverse direction with pointwise activation | Full `L²` layer, a.e. pointwise activation, and injective cancellation | **Proved for one HS preactivation layer with injective `σ`** |
+| `CompactGroupCNN/Compact/HSCounterexample.lean` | §5 restricted converse; necessity of the Hilbert–Schmidt hypothesis | Circle `L²` space, Fourier basis, identity operator, and product/convolution kernels | **Infinite-dimensional non-HS identity with no `L²` product kernel or convolution filter proved** |
 
 ## What is actually proved
 
@@ -143,8 +162,10 @@ network constructed from double-coset filters.
 These are scalar finite-group versions of the forward direction of Theorem 1. The single-layer,
 layerwise multilayer, explicit-reachability, and full-layer-surjectivity converses are proved
 separately below. The unrestricted end-to-end multilayer converse is disproved by the counterexample
-below; unrestricted compact converses remain unformalized, while the restricted Hilbert–Schmidt
-single-layer converse is described below.
+below, and the activation counterexamples delineate the injectivity, full-layer, and linearity
+hypotheses. The unrestricted compact single-layer converse remains unformalized; the restricted
+Hilbert–Schmidt single-layer converse and its circle counterexample are described below. The
+compact multilayer converse is intentionally omitted as substantial future work.
 
 ### Finite linear single-layer converse
 
@@ -194,7 +215,10 @@ cancels `σ` pointwise; no linearity of `σ` is needed.
 Thus the full layer may be nonlinear, but `phi` remains complex-linear and `σ` must be injective.
 Noninjective activations such as ordinary ReLU are not covered. The end-to-end multilayer converse
 is false without additional reachability or layerwise hypotheses, as the counterexample below
-shows: equivariance of generated activation sequences does not isolate the internal layers.
+shows: equivariance of generated activation sequences does not isolate the internal layers. The
+complex-square example below further shows that injectivity cannot be dropped even when separate
+full-layer equivariance holds; the real ReLU example does not settle the full-layer ReLU question
+because its full layer is not equivariant.
 
 ### Finite layerwise multilayer converse
 
@@ -213,7 +237,9 @@ The resulting family of filters is exactly the witness required by the existing
 
 This is a **layerwise multilayer backward theorem**. It does not derive the same conclusion from
 end-to-end `N.toGeneric.ActivationEquivariant` alone; the next section gives a counterexample
-showing that this stronger claim is false without additional hypotheses.
+showing that this stronger claim is false without additional hypotheses. The square activation
+counterexample after it shows that the conclusion also fails when `LayerwiseInjective` is dropped,
+even if `LayerwiseLinear` and separate `FullLayerEquivariant` both hold.
 
 ### Finite end-to-end counterexample
 
@@ -246,6 +272,92 @@ Thus end-to-end activation equivariance does **not** imply convolutionality with
 reachability or layerwise hypotheses, even with linear preactivation maps and injective nonlinear
 activations. This does not contradict `isConvolutional_of_fullLayerEquivariant`, because the
 counterexample fails that theorem's `FullLayerEquivariant` hypothesis.
+
+### Finite activation counterexamples
+
+The next three examples use the same two-element group `G = Multiplicative (ZMod 2)`, with
+nontrivial element `g` and trivial subgroups. The two network examples have two layers and use the
+linear preactivations
+
+```text
+phi0 = 0
+phi1(f)(x) = f(1) - f(g)
+```
+
+(with real-valued analogues in the ReLU example). The output of `phi1` is constant in `x`; this
+makes the translation calculation explicit.
+
+#### Complex square activation
+
+Take complex scalars and the pointwise activation `σ(z) = z²`. Both preactivations are
+complex-linear, but `σ` is not injective: `1² = (-1)²` although `1 ≠ -1`. The first full layer is
+constant zero and hence equivariant. For the second full layer, translation by `g` swaps the two
+input evaluations, so
+
+```text
+phi1 (inducedAction g f) = -phi1 f.
+```
+
+The output of `phi1` is constant, so the induced action on that output is trivial, and squaring
+kills the sign:
+
+```text
+σ (phi1 (inducedAction g f)) = (-phi1 f)² = (phi1 f)² = σ (phi1 f).
+```
+
+Thus each full layer `σ ∘ phi` is equivariant **separately**; this is the strong
+`FullLayerEquivariant` hypothesis, not just equivariance of generated activation sequences.
+End-to-end `ActivationEquivariant` also holds: `phi0 = 0` and `σ(0) = 0` force every post-input
+activation to be the constant zero function, which is invariant under every induced action.
+
+Nevertheless, the network is not convolutional. Its second preactivation `phi1` is not equivariant,
+whereas every quotient convolution layer is equivariant, so no family of double-coset filters can
+represent the network. Consequently, layerwise linearity, separate full-layer equivariance, and
+end-to-end equivariance do not imply convolutionality when injectivity is dropped. This proves that
+the injectivity hypothesis of the full-layer multilayer converse cannot be removed.
+
+Lean correspondence: `CompactGroupCNN/Finite/ActivationCounterexamples.lean`, namespace
+`SquareActivation`, proves `squareNet_layerwiseLinear`, `squareNet_fullLayerEquivariant`,
+`squareNet_activationEquivariant`, `sigmaSq_not_injective`,
+`squareNet_not_layerwiseInjective`, and `squareNet_notIsConvolutional`. The separate layer proofs
+are `fullLayer0_equivariant` and `fullLayer1_equivariant`.
+
+#### Real ordinary ReLU activation
+
+Now take real scalars and ordinary ReLU, `σ(z) = max z 0`, with the same preactivation formulas
+`phi0R = 0` and `phi1R(f)(x) = f(1) - f(g)`. These preactivations are real-linear, and ReLU is
+noninjective. The same zero-collapse argument as above proves end-to-end activation equivariance:
+all post-input activations are constant zero. Since `phi1R` is not equivariant while convolution
+is equivariant, the network is again non-convolutional.
+
+This ReLU network is **not full-layer equivariant**. For example, choose a real input function with
+value `0` at the identity coset and `1` at the coset of `g`. Evaluating the two sides of the
+full-layer equivariance equation at the identity coset gives `ReLU(1) = 1` on one side and
+`ReLU(-1) = 0` on the other. Translation negates the difference preactivation, but ReLU does not
+kill that sign. Therefore this example does **not** settle the full-layer ReLU converse: it fails
+the full-layer equivariance hypothesis, so it neither proves nor disproves that converse for
+networks satisfying it.
+
+Lean correspondence: in the same file, namespace `ReLUActivation`, proves
+`reluNet_layerwiseLinear`, `reluNet_activationEquivariant`, `reluNet_notIsConvolutional`,
+`sigmaReLU_not_injective`, `relu_fullLayer1_not_equivariant`, and
+`reluNet_not_fullLayerEquivariant`. The real statements are stated directly because the general
+`LayerwiseLinear`, `LayerwiseInjective`, and `FullLayerEquivariant` predicates in the finite
+converse development are specialized to `ℂ`.
+
+#### Pointwise complex square as a nonlinear map
+
+Consider the map `S(f)(x) = (f(x))²` on complex-valued functions. It is equivariant because the
+induced action commutes with every pointwise operation. It is not convolutional: for a fixed
+filter, quotient convolution is linear in `f`, while `S(2f) = 4S(f)`, which is not `2S(f)` for a
+nonzero `f`. Hence no double-coset filter represents `S` as quotient convolution.
+
+The paper's Definition 1 assumes linear preactivations. This example therefore does not contradict
+its converse theorems; it shows that equivariance alone is insufficient if the linearity assumption
+on the layer map is abandoned.
+
+Lean correspondence: `CompactGroupCNN/Finite/ActivationCounterexamples.lean`, namespace
+`PointwiseSquare`, proves `pointwise_sq_equivariant` and `pointwise_sq_not_convolutional`.
 
 ### Finite explicit reachability
 
@@ -372,7 +484,9 @@ transformed activation sequences; these hypotheses supply exactly the integrabil
 layer. The proof does not extend arbitrary layer maps to nonintegrable inputs.
 
 These are function-level scalar compact-group versions of the forward direction. They are not an
-`L²` theorem and do not formalize the compact converse.
+`L²` theorem and do not formalize the compact converse. In particular, the multilayer forward
+theorem is not a compact multilayer converse wrapper/theorem; that backward formalization is
+intentionally omitted as substantial future work.
 
 ### Restricted compact Hilbert–Schmidt converse
 
@@ -408,9 +522,11 @@ This linear theorem is **not** the paper's Theorem 1 verbatim. It covers one lin
 Hilbert–Schmidt layer with `L²` filters and almost-everywhere equalities. The next subsection
 describes the separate injective-activation corollary. Neither result covers a multilayer
 network, a merely bounded operator, or pointwise double-coset descent. In particular, boundedness
-alone would not suffice: the identity on infinite-dimensional `L²(G)` is equivariant but has no
-`L²` integral kernel. The unrestricted compact converse and the compact multilayer converse
-remain open.
+alone would not suffice: the circle counterexample below proves that the identity on
+infinite-dimensional `L²(G)` is equivariant but has no `L²` integral kernel or convolution filter.
+A bounded-operator converse with distributional filters remains unformalized; the `L²`-filter
+version is ruled out by the circle counterexample. The compact multilayer converse is
+intentionally omitted as substantial future work, not merely an open proof.
 
 ### Compact injective-activation corollary
 
@@ -448,7 +564,55 @@ so the linear converse applies. The conclusion is
 for every `f`. No linearity or measurability of `σ` is needed beyond these hypotheses; the
 analytic requirements are carried by `A` landing in `L²` and by the two displayed assumptions.
 This remains a single-layer result, and noninjective activations such as ordinary ReLU are still
-not covered.
+not covered. The finite real ReLU example above does not change this qualification: it is not
+full-layer equivariant and therefore does not settle a full-layer ReLU converse.
+
+### Compact Hilbert–Schmidt counterexample on the circle
+
+Let `T > 0`, let `G = Multiplicative (AddCircle T)`, and let `ν = TauCeti.haarProb G` be normalized
+Haar measure. Put `E = Lp ℂ 2 ν`. The Fourier basis `AddCircle.fourierBasis` is a Hilbert basis of `E`
+indexed by `ℤ`. Since `ℤ` is infinite, `E` is infinite-dimensional. Consider the identity operator
+`id : E →L[ℂ] E`. It has operator norm `1` and commutes with `leftRegularLp ℂ G g` for every `g`;
+it is therefore a bounded, translation-equivariant operator. Nevertheless,
+
+```text
+schattenGauge 2 id = ∞.
+```
+
+Thus the identity is not Hilbert–Schmidt. The module also proves that no product kernel
+`K : Lp ℂ 2 (ν.prod ν)` satisfies `integralOperatorL2 ν ν K = id`, and that there is no
+`χ : G → ℂ` with `MemLp χ 2 ν` such that
+
+```text
+IsKernelOperatorL2 id (fun p : G × G => χ (p.2⁻¹ * p.1)).
+```
+
+In other words, neither an `L²` product kernel nor an `L²` convolution filter represents the
+identity. This is a concrete bounded equivariant operator for which the Hilbert–Schmidt hypothesis
+in the group converse cannot be dropped.
+
+The Fourier/Parseval calculation explains the obstruction. In Fourier coordinates, convolution
+with `χ` acts by multipliers `hatχ(n)`, while the identity has multiplier `1` at every `n : ℤ`.
+An `L²` convolution filter representing the identity would therefore force `hatχ(n) = 1` for all
+`n`. Parseval would then give
+
+```text
+‖χ‖₂² = ∑ n : ℤ, |hatχ(n)|² = ∑ n : ℤ, 1 = ∞,
+```
+
+contradicting `χ ∈ L²(G)`. Distributionally, the required convolution kernel is the Dirac mass at
+the identity, not an `L²` function. This multiplier calculation is the mathematical interpretation
+of the counterexample; the Lean proofs use infinite-dimensionality and the general
+Hilbert–Schmidt/integral-kernel correspondence rather than formalizing a separate Fourier/Parseval
+argument.
+
+Lean correspondence: `CompactGroupCNN/Compact/HSCounterexample.lean` proves
+`not_finiteDimensional_Lp_two_circleGroup`, `norm_id_circleGroup`,
+`id_commutes_leftRegularLp_circleGroup`, `schattenGauge_two_id_circleGroup`,
+`not_exists_integralOperatorL2_eq_id_circleGroup`, and
+`not_exists_memLp_isKernelOperatorL2_id_circleGroup`. Its
+`measurePreserving_inv_mul_circleGroup` theorem supplies the measure-preserving bridge from a
+convolution filter to a product kernel.
 
 ## What the definitions mean
 
@@ -511,22 +675,30 @@ topological-group/Borel structures are explicit in the compact forward statement
 ## Next proof milestones
 
 1. Extend the single-layer converse to noninjective activations such as ReLU using additional
-   range or structural hypotheses.
+   range or structural hypotheses. Investigate the full-layer ReLU converse separately: the new
+   real ReLU example is end-to-end equivariant but not full-layer equivariant, so it does not
+   settle that question; the complex-square example shows why injectivity cannot simply be dropped.
 2. Weaken explicit intermediate reachability to range-restricted hypotheses for non-surjective
    activations such as ReLU.
-3. Extend the restricted compact HS converse to merely bounded equivariant operators using
+3. Extend the restricted compact HS converse beyond Hilbert–Schmidt operators only with suitable
    distributional or approximate-identity kernels, and construct a double-coset quotient measure
-   if a pointwise filter on `H \ G / K` is desired.
-4. Prove a compact multilayer converse under explicit layerwise or reachability hypotheses.
-5. Add the paper's vector/matrix-valued channels (Definition 7) to the concrete specializations.
+   if a pointwise filter on `H \ G / K` is desired. The circle identity counterexample rules out
+   an `L²` filter for merely bounded equivariant operators; a Fourier/Parseval formalization of
+   that multiplier obstruction is also future work.
+4. Add the paper's vector/matrix-valued channels (Definition 7) to the concrete specializations.
+
+Compact multilayer converse formalization is intentionally omitted from the current scope because
+it is substantial work. Finite discrete groups are compact mathematically, but no compact
+wrapper/theorem is included.
 
 ## LaTeX companion
 
 The [compiled mathematical companion](latex/kondor-trivedi.pdf) covers the generic,
 finite, and compact formalizations, including the restricted Hilbert–Schmidt
-converse and a classical circle/Fourier interpretation. Its
-[LaTeX source](latex/kondor-trivedi.tex) links each principal declaration to the
-exact source lines at Lean commit `d34cd5d412aef9101583e1f025862cc723181f4c`.
+converse, the activation and circle counterexamples, and a classical circle/Fourier interpretation.
+Its [LaTeX source](latex/kondor-trivedi.tex) links each principal declaration to the
+exact source lines at Lean commit
+[`a1ae6f6809a69a4fc74987827dd5426787210f22`](https://github.com/adrian-valente/proofs/commit/a1ae6f6809a69a4fc74987827dd5426787210f22).
 
 Build the PDF with [Tectonic](https://tectonic-typesetting.github.io/):
 
@@ -544,6 +716,10 @@ The project pins Lean `v4.37.0` and Mathlib commit
 `863b4fa6ef1ceaa4cc239a10006b71955bb73dcd`. The analytic modules use TauCeti tag `v4.37.0`
 (resolved commit `8da081f38942c3b2b4930ac863f772106d6ef9d8`) for normalized Haar measure and the
 Hilbert–Schmidt/integral-kernel correspondence; the existing Mathlib pin is retained.
+
+At the documented Lean commit `a1ae6f6809a69a4fc74987827dd5426787210f22`, the full `lake build`
+passed with **19,923 jobs**, including the new activation and Hilbert–Schmidt counterexample
+modules.
 
 ```sh
 lake build
