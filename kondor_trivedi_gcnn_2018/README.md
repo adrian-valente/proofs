@@ -520,6 +520,24 @@ topological-group/Borel structures are explicit in the compact forward statement
 4. Prove a compact multilayer converse under explicit layerwise or reachability hypotheses.
 5. Add the paper's vector/matrix-valued channels (Definition 7) to the concrete specializations.
 
+## LaTeX companion
+
+The [compiled mathematical companion](latex/kondor-trivedi.pdf) covers the generic,
+finite, and compact formalizations, including the restricted Hilbert–Schmidt
+converse and a classical circle/Fourier interpretation. Its
+[LaTeX source](latex/kondor-trivedi.tex) links each principal declaration to the
+exact source lines at Lean commit `d34cd5d412aef9101583e1f025862cc723181f4c`.
+
+Build the PDF with [Tectonic](https://tectonic-typesetting.github.io/):
+
+```sh
+cd latex
+tectonic kondor-trivedi.tex
+```
+
+The PDF is checked in; TeX intermediate files are ignored. If the Lean sources
+change, update the permalink and declaration line ranges before rebuilding.
+
 ## Building and checking
 
 The project pins Lean `v4.37.0` and Mathlib commit

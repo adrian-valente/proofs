@@ -1,0 +1,83 @@
+\clearpage
+\section{Formalization scope and proof audit}
+\label{sec:scope}
+
+\subsection{Claim-by-claim audit}
+
+The statuses below describe the Lean project at the permalink in this document,
+not the paper's aspirations or the full contents of its dependencies.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Paper result or theme} & \textbf{Status} & \textbf{Exact scope and qualification} \\
+\midrule
+Actions, equivariance, generic layers and networks & Proved &
+Induced-action laws, pointwise and composition lemmas, injective cancellation, dependent telescopes, and generic forward induction. \\
+Finite quotient convolution and forward direction & Proved, scalar &
+Coset lifts, double-coset filters, unnormalized equation (8), concrete and arbitrary layers, and multilayer forward direction. Reduced equations (9)--(12) and the projection operation are not separately formalized. \\
+Finite linear single-layer converse & Proved &
+Complex-linear equivariant maps are represented by double-coset filters using the delta-basis proof and the $|H|^{-1}$ normalization. \\
+Finite full-layer and multilayer converses & Restricted &
+Preactivations must be linear and activations injective. Multilayer results assume separate full-layer equivariance, intermediate reachability, or full-layer surjectivity. ReLU is not covered. \\
+End-to-end multilayer converse & Counterexample &
+The strongest reading from end-to-end activation equivariance alone is disproved by an explicit two-layer network, even with linear preactivations and injective nonlinear activations. \\
+Finite Fourier convolution & Partial &
+The unnormalized matrix identity is proved for functions on the group. Quotient-sparsity Proposition~1, quotient convolution cases, and the Appendix~E Schur/isotypic route are not formalized. \\
+Compact Haar convolution and forward direction & Partial &
+Function-level scalar formulas, quotient descent, and forward theorems on explicitly integrable inputs or activation sequences. These are not $L^2$ operator-boundedness theorems. \\
+Compact linear single-layer converse & Restricted &
+One continuous linear Hilbert--Schmidt map between quotient $L^2$ spaces, with pushforward Haar measures and translation equivariance. The filter is $L^2$ on $G$, bi-invariant almost everywhere, and the output formula is pulled back to $G$. \\
+Compact injective-activation corollary & Restricted &
+One full $L^2$ layer $A=\sigma\circ T$ almost everywhere, injective $\sigma$, Hilbert--Schmidt $T$, and full-layer $L^2$ equivariance. Linear equivariance of $T$ is derived. Single layer only; ReLU is not covered. \\
+Vector/matrix channels, Definition~7 & Not formalized &
+The generic telescope allows varying channel types, but every concrete finite and compact convolution specialization is scalar. \\
+Paper Section~6 examples & Not formalized &
+No Lean development of the circle/SO(2), spherical/SO(3), or message-passing/$S_n$ examples is included. Section~7's circle passage is classical interpretation only. \\
+Appendices A--C background & Partial &
+The project uses Mathlib and TauCeti rather than formalizing all background. Coset-lift Lemma~1 is partly present; the remaining representation-theoretic lemmas are not a separate development. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{What the compact converse does not claim}
+
+The analytic theorem does not construct a pointwise function on
+$H\backslash G/K$ or a measure on that quotient. Its filter lives on $G$, and for
+each $h\in H$ and $k\in K$ the relevant invariance holds outside a null set that
+may depend on $h$ or $k$. For uncountable subgroups this does not automatically
+produce one conull set working simultaneously for every group element. The output
+is therefore compared after pullback along $G\to G/K$.
+
+Hilbert--Schmidt is essential to the proved kernel representation. A merely
+bounded equivariant operator need not have an $L^2$ integral kernel: the identity
+on infinite-dimensional $L^2(G)$ is the standard counterexample. The proof also
+does not use a quotient Peter--Weyl decomposition; it uses the general
+Hilbert--Schmidt/kernel correspondence, diagonal kernel invariance, and Haar
+averaging descent.
+
+\subsection{Next proof milestones}
+\begin{enumerate}[leftmargin=1.8em]
+  \item Extend single-layer converses to noninjective activations such as ReLU
+  using additional range or structural hypotheses.
+  \item Weaken explicit intermediate reachability to range-restricted hypotheses
+  for non-surjective activations.
+  \item Extend the compact converse beyond Hilbert--Schmidt operators using
+  distributional or approximate-identity kernels, and construct a double-coset
+  quotient measure if a pointwise filter on $H\backslash G/K$ is desired.
+  \item Prove a compact multilayer converse under explicit layerwise or
+  reachability hypotheses.
+  \item Add the paper's vector/matrix-valued channels and its quotient Fourier
+  and Section~6 examples.
+\end{enumerate}
+
+\subsection{Verification at the documented revision}
+At commit \texttt{d34cd5d412aef9101583e1f025862cc723181f4c}, \texttt{lake build}
+passed with 19{,}451 jobs. A scan of project sources found no
+\texttt{sorry}, \texttt{admit}, \texttt{axiom}, or \texttt{unsafe}; axiom checks
+on the headline theorems reported only \texttt{propext},
+\texttt{Classical.choice}, and \texttt{Quot.sound}. The analytic dependency is
+TauCeti tag \texttt{v4.37.0}, resolved to commit
+\texttt{8da081f38942c3b2b4930ac863f772106d6ef9d8}.

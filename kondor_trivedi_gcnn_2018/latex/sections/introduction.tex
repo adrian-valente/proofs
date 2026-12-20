@@ -1,0 +1,76 @@
+\section{Introduction}
+
+The paper by Kondor and Trivedi asks when a neural network equivariant to a
+group action is necessarily convolutional, and proves the converse direction for
+compact groups under the paper's architectural assumptions. The Lean project
+formalizes selected parts of
+\href{https://arxiv.org/abs/1802.03690}{arXiv:1802.03690} rather than transcribing
+the whole paper. Its development has three layers:
+\begin{itemize}[leftmargin=1.5em]
+  \item a \emph{generic} layer in which group actions, layer maps, and pointwise
+  nonlinearities are composed;
+  \item a \emph{finite} development in which quotient convolution is a finite sum
+  and linear converses can be proved by evaluating on delta functions;
+  \item a \emph{compact} development in which convolution uses Haar integrals and
+  the converse requires analytic hypotheses on an operator between $L^2$ spaces.
+\end{itemize}
+These layers should not be conflated. In particular, the compact converse proved
+here is a single-layer Hilbert--Schmidt theorem with almost-everywhere
+conclusions, not the paper's unrestricted multilayer Theorem~1.
+
+\begin{notation}[Cosets, actions, and measures]
+Throughout, $G$ is a group and $H,K\leq G$. Mathlib's $G\mathbin{/}H$ denotes
+\emph{left} cosets, with quotient map $\pi_H:G\to G/H$. Thus a function on $G$
+descends to $G/H$ when it is invariant under \emph{right} multiplication by $H$.
+The double-coset space is written $H\backslash G/K$. The induced action on
+functions is
+\[
+  (\lambda_g f)(x)=f(g^{-1}\cdot x).
+\]
+In the compact analytic sections, $\nu$ is normalized Haar probability on $G$,
+$\nu_H=(\pi_H)_*\nu$ and $\nu_K=(\pi_K)_*\nu$ are its pushforwards, and
+$L^2_H=L^2(G/H,\nu_H;\C)$, $L^2_K=L^2(G/K,\nu_K;\C)$.
+\end{notation}
+
+Two distinctions organize the document.
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Forward versus converse.} The forward direction constructs an
+  equivariant network from convolutional layers. The converse reconstructs
+  filters from equivariance and needs additional linearity, analytic, or
+  reachability hypotheses.
+  \item \textbf{Layerwise versus end-to-end.} Equivariance of every full layer is
+  stronger than equivariance of activation sequences generated from the network
+  input. The formalization proves both the forward implication and a finite
+  counterexample showing why this distinction matters for the converse.
+\end{enumerate}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+\textbf{Paper theme} & \textbf{Section} & \textbf{Formalized content} \\
+\midrule
+Actions and networks & 2 & Induced actions, equivariance algebra, dependent network telescopes, forward induction \\
+Finite convolution & 3 & Coset lifts, double-coset filters, finite forward theorems, group Fourier identity \\
+Finite converse & 4 & Delta-basis filter reconstruction and injective activations \\
+Multilayer converse & 5 & Layerwise theorem, counterexample, reachability and surjectivity repairs \\
+Compact forward & 6 & Haar convolution, quotient descent, integrable-input forward theorems \\
+Compact converse & 7 & Quotient $L^2$ setup, Hilbert--Schmidt converse, circle interpretation, injective corollary \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{How to read the Lean links}
+
+Every blue declaration name links to coherent source lines, including the proof,
+at the fixed Lean commit
+\begin{center}
+\small\texttt{d34cd5d412aef9101583e1f025862cc723181f4c}.
+\end{center}
+References marked \textsf{[TauCeti]} link directly to the pinned analytic
+dependency at commit
+\begin{center}
+\small\texttt{8da081f38942c3b2b4930ac863f772106d6ef9d8}.
+\end{center}
+A Lean \texttt{theorem} is proved; a definition returning a \texttt{Prop} is only
+a specification unless a separate theorem proves it. All declarations named
+\texttt{forwardStatement} in this project are proved theorems.

@@ -1,0 +1,86 @@
+\section{The finite single-layer converse}
+
+\subsection{Reconstructing a filter from a delta function}
+
+\begin{theorem}[Finite linear single-layer converse]
+Let $G$ be finite and let
+$\varphi:(G/H\to\C)\to_{\C}(G/K\to\C)$ be complex-linear. If $\varphi$ is
+equivariant, then there is a filter $\chi:H\backslash G/K\to\C$ such that
+\[
+  \varphi(f)(uK)=\sum_{v\in G}f\big((uv^{-1})H\big)\,\chi(HvK)
+  \qquad\text{for all }f,u.
+\]
+This is \leanref{finite_singleLayer_converse}{Finite/Converse}{152-L191}.
+\end{theorem}
+
+The proof is a delta-basis reconstruction, not the paper's Fourier--Schur
+argument. Point evaluation is available because the spaces are finite-dimensional.
+
+\begin{proof}
+\textbf{1. Evaluate on the identity-coset delta.} Let $\delta_H$ be
+\leanref{identityLeftCosetDelta}{Finite/Converse}{13-L15}, the function equal to
+$1$ at $1H$ and $0$ elsewhere. Define the raw kernel
+\[
+  c(u)=\varphi(\delta_H)(uK),
+\]
+which is \leanref{converseKernelValue}{Finite/Converse}{45-L47}.
+
+\textbf{2. Prove bi-invariance.} Right-$K$ invariance
+$c(uk)=c(u)$ follows because $uK$ is the output quotient; see
+\leanref{converseKernelValue_mul_right}{Finite/Converse}{49-L53}.
+For $h\in H$, the delta is invariant under $\lambda_h$ by
+\leanref{inducedAction_identityLeftCosetDelta_of_mem}{Finite/Converse}{17-L31}.
+Equivariance therefore gives $c(hu)=c(u)$, proved as
+\leanref{converseKernelValue_mul_left}{Finite/Converse}{55-L63}.
+Thus $c$ descends to $H\backslash G/K$ using
+\leanref{descendDoubleCoset}{Finite/Converse}{33-L39}.
+
+\textbf{3. Expand an arbitrary input in translated deltas.} The counting lemma
+\leanref{sum_mul_inducedAction_identityLeftCosetDelta}{Finite/Converse}{73-L123}
+observes that exactly $|H|$ group representatives give the same left coset.
+Consequently
+\leanref{eq_normalized_sum_inducedAction_identityLeftCosetDelta}{Finite/Converse}{125-L137}
+proves
+\[
+  f=|H|^{-1}\sum_{v\in G}f(vH)\,\lambda_v\delta_H.
+\]
+Applying linearity and equivariance yields
+\leanref{linearMap_apply_eq_normalized_sum}{Finite/Converse}{139-L150}:
+\[
+  \varphi(f)(uK)=|H|^{-1}\sum_{v\in G}f(vH)\,c(v^{-1}u).
+\]
+
+\textbf{4. Reindex and descend.} Put $w=v^{-1}u$, so $v=uw^{-1}$, and define
+$\chi(HwK)=|H|^{-1}c(w)$. The resulting sum is exactly the project's unnormalized
+\texttt{quotientConvolution}.
+\end{proof}
+
+\begin{remark}[Why the factor $|H|^{-1}$ appears]
+The convolution definition sums over every $v\in G$, whereas the delta expansion
+has one term for each group representative and hence counts each input coset
+$|H|$ times. The normalization is absorbed into the reconstructed filter. It is
+not an extra analytic hypothesis.
+\end{remark}
+
+\subsection{Adding an injective pointwise activation}
+
+\begin{corollary}[Finite full-layer converse with injective activation]
+Let $\varphi$ be complex-linear and let $\sigma:\C\to\C$ be injective. If the full
+layer $M_\sigma\circ\varphi$ is equivariant, then the same filter conclusion holds
+for $\varphi$; moreover, the full layer equals $M_\sigma$ applied to the concrete
+quotient convolution layer. These are
+\leanref{finite_singleLayer_injectiveActivation_converse}{Finite/InjectiveConverse}{13-L21}
+and
+\leanref{finite_singleLayer_injectiveActivation_converse_layer}{Finite/InjectiveConverse}{23-L37}.
+\end{corollary}
+
+\begin{proof}
+Cancel $\sigma$ using
+\leanref{equivariant_of_pointwise_comp_injective}{Core/Basic}{46-L53}, apply the
+linear converse, and compose the representing equality with $\sigma$.
+\end{proof}
+
+The preactivation map must still be linear, and $\sigma$ must be injective.
+Arbitrary nonlinear equivariant maps are not covered; for example, a nonzero
+constant map is equivariant but is not linear. Ordinary ReLU is noninjective and
+is outside this corollary.

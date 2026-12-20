@@ -1,0 +1,92 @@
+\section{Generic actions, layers, and networks}
+
+\subsection{The induced action and equivariance}
+
+\begin{definition}[Induced action and equivariance]
+For a group $G$ acting on $X$, the formalization defines
+\leanref{inducedAction}{Core/Basic}{11-L12} by
+\[
+  (\lambda_g f)(x)=\texttt{inducedAction g f x}=f(g^{-1}\cdot x).
+\]
+A map $\varphi:(X\to R)\to(Y\to S)$ is
+\leanref{Equivariant}{Core/Basic}{14-L16} when
+\[
+  \varphi(\lambda_g f)=\lambda_g(\varphi f)
+  \qquad(g\in G,\ f:X\to R).
+\]
+A pointwise nonlinearity is \leanref{pointwise}{Core/Basic}{18-L19},
+$(M_\sigma f)(x)=\sigma(f(x))$.
+\end{definition}
+
+The inverse in $\lambda_g$ is what makes $g\mapsto\lambda_g$ a left action:
+\leanref{inducedAction_one}{Core/Basic}{21-L24} and
+\leanref{inducedAction_mul}{Core/Basic}{26-L29} prove
+$\lambda_1f=f$ and $\lambda_{gh}f=\lambda_g(\lambda_hf)$.
+Every pointwise map, with no continuity or linearity assumption, is equivariant
+by \leanref{pointwise_equivariant}{Core/Basic}{31-L36}; equivariant maps compose
+by \leanref{Equivariant.comp}{Core/Basic}{38-L44}.
+
+The converse direction uses the following cancellation observation.
+
+\begin{lemma}[Injective activation cancellation]
+If $\sigma$ is injective and $M_\sigma\circ\varphi$ is equivariant, then $\varphi$
+is equivariant. This is
+\leanref{equivariant_of_pointwise_comp_injective}{Core/Basic}{46-L53}.
+\end{lemma}
+
+\begin{proof}
+Apply $\sigma$ to both sides of the desired equality. The full-layer equivariance
+hypothesis says that the resulting values agree; injectivity cancels $\sigma$.
+No linearity or measurability of $\sigma$ is needed.
+\end{proof}
+
+\subsection{A dependent telescope of layers}
+
+\begin{definition}[Generic layer and network]
+A \leanref{Layer}{Network/Generic}{11-L15} consists of a preactivation map
+$\varphi:(X\to V)\to(Y\to W)$ and a pointwise map $\sigma:W\to W$; its full map is
+\leanref{Layer.apply}{Network/Generic}{23-L24}, $M_\sigma\circ\varphi$.
+
+An $L$-layer \leanref{Network}{Network/Generic}{34-L39} is a dependent telescope:
+index types $X_\ell$ and channel types $V_\ell$ for $0\leq\ell\leq L$, group
+actions on each $X_\ell$, and maps
+\[
+  \varphi_\ell:(X_\ell\to V_\ell)\to(X_{\ell+1}\to V_{\ell+1}),
+  \qquad
+  \sigma_\ell:V_{\ell+1}\to V_{\ell+1}
+  \quad(0\leq\ell<L).
+\]
+The relation \leanref{Network.IsActivation}{Network/Generic}{45-L48} says that
+$f_0=\mathrm{input}$ and
+$f_{\ell+1}=M_{\sigma_\ell}(\varphi_\ell(f_\ell))$ at every layer.
+\end{definition}
+
+The telescope permits different index and channel types at different depths.
+The concrete finite and compact specializations below are nevertheless scalar.
+
+\begin{definition}[Two notions of network equivariance]
+\leanref{Network.LayerEquivariant}{Network/Generic}{56-L60} requires every
+preactivation map $\varphi_\ell$ to be equivariant.
+\leanref{Network.ActivationEquivariant}{Network/Generic}{50-L54} instead compares
+\emph{valid activation sequences}: transforming the input and then running the
+network gives the transformed activations at every depth. Section~5 separates
+these from equivariance of each full layer $M_{\sigma_\ell}\circ\varphi_\ell$ on
+arbitrary inputs.
+\end{definition}
+
+\begin{theorem}[Generic forward direction]
+For one layer, equivariance of $\varphi$ implies equivariance of
+$M_\sigma\circ\varphi$ for arbitrary $\sigma$; this is
+\leanref{Layer.forwardStatement}{Network/Generic}{26-L30}.
+For a network, \texttt{LayerEquivariant} implies
+\texttt{ActivationEquivariant}; this is
+\leanref{Network.forwardStatement}{Network/Generic}{62-L69}.
+\end{theorem}
+
+\begin{proof}
+The one-layer statement is composition of equivariant maps. For the network,
+induct on the dependent \texttt{Fin} telescope. The input layer is immediate;
+at the successor layer, rewrite both activation equations, apply the induction
+hypothesis and equivariance of $\varphi_\ell$, and finish with pointwise
+equivariance of $\sigma_\ell$. No nonlinearity hypothesis is required.
+\end{proof}
