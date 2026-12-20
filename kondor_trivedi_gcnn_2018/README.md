@@ -22,7 +22,7 @@ definitions in the project.
 |---|---|---|---|---|
 | Definitions | Done, scalar | Done, scalar | Done, function-level Haar formulation | Done, function-level Haar formulation |
 | Forward: convolution ⇒ equivariance | **Proved for arbitrary convolutional layers** | **Proved** | **Proved on integrable inputs** | **Proved on integrable activation sequences** |
-| Backward: equivariance ⇒ convolution | **Proved for linear `φ`; full layer with injective `σ`** | **Proved layerwise, by reachability, and by surjectivity; unrestricted version disproved** | **Proved only in the restricted linear Hilbert–Schmidt `L²` formulation** | Not formalized |
+| Backward: equivariance ⇒ convolution | **Proved for linear `φ`; full layer with injective `σ`** | **Proved layerwise, by reachability, and by surjectivity; unrestricted version disproved** | **Proved for linear HS `T`; full `L²` layer with injective `σ` under explicit a.e. hypotheses** | Not formalized |
 
 The finite multilayer backward theorem assumes `LayerwiseLinear`, `LayerwiseInjective`, and
 `FullLayerEquivariant`. The last predicate requires each full layer `σ ℓ ∘ φ ℓ` to be equivariant
@@ -47,9 +47,10 @@ convolution from the paper's Definition 7 is not yet formalized.
 
 The original compact files define the Haar-integral formula on ordinary functions using Mathlib's
 totalized Bochner integral. The newer `Compact/QuotientL2.lean`, `Compact/InvariantDescent.lean`,
-`Compact/KernelInvariance.lean`, `Compact/GroupHSConverse.lean`, and
-`Compact/QuotientHSConverse.lean` modules additionally develop quotient `L²` spaces and prove a
-restricted Hilbert–Schmidt single-layer converse. They do not formalize the paper's unrestricted
+`Compact/KernelInvariance.lean`, `Compact/GroupHSConverse.lean`,
+`Compact/QuotientHSConverse.lean`, and `Compact/InjectiveHSConverse.lean` modules additionally
+develop quotient `L²` spaces and prove a restricted Hilbert–Schmidt single-layer converse and its
+injective-activation corollary. They do not formalize the paper's unrestricted
 multilayer theorem, and the proof does not rely on a quotient Peter–Weyl decomposition.
 
 ## Directory and paper map
@@ -77,6 +78,7 @@ multilayer theorem, and the proof does not rely on a quotient Peter–Weyl decom
 | `CompactGroupCNN/Compact/KernelInvariance.lean` | Analytic kernel step for §5 converse | Equivariant integral operators have diagonally invariant `L²` kernels | **Proved** |
 | `CompactGroupCNN/Compact/GroupHSConverse.lean` | Group case of the restricted §5 converse | Hilbert–Schmidt kernel extraction and reconstruction of an `L²` convolution filter on `G` | **Proved** |
 | `CompactGroupCNN/Compact/QuotientHSConverse.lean` | Restricted analytic form of §5, Theorem 1 | Quotient HS kernel descent, a.e. bi-invariant filter, and pulled-back convolution representation | **Proved for one linear HS layer** |
+| `CompactGroupCNN/Compact/InjectiveHSConverse.lean` | §5 reverse direction with pointwise activation | Full `L²` layer, a.e. pointwise activation, and injective cancellation | **Proved for one HS preactivation layer with injective `σ`** |
 
 ## What is actually proved
 
@@ -402,11 +404,51 @@ well-defined without choosing a pointwise representative of an only-a.e.-invaria
 filter lives on `G`; no measure on a double-coset quotient is constructed. Its a.e. bi-invariance
 is the appropriate `L²` double-coset condition.
 
-This is **not** the paper's Theorem 1 verbatim. It covers one linear Hilbert–Schmidt layer with
-`L²` filters and almost-everywhere equalities, not a multilayer nonlinear network, a merely
-bounded operator, or pointwise double-coset descent. In particular, boundedness alone would not
-suffice: the identity on infinite-dimensional `L²(G)` is equivariant but has no `L²` integral
-kernel. The unrestricted compact converse and the compact multilayer converse remain open.
+This linear theorem is **not** the paper's Theorem 1 verbatim. It covers one linear
+Hilbert–Schmidt layer with `L²` filters and almost-everywhere equalities. The next subsection
+describes the separate injective-activation corollary. Neither result covers a multilayer
+network, a merely bounded operator, or pointwise double-coset descent. In particular, boundedness
+alone would not suffice: the identity on infinite-dimensional `L²(G)` is equivariant but has no
+`L²` integral kernel. The unrestricted compact converse and the compact multilayer converse
+remain open.
+
+### Compact injective-activation corollary
+
+`Compact/InjectiveHSConverse.lean` proves `quotient_hs_injectiveActivation_converse`. It keeps
+the group, quotient-measure, and `schattenGauge 2 T < ∞` hypotheses above, but **derives** the
+linear equivariance of `T` instead of assuming it. It takes a full-layer map and activation
+
+```lean
+A : Lp ℂ 2 ν_H → Lp ℂ 2 ν_K
+σ : ℂ → ℂ
+```
+
+with `Function.Injective σ`, the pointwise representation
+
+```lean
+∀ f, (A f : G ⧸ K → ℂ) =ᵐ[ν_K] fun x => σ ((T f : G ⧸ K → ℂ) x)
+```
+
+and full-layer equivariance as an equality of `L²` classes:
+
+```lean
+∀ g f, A (lpTranslateQuotient ν H g f) =
+  lpTranslateQuotient ν K g (A f)
+```
+
+Thus `A` is the actual full-layer map landing in `L²`, and `hA` says that it is pointwise `σ`
+after the linear preactivation `T` almost everywhere. Injectivity cancels `σ` almost everywhere,
+so the linear converse applies. The conclusion is
+
+```lean
+((A f : G ⧸ K → ℂ) ∘ (QuotientGroup.mk : G → G ⧸ K)) =ᵐ[ν]
+  fun u => σ (convolution ν (f : G ⧸ H → ℂ) χ u)
+```
+
+for every `f`. No linearity or measurability of `σ` is needed beyond these hypotheses; the
+analytic requirements are carried by `A` landing in `L²` and by the two displayed assumptions.
+This remains a single-layer result, and noninjective activations such as ordinary ReLU are still
+not covered.
 
 ## What the definitions mean
 

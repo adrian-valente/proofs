@@ -21,3 +21,4 @@ public import CompactGroupCNN.Compact.InvariantDescent
 public import CompactGroupCNN.Compact.KernelInvariance
 public import CompactGroupCNN.Compact.GroupHSConverse
 public import CompactGroupCNN.Compact.QuotientHSConverse
+public import CompactGroupCNN.Compact.InjectiveHSConverse
