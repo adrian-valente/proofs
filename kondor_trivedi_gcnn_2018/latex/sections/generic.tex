@@ -14,16 +14,21 @@ A map $\varphi:(X\to R)\to(Y\to S)$ is
   \varphi(\lambda_g f)=\lambda_g(\varphi f)
   \qquad(g\in G,\ f:X\to R).
 \]
-A pointwise nonlinearity is \leanref{pointwise}{Core/Basic}{18-L19},
-$(M_\sigma f)(x)=\sigma(f(x))$.
+For any function $\sigma:R\to S$, define the pointwise operator
+$M_\sigma:(X\to R)\to(X\to S)$ by \leanref{pointwise}{Core/Basic}{18-L19}:
+\[
+  (M_\sigma f)(x)=\sigma(f(x))
+  \qquad(f:X\to R,\ x\in X).
+\]
+The function $\sigma$ need not be linear, continuous, or measurable.
 \end{definition}
 
 The inverse in $\lambda_g$ is what makes $g\mapsto\lambda_g$ a left action:
 \leanref{inducedAction_one}{Core/Basic}{21-L24} and
 \leanref{inducedAction_mul}{Core/Basic}{26-L29} prove
 $\lambda_1f=f$ and $\lambda_{gh}f=\lambda_g(\lambda_hf)$.
-Every pointwise map, with no continuity or linearity assumption, is equivariant
-by \leanref{pointwise_equivariant}{Core/Basic}{31-L36}; equivariant maps compose
+Every such pointwise map is equivariant by
+\leanref{pointwise_equivariant}{Core/Basic}{31-L36}; equivariant maps compose
 by \leanref{Equivariant.comp}{Core/Basic}{38-L44}.
 
 The converse direction uses the following cancellation observation.
