@@ -3,74 +3,87 @@
 \subsection{Quotient $L^2$ spaces and the analytic hypothesis}
 
 Let $G$ be a compact topological group with its Borel measurable structure. The
-converse files additionally assume jointly measurable multiplication
-(\texttt{MeasurableMul}\textsubscript{2} $G$) and measurable inversion (\texttt{MeasurableInv}
-$G$). These hold for second-countable compact groups, hence for compact Lie
-groups. The subgroups $H,K$ may be arbitrary; closed subgroups as in the paper
-are allowed but are not required by the formal statement.
+converse additionally assumes that multiplication $G\times G\to G$ is jointly
+measurable and that inversion $G\to G$ is measurable. These hold for
+second-countable compact groups, hence for compact Lie groups. The subgroups
+$H,K$ may be arbitrary; closed subgroups as in the paper are allowed but are
+not required.
 
-Write $\nu=$ \tauref{haarProb}{RepresentationTheory/Compact/Haar}{54-L78} for
-normalized Haar probability. The quotient measure is the pushforward
-\leanref{quotientMeasure}{Compact/QuotientL2}{44-L45},
-$\nu_H=(\pi_H)_*\nu$. The quotient map is measure-preserving by
+Write $\nu$ for normalized Haar probability. The quotient measure is the
+pushforward $\nu_H=(\pi_H)_*\nu$. The quotient map is measure-preserving;
+probability, finiteness, and $\sigma$-finiteness follow. Left invariance
+descends to the quotient.
+
+In Lean, $\nu$ is
+\tauref{haarProb}{RepresentationTheory/Compact/Haar}{54-L78} and the quotient
+measure is \leanref{quotientMeasure}{Compact/QuotientL2}{44-L45}, with the
+quotient map measure-preserving by
 \leanref{measurePreserving_quotientMk}{Compact/QuotientL2}{50-L52}; probability,
 finiteness, and $\sigma$-finiteness follow from
 \leanref{isProbabilityMeasure_quotientHaarProb}{Compact/QuotientL2}{251-L253}
-and \leanref{sigmaFinite_quotientHaarProb}{Compact/QuotientL2}{256-L258}.
-Left invariance descends by
+and \leanref{sigmaFinite_quotientHaarProb}{Compact/QuotientL2}{256-L258}, and
+left invariance descends by
 \leanref{smulInvariantMeasure_quotientMeasure}{Compact/QuotientL2}{84-L94} and
 \leanref{measurePreserving_smul_quotientMeasure}{Compact/QuotientL2}{101-L112}.
+The measurability hypotheses are \texttt{MeasurableMul}\textsubscript{2} and
+\texttt{MeasurableInv} on $G$.
 
 \begin{definition}[Quotient $L^2$ pullback and translation]
-The map
-\leanref{quotientL2Pullback}{Compact/QuotientL2}{123-L125} embeds $L^2_H$ into
-$L^2(G,\nu)$ by precomposition with $\pi_H$ and is a linear isometry, by
-\leanref{isometry_quotientL2Pullback}{Compact/QuotientL2}{145-L147}.
-Translation on $L^2(G,\nu)$ is \leanref{lpTranslate}{Compact/QuotientL2}{157-L159};
-on $L^2_H$ it is
-\leanref{lpTranslateQuotient}{Compact/QuotientL2}{163-L167},
+Precomposition with the quotient map $\pi_H$ embeds $L^2_H$ into $L^2(G,\nu)$;
+this pullback is a linear isometry. Translation on $L^2(G,\nu)$ descends to
+$L^2_H$ by
 \[
-  (\lambda_g^Hf)(x)=f(g^{-1}\cdot x)\qquad\aeq.
+  (\lambda_g^Hf)(x)=f(g^{-1}\cdot x)\qquad\aeq,
 \]
-The representative formula
-\leanref{coeFn_lpTranslateQuotient}{Compact/QuotientL2}{189-L193} computes this
-action on functions. A second lemma,
-\leanref{coeFn_lpTranslateQuotient_eq_inducedAction}{Compact/QuotientL2}{202-L206},
-identifies it with the generic induced action. Then
-\leanref{quotientL2Pullback_translate}{Compact/QuotientL2}{210-L238} proves that
-pullback intertwines the two translations. The normalized-Haar specialization is
-\leanref{haarQuotientL2Pullback}{Compact/QuotientL2}{266-L268}.
+and the pullback intertwines the two translations. All of these formulas
+specialize to normalized Haar measure $\nu$.
 \end{definition}
+
+In Lean, the pullback is
+\leanref{quotientL2Pullback}{Compact/QuotientL2}{123-L125}, proved a linear
+isometry in \leanref{isometry_quotientL2Pullback}{Compact/QuotientL2}{145-L147}.
+Translation is \leanref{lpTranslate}{Compact/QuotientL2}{157-L159} on
+$L^2(G,\nu)$ and \leanref{lpTranslateQuotient}{Compact/QuotientL2}{163-L167} on
+$L^2_H$; the representative formulas are
+\leanref{coeFn_lpTranslateQuotient}{Compact/QuotientL2}{189-L193} and
+\leanref{coeFn_lpTranslateQuotient_eq_inducedAction}{Compact/QuotientL2}{202-L206},
+the intertwining is
+\leanref{quotientL2Pullback_translate}{Compact/QuotientL2}{210-L238}, and the
+normalized-Haar specialization is
+\leanref{haarQuotientL2Pullback}{Compact/QuotientL2}{266-L268}.
 
 \begin{definition}[Hilbert--Schmidt operators and $L^2$ kernels]
-For a continuous linear map $T$ between Hilbert spaces, the hypothesis
-$\texttt{schattenGauge 2 T}<\infty$ says that $T$ is Hilbert--Schmidt. If $s_j(T)$
-are its singular values, the gauge at $2$ is
-$\big(\sum_j s_j(T)^2\big)^{1/2}$; see
-\tauref{schattenGauge}{Analysis/OperatorIdeal/Family/Schatten/Scale}{85-L104} and
-\tauref{schattenGauge_two}{Analysis/OperatorIdeal/Family/Schatten/HilbertSchmidt}{31-L46}.
-Equivalently, the sum of squared matrix coefficients in orthonormal bases is
-finite.
+A continuous linear map $T$ between Hilbert spaces is \emph{Hilbert--Schmidt}
+when its Schatten $2$-gauge is finite: if $s_j(T)$ are its singular values, the
+gauge at $2$ is $\big(\sum_j s_j(T)^2\big)^{1/2}$. Equivalently, the sum of
+squared matrix coefficients in orthonormal bases is finite.
 
-TauCeti's correspondence
-\tauref{exists_integralOperatorL2_eq_iff}{MeasureTheory/Function/Lp/Operator/Integral/Kernel/Unitary}{237-L244}
-says that this condition is equivalent to the existence of
-$K\in L^2(\mu\otimes\eta)$ representing $T$ as an integral operator. The operator
-and its almost-everywhere formula are
-\tauref{integralOperatorL2}{MeasureTheory/Function/Lp/Operator/Integral/L2}{264-L268}
-and \tauref{coeFn_integralOperatorL2}{MeasureTheory/Function/Lp/Operator/Integral/L2}{275-L277}:
+For such an operator the Hilbert--Schmidt condition is equivalent to the
+existence of a kernel $K\in L^2(\mu\otimes\eta)$ representing $T$ as an
+integral operator,
 \[
-  (T_Kf)(x)=\int K(x,y)f(y)\,\dd\eta(y)\qquad\aeq.
+  (T_Kf)(x)=\int K(x,y)f(y)\,\dd\eta(y)\qquad\aeq,
 \]
-The predicate \tauref{IsKernelOperatorL2}{MeasureTheory/Function/Lp/Operator/Integral/Kernel/Basic}{69-L74}
-packages this representation, and
-\tauref{schattenGauge_two_integralOperatorL2}{MeasureTheory/Function/Lp/Operator/Integral/Kernel/Unitary}{77-L85}
-identifies the Hilbert--Schmidt gauge with $\norm{K}_2$.
+and the gauge at $2$ equals $\norm{K}_2$.
 \end{definition}
 
-This is stronger than boundedness. The identity on infinite-dimensional $L^2$ is
-bounded and translation-equivariant but has no $L^2$ integral kernel, as TauCeti
-proves in
+In Lean, the gauge is
+\tauref{schattenGauge}{Analysis/OperatorIdeal/Family/Schatten/Scale}{85-L104},
+with its value at $2$ given by
+\tauref{schattenGauge_two}{Analysis/OperatorIdeal/Family/Schatten/HilbertSchmidt}{31-L46}.
+The kernel correspondence is TauCeti's
+\tauref{exists_integralOperatorL2_eq_iff}{MeasureTheory/Function/Lp/Operator/Integral/Kernel/Unitary}{237-L244};
+the integral operator and its almost-everywhere formula are
+\tauref{integralOperatorL2}{MeasureTheory/Function/Lp/Operator/Integral/L2}{264-L268}
+and \tauref{coeFn_integralOperatorL2}{MeasureTheory/Function/Lp/Operator/Integral/L2}{275-L277},
+the representation predicate is
+\tauref{IsKernelOperatorL2}{MeasureTheory/Function/Lp/Operator/Integral/Kernel/Basic}{69-L74},
+and the gauge identification is
+\tauref{schattenGauge_two_integralOperatorL2}{MeasureTheory/Function/Lp/Operator/Integral/Kernel/Unitary}{77-L85}.
+
+This is stronger than boundedness: the identity on infinite-dimensional $L^2$
+is bounded and translation-equivariant but admits no $L^2$ integral kernel.
+The formal proof of this negative result is
 \tauref{not_exists_integralOperatorL2_eq_id_of_not_finiteDimensional}{MeasureTheory/Function/Lp/Operator/Integral/Kernel/Unitary}{249-L253}.
 
 \subsection{The quotient single-layer converse}
@@ -79,7 +92,8 @@ proves in
 Assume the group hypotheses above, and let
 $T:L^2_H\to L^2_K$ be continuous linear. Suppose:
 \begin{enumerate}[leftmargin=1.8em]
-  \item \textbf{Hilbert--Schmidt:} $\texttt{schattenGauge 2 T}<\infty$;
+  \item \textbf{Hilbert--Schmidt:} the Schatten $2$-gauge
+  $\big(\sum_j s_j(T)^2\big)^{1/2}$ of $T$ is finite;
   \item \textbf{Equivariance:} for every $g\in G$ and $f\in L^2_H$,
   \[
     T(\lambda_g^Hf)=\lambda_g^K(Tf)
@@ -97,9 +111,10 @@ Then there exists $\chi:G\to\C$ with $\chi\in L^2(G,\nu)$ such that:
     \qquad\text{for $\nu$-almost every }u.
   \]
 \end{enumerate}
-This is
-\leanref{quotient_hs_converse_convolution}{Compact/QuotientHSConverse}{287-L379}.
 \end{theorem}
+
+The formal statement is
+\leanref{quotient_hs_converse_convolution}{Compact/QuotientHSConverse}{287-L379}.
 
 \subsection{Concrete interpretation on the circle}
 
@@ -161,17 +176,14 @@ finitely many gains $a_n$ are retained. The Hilbert--Schmidt condition controls
 the total squared gain in the infinite-mode limit; boundedness alone controls
 only their supremum.
 
-\subsection{How the formal proof reconstructs the filter}
+\subsection{Proof architecture: reconstructing the filter}
 
 \begin{enumerate}[leftmargin=1.8em]
   \item \textbf{Extract a quotient kernel.} Hilbert--Schmidt gives
   $K_0\in L^2(\nu_K\otimes\nu_H)$ with $T=T_{K_0}$. Equivariance is rewritten in
-  terms of the unitary actions
-  \leanref{U}{Compact/KernelInvariance}{24-L25} and
-  \leanref{V}{Compact/KernelInvariance}{28-L29}.
+  terms of the unitary translation actions on the two quotient spaces.
 
   \item \textbf{Prove diagonal invariance.}
-  \leanref{kernel_diagonal_invariance}{Compact/KernelInvariance}{50-L107} shows
   \[
     K_0(g\cdot x,g\cdot y)=K_0(x,y)\qquad\aeq.
   \]
@@ -181,30 +193,41 @@ only their supremum.
   \item \textbf{Lift to $G\times G$ and descend along $q(x,y)=y^{-1}x$.}
   Pulling $K_0$ back along $\pi_K\times\pi_H$ preserves diagonal invariance.
   The map $q$ has measurable section $s(w)=(w,1)$ and every orbit meets the
-  section: $(x,y)=y\cdot(y^{-1}x,1)$. Haar averaging
-  \leanref{haarAvg}{Compact/InvariantDescent}{34-L39} is strongly measurable and
-  invariant by \leanref{stronglyMeasurable_haarAvg}{Compact/InvariantDescent}{50-L59}
-  and \leanref{haarAvg_smul}{Compact/InvariantDescent}{65-L77}; an invariant
-  $L^p$ class agrees with its average by
-  \leanref{ae_eq_haarAvg_mk}{Compact/InvariantDescent}{85-L125}.
-  The general descent theorem
-  \leanref{invariant_lp_descent}{Compact/InvariantDescent}{131-L157} therefore
-  produces $\chi\in L^2(G,\nu)$ with lifted kernel
+  section: $(x,y)=y\cdot(y^{-1}x,1)$. Haar averaging is strongly measurable and
+  invariant, and an invariant $L^p$ class agrees with its average. The general
+  descent theorem therefore produces $\chi\in L^2(G,\nu)$ with lifted kernel
   $K(x,y)=\chi(y^{-1}x)$ almost everywhere.
 
   \item \textbf{Recover bi-invariance and the convolution formula.}
-  Right translation on either product factor is measure-preserving by
-  \leanref{measurePreserving_prod_mulRight_id}{Compact/QuotientHSConverse}{31-L34}
-  and \leanref{measurePreserving_prod_id_mulRight}{Compact/QuotientHSConverse}{37-L40}.
-  Since $K_0$ came from the quotients, these translations yield the stated
-  left-$H$ and right-$K$ invariance of $\chi$. The reflection lemma
-  \leanref{ae_eq_of_comp_ae_eq_of_measurePreserving}{Compact/QuotientHSConverse}{42-L51}
-  moves the almost-everywhere equalities back along $q$.
-  Finally, \leanref{aestronglyMeasurable_prod_left_section}{Compact/QuotientHSConverse}{276-L285}
-  supports the integral calculation; pushing the integral through the quotient
-  measure and reindexing $v\mapsto v^{-1}u$ gives the project's
-  \texttt{convolution} convention.
+  Right translation on either product factor is measure-preserving. Since $K_0$
+  came from the quotients, these translations yield the stated left-$H$ and
+  right-$K$ invariance of $\chi$. A reflection lemma moves the
+  almost-everywhere equalities back along $q$. Finally, measurability of left
+  sections supports the integral calculation; pushing the integral through the
+  quotient measure and reindexing $v\mapsto v^{-1}u$ gives the pulled-back
+  convolution formula of the theorem.
 \end{enumerate}
+
+The formal ingredients are as follows. Step 1 uses the unitary actions
+\leanref{U}{Compact/KernelInvariance}{24-L25} and
+\leanref{V}{Compact/KernelInvariance}{28-L29}. Step 2 is
+\leanref{kernel_diagonal_invariance}{Compact/KernelInvariance}{50-L107}.
+Step 3 uses Haar averaging \leanref{haarAvg}{Compact/InvariantDescent}{34-L39},
+proved strongly measurable and invariant in
+\leanref{stronglyMeasurable_haarAvg}{Compact/InvariantDescent}{50-L59} and
+\leanref{haarAvg_smul}{Compact/InvariantDescent}{65-L77}; an invariant $L^p$
+class agrees with its average by
+\leanref{ae_eq_haarAvg_mk}{Compact/InvariantDescent}{85-L125}, and the general
+descent theorem is
+\leanref{invariant_lp_descent}{Compact/InvariantDescent}{131-L157}. Step 4 uses
+measure preservation of right translation on either product factor,
+\leanref{measurePreserving_prod_mulRight_id}{Compact/QuotientHSConverse}{31-L34}
+and \leanref{measurePreserving_prod_id_mulRight}{Compact/QuotientHSConverse}{37-L40},
+the reflection lemma
+\leanref{ae_eq_of_comp_ae_eq_of_measurePreserving}{Compact/QuotientHSConverse}{42-L51},
+and the section measurability lemma
+\leanref{aestronglyMeasurable_prod_left_section}{Compact/QuotientHSConverse}{276-L285};
+the reindexing matches the project's \texttt{convolution} convention.
 
 The kernel-factorization statement is packaged separately as
 \leanref{quotient_hs_converse}{Compact/QuotientHSConverse}{53-L273}; the main
@@ -212,32 +235,42 @@ theorem above unwraps that factorization into the convolution formula. The filte
 is on $G$, not on a constructed measure space $H\backslash G/K$, and all
 invariance and representation equalities are almost everywhere.
 
+For trivial subgroups, the converse takes the following form.
+
 \begin{theorem}[Group-case Hilbert--Schmidt converse]
-A separate development proves the case $H=K=\{1\}$ directly. If $T$ on
-$L^2(G,\nu)$ is Hilbert--Schmidt and commutes with the left regular representation,
-then there is $\chi\in L^2(G,\nu)$ such that $T$ has kernel
-$K(x,y)=\chi(y^{-1}x)$. This is
-\leanref{group_hs_converse}{Compact/GroupHSConverse}{239-L292}.
+If $T$ on $L^2(G,\nu)$ is Hilbert--Schmidt and commutes with the left regular
+representation, then there is $\chi\in L^2(G,\nu)$ such that $T$ has kernel
+$K(x,y)=\chi(y^{-1}x)$.
 \end{theorem}
 
-Its proof first obtains a diagonally invariant kernel by
-\leanref{kernel_diagonal_invariant}{Compact/GroupHSConverse}{176-L230}, using the
-composition formulas
-\leanref{integralOperatorL2_comp_leftRegularLp}{Compact/GroupHSConverse}{75-L124}
-and
-\leanref{integralOperatorL2_leftRegularLp_comp}{Compact/GroupHSConverse}{128-L169},
-then applies the same section-and-orbit descent with $q(x,y)=y^{-1}x$.
+\begin{proof}
+The proof first obtains a diagonally invariant kernel, using the composition
+formulas for integral operators against the left regular representation, then
+applies the same section-and-orbit descent along $q(x,y)=y^{-1}x$ as in the
+quotient case.
+\end{proof}
+
+The formal statement is
+\leanref{group_hs_converse}{Compact/GroupHSConverse}{239-L292}, and the
+diagonally invariant kernel is
+\leanref{kernel_diagonal_invariant}{Compact/GroupHSConverse}{176-L230}.
+
+The composition formulas used in the proof are:
+\begin{itemize}[leftmargin=1.5em]
+  \item \leanref{integralOperatorL2_comp_leftRegularLp}{Compact/GroupHSConverse}{75-L124};
+  \item \leanref{integralOperatorL2_leftRegularLp_comp}{Compact/GroupHSConverse}{128-L169}.
+\end{itemize}
 
 \subsection{Injective pointwise activation}
 
 \begin{corollary}[Compact full-layer converse with injective activation]
 Let $T:L^2_H\to L^2_K$ be continuous linear and Hilbert--Schmidt, let
 $A:L^2_H\to L^2_K$ be an arbitrary full-layer map, and let $\sigma:\C\to\C$ be
-injective. Assume
+injective. For chosen representatives of the $L^2$ classes, assume
 \[
-  A f=\sigma\circ(Tf)\quad\aeq\quad\text{for every }f,
+  A f=M_\sigma(Tf)\quad\aeq\quad\text{for every }f,
 \]
-and that $A$ is equivariant as a map of $L^2$ classes:
+and that $A$ is full-layer equivariant as a map of $L^2$ classes:
 $A(\lambda_g^Hf)=\lambda_g^K(Af)$. Then the same $L^2$, almost-everywhere
 bi-invariant filter $\chi$ exists, and
 \[
@@ -245,20 +278,26 @@ bi-invariant filter $\chi$ exists, and
   \sigma\!\left(\int_G f(\pi_H(uv^{-1}))\chi(v)\,\dd\nu(v)\right)
   \qquad\aeq.
 \]
-This is
-\leanref{quotient_hs_injectiveActivation_converse}{Compact/InjectiveHSConverse}{27-L91}.
 \end{corollary}
 
 \begin{proof}
-Full-layer equivariance and the almost-everywhere formula $A=\sigma\circ T$
-imply $\sigma(T(\lambda_g^Hf))=\sigma(\lambda_g^K(Tf))$ almost everywhere.
+For chosen representatives, full-layer equivariance and the activation formula
+give
+\[
+  M_\sigma(T(\lambda_g^Hf))=M_\sigma(\lambda_g^K(Tf))
+  \qquad\aeq.
+\]
 Injectivity cancels $\sigma$, so $T$ satisfies the linear converse's equivariance
 hypothesis. Apply that converse and compose its representing equality with
 $\sigma$.
 \end{proof}
 
+The formal statement is
+\leanref{quotient_hs_injectiveActivation_converse}{Compact/InjectiveHSConverse}{27-L91}.
+
 No linearity, continuity, or measurability of $\sigma$ is assumed beyond these
 hypotheses; the analytic requirements are carried by $A$ landing in $L^2$, the
 pointwise almost-everywhere representation, and Hilbert--Schmidt $T$. This remains
-a single-layer result. Noninjective activations such as ordinary ReLU and compact
-multilayer converses remain open.
+a single-layer result. The full-layer converse for ordinary ReLU and compact
+multilayer converses under additional layerwise or reachability hypotheses remain
+open.

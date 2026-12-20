@@ -2,36 +2,48 @@
 
 \subsection{Coset lifts and double-coset filters}
 
-Let $G$ be finite. The development defines left and right coset lifts and the
-double-coset relation in
-\leanref{doubleCosetRel}{Finite/QuotientConvolution}{13-L27}, with
-\leanref{DoubleCoset}{Finite/QuotientConvolution}{29} and
-\leanref{RightCoset}{Finite/QuotientConvolution}{30}. For
-$f:G/H\to R$ and $\chi:H\backslash G/K\to R$, write
+Let $G$ be a finite group with subgroups $H,K\leq G$. Write $G/H$ for the
+left cosets, $H\backslash G$ for the right cosets, and $H\backslash G/K$ for
+the double cosets. Functions on these quotient spaces lift to functions on
+$G$ by evaluation on representatives: for $f:G/H\to R$ and
+$\chi:H\backslash G/K\to R$,
 \[
-  f^G(u)=f(uH),\qquad \chi^G(v)=\chi(HvK).
+  f^G(u)=f(uH),\qquad \chi^G(v)=\chi(HvK),
 \]
-These are \leanref{leftCosetLift}{Finite/QuotientConvolution}{32-L33} and
-\leanref{doubleCosetLift}{Finite/QuotientConvolution}{38-L39}; the right-coset
-lift is \leanref{rightCosetLift}{Finite/QuotientConvolution}{35-L36}.
-The invariance lemmas
+and similarly for functions on right cosets. These lifts are invariant under
+the relevant subgroup actions: $f^G(uh)=f^G(u)$ for $h\in H$, and
+$\chi^G(hv)=\chi^G(vk)=\chi^G(v)$ for $h\in H$ and $k\in K$. These are the
+coset calculations underlying Appendix~C, Lemma~1.
+
+In Lean, the double-coset relation is
+\leanref{doubleCosetRel}{Finite/QuotientConvolution}{13-L27} with quotient
+types \leanref{DoubleCoset}{Finite/QuotientConvolution}{29} and
+\leanref{RightCoset}{Finite/QuotientConvolution}{30}; the lifts are
+\leanref{leftCosetLift}{Finite/QuotientConvolution}{32-L33},
+\leanref{rightCosetLift}{Finite/QuotientConvolution}{35-L36}, and
+\leanref{doubleCosetLift}{Finite/QuotientConvolution}{38-L39}; and the
+invariance lemmas are
 \leanref{leftCosetLift_mul_right}{Finite/QuotientConvolution}{41-L45},
 \leanref{rightCosetLift_mul_left}{Finite/QuotientConvolution}{47-L54},
 \leanref{doubleCosetLift_mul_left}{Finite/QuotientConvolution}{56-L64}, and
-\leanref{doubleCosetLift_mul_right}{Finite/QuotientConvolution}{66-L74}
-formalize the coset calculations underlying Appendix~C, Lemma~1.
+\leanref{doubleCosetLift_mul_right}{Finite/QuotientConvolution}{66-L74}.
 
 \begin{definition}[Finite quotient convolution]
-For a commutative semiring $R$, \leanref{quotientConvolution}{Finite/QuotientConvolution}{90-L92}
-first defines a function on representatives $u\in G$ by the unnormalized sum
+Let $R$ be a commutative semiring. For $f:G/H\to R$ and
+$\chi:H\backslash G/K\to R$, first define a function on representatives
+$u\in G$ by the unnormalized sum
 \[
   C_{f,\chi}(u)=
   \sum_{v\in G} f\big((uv^{-1})H\big)\,\chi(HvK).
 \]
 Equivalently, it sums $f^G(uv^{-1})\chi^G(v)$ over all $v\in G$. Right-$K$
-invariance, proved below, allows this representative function to descend, and we
-then write $(f*\chi)(uK)=C_{f,\chi}(u)$.
+invariance of $C_{f,\chi}$, proved below, allows this representative
+function to descend to $G/K$, and we then write
+$(f*\chi)(uK)=C_{f,\chi}(u)$.
 \end{definition}
+
+In Lean, this definition is
+\leanref{quotientConvolution}{Finite/QuotientConvolution}{90-L92}.
 
 There is no division by $|H|$ or $|K|$. The reduced-representative formulas and
 normalization factors in the paper's equations (9)--(12) are not separately
@@ -39,67 +51,95 @@ formalized. This convention matters in the converse: the reconstructed filter
 contains a factor $|H|^{-1}$.
 
 \begin{lemma}[Descent and equivariance of the concrete layer]
-A right-$K$-invariant $F:G\to R$ descends to $G/K$ by
-\leanref{descendLeftCoset}{Finite/QuotientConvolution}{76-L84}, with computation
-rule \leanref{descendLeftCoset_mk}{Finite/QuotientConvolution}{86-L88}.
-The convolution output is right-$K$-invariant by
-\leanref{quotientConvolution_mul_right}{Finite/QuotientConvolution}{94-L110}.
-Consequently \leanref{quotientConvLayer}{Finite/QuotientConvolution}{112-L114}
-is well-defined, \leanref{quotientConvLinearMap}{Finite/QuotientConvolution}{120-L135}
-is linear, and
-\leanref{quotientConvLayer_equivariant}{Finite/QuotientConvolution}{137-L147}
-proves equivariance. Composition with any pointwise activation remains
-equivariant by
-\leanref{quotientConvLayer_pointwise_equivariant}{Finite/QuotientConvolution}{149-L154}.
+A right-$K$-invariant function $F:G\to R$ descends to a function on $G/K$.
+The representative convolution output $C_{f,\chi}$ is right-$K$-invariant,
+so the quotient convolution layer $f\mapsto f*\chi$ is well-defined. This
+layer is linear in $f$ and equivariant, and composition with any pointwise
+activation $M_\sigma$ remains equivariant.
 \end{lemma}
 
 \begin{proof}[Proof idea]
-Right-$K$ invariance follows by reindexing the finite sum. Equivariance uses the
-same translation calculation as in the generic induced action, followed by
-quotient descent. Linearity is sum linearity; pointwise equivariance is the
-generic composition lemma.
+Right-$K$ invariance follows by reindexing the finite sum. Equivariance uses
+the same translation calculation as in the generic induced action, followed
+by quotient descent. Linearity is sum linearity; pointwise equivariance is
+the generic composition lemma.
 \end{proof}
+
+The formal statements are the descent construction
+\leanref{descendLeftCoset}{Finite/QuotientConvolution}{76-L84} with
+computation rule
+\leanref{descendLeftCoset_mk}{Finite/QuotientConvolution}{86-L88},
+right-$K$ invariance
+\leanref{quotientConvolution_mul_right}{Finite/QuotientConvolution}{94-L110},
+the layer
+\leanref{quotientConvLayer}{Finite/QuotientConvolution}{112-L114}, its
+linearity
+\leanref{quotientConvLinearMap}{Finite/QuotientConvolution}{120-L135},
+equivariance
+\leanref{quotientConvLayer_equivariant}{Finite/QuotientConvolution}{137-L147},
+and composition with a pointwise activation
+\leanref{quotientConvLayer_pointwise_equivariant}{Finite/QuotientConvolution}{149-L154}.
 
 \subsection{Arbitrary convolutional layers and networks}
 
 \begin{definition}[Convolutional finite layers]
-A \leanref{SingleLayer}{Finite/SingleLayer}{12-L14} has preactivation map $\varphi$
-and activation $\sigma$. Its predicate
-\leanref{IsConvolutional}{Finite/SingleLayer}{24-L26} says that some double-coset
-filter $\chi$ represents $\varphi$ by the displayed finite sum for every input
-and output representative.
+A finite single layer between the quotients $G/H$ and $G/K$ consists of a
+preactivation map $\varphi:(G/H\to R)\to(G/K\to R)$ and an activation
+$\sigma:R\to R$. The layer is \emph{convolutional} when some double-coset
+filter $\chi:H\backslash G/K\to R$ represents $\varphi$ by the finite sum
+above for every input and every output representative:
+\[
+  \varphi(f)(uK)=\sum_{v\in G}f\big((uv^{-1})H\big)\,\chi(HvK)
+  \qquad\text{for all }f,u.
+\]
 \end{definition}
 
-\begin{theorem}[Finite single- and multilayer forward direction]
-Every layer satisfying the convolutional predicate, not only the concrete
-constructor, has equivariant full layer $M_\sigma\circ\varphi$; this is
-\leanref{SingleLayer.forwardStatement}{Finite/SingleLayer}{28-L38}.
-The concrete interface is given by
-\leanref{ofFilter}{Finite/SingleLayer}{40-L43},
-\leanref{ofFilter_isConvolutional}{Finite/SingleLayer}{45-L50}, and
-\leanref{ofFilter_forwardStatement}{Finite/SingleLayer}{57-L63}.
+In Lean, the layer structure is
+\leanref{SingleLayer}{Finite/SingleLayer}{12-L14} and the predicate is
+\leanref{IsConvolutional}{Finite/SingleLayer}{24-L26}.
 
-For a finite scalar \leanref{Network}{Finite/Multilayer}{12-L15} with subgroups
-$H_0,\dots,H_L$, \leanref{IsConvolutional}{Finite/Multilayer}{28-L32} asks for a
-filter at every layer.
-\leanref{Network.forwardStatement}{Finite/Multilayer}{51-L63} proves activation
-equivariance, and \leanref{ofFilters_forward}{Finite/Multilayer}{65-L70} gives
-the result directly for a network built from filters.
+\begin{definition}[Convolutional finite networks]
+A finite scalar $L$-layer network with subgroups $H_0,\dots,H_L$ has
+preactivation maps $\varphi_\ell:(G/H_\ell\to R)\to(G/H_{\ell+1}\to R)$ and
+activations $\sigma_\ell:R\to R$. The network is \emph{convolutional} when
+every layer is convolutional, that is, when a filter
+$\chi_\ell:H_\ell\backslash G/H_{\ell+1}\to R$ at every layer represents
+$\varphi_\ell$ by the finite sum.
+\end{definition}
+
+In Lean, the network structure is
+\leanref{Network}{Finite/Multilayer}{12-L15} and the predicate is
+\leanref{IsConvolutional}{Finite/Multilayer}{28-L32}.
+
+\begin{theorem}[Finite single- and multilayer forward direction]
+Every convolutional finite layer, not only the concrete convolution
+constructor, has equivariant full layer $M_\sigma\circ\varphi$. Consequently
+every convolutional finite scalar network is end-to-end equivariant; in
+particular this holds for a network built directly from a family of filters.
 \end{theorem}
 
 \begin{proof}
-For an arbitrary layer, quotient induction identifies its preactivation map with
-the concrete convolution layer, then applies the preceding lemma. The
-multilayer proof derives layerwise equivariance and applies the generic telescope
-induction from Section~2.
+For an arbitrary convolutional layer, quotient induction identifies its
+preactivation map with the concrete convolution layer, then applies the
+preceding lemma. The multilayer proof derives layerwise equivariance and
+applies the generic telescope induction from Section~2.
 \end{proof}
+
+The formal statements are
+\leanref{SingleLayer.forwardStatement}{Finite/SingleLayer}{28-L38} for one
+layer and
+\leanref{Network.forwardStatement}{Finite/Multilayer}{51-L63} for the
+network. The concrete interface is given by
+\leanref{ofFilter}{Finite/SingleLayer}{40-L43},
+\leanref{ofFilter_isConvolutional}{Finite/SingleLayer}{45-L50},
+\leanref{ofFilter_forwardStatement}{Finite/SingleLayer}{57-L63}, and
+\leanref{ofFilters_forward}{Finite/Multilayer}{65-L70}.
 
 \subsection{The finite group Fourier identity}
 
 \begin{definition}[Unnormalized matrix Fourier transform]
-For a matrix representation $\rho:G\to\mathrm{GL}_n(\C)$, the file defines
-\leanref{groupConv}{Finite/Fourier}{11-L12} on functions on $G$ and
-\leanref{fourierTransform}{Finite/Fourier}{14-L16} by
+For a matrix representation $\rho:G\to\mathrm{GL}_n(\C)$, the convolution of
+$f,g:G\to\C$ and the Fourier transform of $f$ at $\rho$ are
 \[
   (f*g)(u)=\sum_{v\in G}f(uv^{-1})g(v),
   \qquad
@@ -108,8 +148,10 @@ For a matrix representation $\rho:G\to\mathrm{GL}_n(\C)$, the file defines
 There is no $1/|G|$ factor.
 \end{definition}
 
+In Lean, these are \leanref{groupConv}{Finite/Fourier}{11-L12} and
+\leanref{fourierTransform}{Finite/Fourier}{14-L16}.
+
 \begin{theorem}[Convolution becomes matrix multiplication]
-\leanref{fourierTransform_groupConv}{Finite/Fourier}{18-L32} proves
 \[
   \widehat{f*g}(\rho)=\widehat f(\rho)\,\widehat g(\rho).
 \]
@@ -120,6 +162,9 @@ Expand both sums, interchange the finite sums, and reindex $x\mapsto xv$.
 Multiplicativity $\rho(xv)=\rho(x)\rho(v)$ gives the claimed factorization.
 Irreducibility of $\rho$ is not needed.
 \end{proof}
+
+The formal statement is
+\leanref{fourierTransform_groupConv}{Finite/Fourier}{18-L32}.
 
 This is the group-case convolution identity corresponding to Proposition~2 and
 equation (14). The paper's quotient-sparsity Proposition~1 and its quotient

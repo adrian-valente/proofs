@@ -3,131 +3,176 @@
 \subsection{The layerwise theorem}
 
 \begin{definition}[Layerwise hypotheses]
-For a finite complex scalar network $N$, the predicates
-\leanref{LayerwiseLinear}{Finite/MultilayerConverse}{14-L15} and
-\leanref{LayerwiseInjective}{Finite/MultilayerConverse}{17-L18} require every
-$\varphi_\ell$ to be complex-linear and every $\sigma_\ell$ to be injective.
-\leanref{FullLayerEquivariant}{Finite/MultilayerConverse}{20-L23} requires each
-full layer $M_{\sigma_\ell}\circ\varphi_\ell$ to be equivariant \emph{separately}
-on arbitrary inputs.
+Let $N$ be a finite complex scalar network of depth $L$, with subgroups
+$H_0,\dots,H_L\leq G$, preactivation maps
+$\varphi_\ell:(G/H_\ell\to\C)\to(G/H_{\ell+1}\to\C)$, and activations
+$\sigma_\ell:\C\to\C$ for $0\leq\ell<L$. We say that $N$ is
+\begin{itemize}[leftmargin=1.5em]
+  \item \emph{layerwise linear} if every $\varphi_\ell$ is complex-linear;
+  \item \emph{layerwise injective} if every $\sigma_\ell$ is injective;
+  \item \emph{full-layer equivariant} if each full layer
+  $M_{\sigma_\ell}\circ\varphi_\ell$ is equivariant \emph{separately} on
+  arbitrary inputs.
+\end{itemize}
 \end{definition}
 
+In Lean, these predicates are
+\leanref{LayerwiseLinear}{Finite/MultilayerConverse}{14-L15},
+\leanref{LayerwiseInjective}{Finite/MultilayerConverse}{17-L18}, and
+\leanref{FullLayerEquivariant}{Finite/MultilayerConverse}{20-L23}.
+
 \begin{theorem}[Layerwise finite multilayer converse]
-Layerwise linearity, layerwise injectivity, and full-layer equivariance imply
-that $N$ is convolutional. This is
-\leanref{isConvolutional_of_fullLayerEquivariant}{Finite/MultilayerConverse}{25-L41}.
+Let $G$ be finite and let $N$ be layerwise linear, layerwise injective, and
+full-layer equivariant. Then $N$ is \emph{convolutional}: for every layer $\ell$
+there is a double-coset filter
+$\chi_\ell:H_\ell\backslash G/H_{\ell+1}\to\C$ representing $\varphi_\ell$ by
+the finite quotient-convolution formula.
 \end{theorem}
 
 \begin{proof}
-At each layer, bundle the linearity proof as a complex-linear map and apply the
-injective-activation single-layer converse. Choose the resulting filter
-$\chi_\ell$; these choices are precisely the family required by
-\texttt{Network.IsConvolutional}.
+Fix a layer $\ell$. Its preactivation map $\varphi_\ell$ is complex-linear, its
+activation $\sigma_\ell$ is injective, and its full layer
+$M_{\sigma_\ell}\circ\varphi_\ell$ is equivariant. The finite single-layer
+converse with injective activation (Section~4) therefore supplies a filter
+$\chi_\ell$ representing $\varphi_\ell$. Choosing one filter per layer yields
+the family $(\chi_\ell)$ that witnesses convolutionality of $N$.
 \end{proof}
 
-This theorem does not assume only end-to-end activation equivariance. The next
-subsection shows that the stronger full-layer hypothesis cannot simply be dropped.
+The formal statement is
+\leanref{isConvolutional_of_fullLayerEquivariant}{Finite/MultilayerConverse}{25-L41};
+it applies the single-layer injective-activation converse at each layer and
+chooses the resulting filters.
+
+The hypothesis here is equivariance of each full layer separately, not merely
+end-to-end equivariance of the activation sequences generated from the network
+input. The next subsection shows that the stronger full-layer hypothesis cannot
+simply be dropped.
 
 \subsection{An end-to-end counterexample}
 
 \begin{theorem}[End-to-end equivariance alone does not imply convolutionality]
-There is a two-layer network over $G=\texttt{Multiplicative (ZMod 2)}$ with
-trivial subgroups, complex-linear preactivation maps, and the same injective
-nonlinear activation $\sigma(z)=z+1$ at both layers, such that:
+There is a two-layer network $N$ over $G=\Z/2\Z$, the cyclic group of order
+two, with trivial subgroups, complex-linear preactivation maps, and the same
+injective nonlinear activation $\sigma(z)=z+1$ at both layers, such that:
 \begin{itemize}[leftmargin=1.5em]
-  \item $N$ is end-to-end \texttt{ActivationEquivariant};
-  \item $N$ is not \texttt{FullLayerEquivariant};
+  \item $N$ is \emph{end-to-end equivariant}: for every input, transforming the
+  input by any element of $G$ and then running the network produces, at every
+  depth, the transformed activation;
+  \item $N$ is not full-layer equivariant;
   \item $N$ is not convolutional.
 \end{itemize}
-The construction is \leanref{N}{Finite/EndToEndCounterexample}{68-L73}; the three
-principal facts are
-\leanref{N_activationEquivariant}{Finite/EndToEndCounterexample}{75-L112},
-\leanref{N_notFullLayerEquivariant}{Finite/EndToEndCounterexample}{231-L235}, and
-\leanref{N_notIsConvolutional}{Finite/EndToEndCounterexample}{175-L190}.
 \end{theorem}
 
 \begin{proof}[The construction]
 Write $G=\{1,g\}$ with $g^2=1$. The preactivation maps are
-\leanref{phi0}{Finite/EndToEndCounterexample}{60-L61} and
-\leanref{phi1}{Finite/EndToEndCounterexample}{63-L64}:
 \[
   \varphi_0(f)=0,\qquad
   \varphi_1(f)(x)=f(1)-f(g)\quad\text{for every }x,
 \]
-and \leanref{sigma}{Finite/EndToEndCounterexample}{66} is $\sigma(z)=z+1$.
-The first full layer therefore outputs the constant function $1$. The second
-preactivation vanishes on that constant function, so the second full layer also
-outputs $1$. Every generated post-input activation is invariant, proving
-end-to-end equivariance.
+and the activation is $\sigma(z)=z+1$. The first full layer therefore outputs
+the constant function $1$. The second preactivation vanishes on that constant
+function, so the second full layer also outputs $1$. Every generated
+post-input activation is invariant, proving end-to-end equivariance.
 
 Now take an arbitrary input to the second layer with $f(1)=0$ and $f(g)=1$.
 Then $\varphi_1(f)=-1$, while $\varphi_1(\lambda_gf)=1$; translation leaves the
-constant output $-1$ unchanged. Hence $\varphi_1$ is not equivariant, as proved in
-\leanref{phi1_not_equivariant}{Finite/EndToEndCounterexample}{153-L173}.
-Every convolutional preactivation layer is equivariant, so no filter family can
-represent $N$. The maps are nevertheless linear and $\sigma$ is injective, by
-\leanref{N_layerwiseLinear}{Finite/EndToEndCounterexample}{221-L225} and
-\leanref{N_layerwiseInjective}{Finite/EndToEndCounterexample}{227-L229}.
+constant output $-1$ unchanged. Hence $\varphi_1$ is not equivariant. Every
+convolutional preactivation layer is equivariant, so no filter family can
+represent $N$. The maps are nevertheless linear and $\sigma$ is injective.
 \end{proof}
 
+The construction is \leanref{N}{Finite/EndToEndCounterexample}{68-L73}, with
+preactivation maps \leanref{phi0}{Finite/EndToEndCounterexample}{60-L61} and
+\leanref{phi1}{Finite/EndToEndCounterexample}{63-L64} and activation
+\leanref{sigma}{Finite/EndToEndCounterexample}{66}. The three principal facts
+are \leanref{N_activationEquivariant}{Finite/EndToEndCounterexample}{75-L112},
+\leanref{N_notFullLayerEquivariant}{Finite/EndToEndCounterexample}{231-L235},
+and \leanref{N_notIsConvolutional}{Finite/EndToEndCounterexample}{175-L190};
+the failure of equivariance of $\varphi_1$ is
+\leanref{phi1_not_equivariant}{Finite/EndToEndCounterexample}{153-L173}, and
+layerwise linearity and injectivity are
+\leanref{N_layerwiseLinear}{Finite/EndToEndCounterexample}{221-L225} and
+\leanref{N_layerwiseInjective}{Finite/EndToEndCounterexample}{227-L229}.
+
 The input exposing the failure is \emph{unreachable}: the first layer collapses
-every network input to constants, and $\varphi_1$ vanishes on constants. Thus this
-counterexample refutes the reading
+every network input to constants, and $\varphi_1$ vanishes on constants. Thus
+this counterexample refutes the reading
 \[
   \text{end-to-end equivariance + linear layers + injective activations}
   \Longrightarrow \text{convolutional},
 \]
-but does not contradict the layerwise theorem, whose full-layer hypothesis fails.
+but does not contradict the layerwise theorem, whose full-layer hypothesis
+fails.
 
 \subsection{Reachability repairs the end-to-end statement}
 
 \begin{definition}[Canonical activations and reachability]
-The canonical activation sequence is defined recursively by
-\leanref{Network.activations}{Network/Reachability}{13-L16}, with computation
-rules at lines \href{\leanurl{Network/Reachability}{18-L26}}{18--26} and validity
-proof \leanref{isActivation_activations}{Network/Reachability}{28-L33}.
-\leanref{Network.Reachable}{Network/Reachability}{45-L46} at layer $\ell$ means
-that every function at that layer is the canonical activation there for some
-original input. Also defined are
-\leanref{Network.FullLayerSurjective}{Network/Reachability}{35-L36} and the
-generic \leanref{Network.FullLayerEquivariant}{Network/Reachability}{38-L43}.
+Let $N$ be a network of depth $L$. The \emph{canonical activation sequence} of
+an input is defined recursively by $f_0=\mathrm{input}$ and
+$f_{\ell+1}=M_{\sigma_\ell}(\varphi_\ell(f_\ell))$ at every layer. A depth
+$\ell$ is \emph{reachable} if every function at that depth is the canonical
+activation there for some original input. The network is \emph{full-layer
+surjective} if every full layer $M_{\sigma_\ell}\circ\varphi_\ell$ is
+surjective, and \emph{full-layer equivariant} if every full layer is
+equivariant on arbitrary inputs.
 \end{definition}
 
-\begin{theorem}[Reachability gives layerwise equivariance]
-If every layer-input index $\ell.\mathrm{castSucc}$ is reachable and $N$ is
-end-to-end activation-equivariant, then every full layer is equivariant:
-\leanref{fullLayerEquivariant_of_reachable}{Network/Reachability}{66-L82}.
-No reachability condition is imposed on the final layer.
+In Lean, the canonical activation sequence is
+\leanref{Network.activations}{Network/Reachability}{13-L16}, with computation
+rules at lines \href{\leanurl{Network/Reachability}{18-L26}}{18--26} and
+validity proof
+\leanref{isActivation_activations}{Network/Reachability}{28-L33}. Reachability
+is \leanref{Network.Reachable}{Network/Reachability}{45-L46}, full-layer
+surjectivity is
+\leanref{Network.FullLayerSurjective}{Network/Reachability}{35-L36}, and the
+generic full-layer equivariance predicate is
+\leanref{Network.FullLayerEquivariant}{Network/Reachability}{38-L43}.
+
+\begin{theorem}[Reachability gives full-layer equivariance]
+If the input of every full layer is reachable and $N$ is end-to-end
+equivariant, then every full layer is equivariant. No reachability condition is
+imposed at the final output depth.
 \end{theorem}
 
 \begin{proof}
 Given an arbitrary function $f$ at the input of layer $\ell$, reachability
 supplies an original input whose canonical activation there is $f$. Compare the
 canonical activation sequences for that input and its transformed version.
-End-to-end equivariance at layers $\ell$ and $\ell+1$, followed by rewriting with
-the activation recursion, gives equivariance of the full layer on $f$.
+End-to-end equivariance at layers $\ell$ and $\ell+1$, followed by rewriting
+with the activation recursion, gives equivariance of the full layer on $f$.
 \end{proof}
 
+The formal statement is
+\leanref{fullLayerEquivariant_of_reachable}{Network/Reachability}{66-L82}.
+
 \begin{corollary}[Surjectivity is a sufficient stronger repair]
-If every full layer is surjective, then every layer is reachable:
-\leanref{exists_input_activations_eq}{Network/Reachability}{48-L59} and
-\leanref{reachable_of_fullLayerSurjective}{Network/Reachability}{61-L64}.
-Consequently full-layer surjectivity plus end-to-end activation equivariance
-implies full-layer equivariance by
-\leanref{fullLayerEquivariant_of_activationEquivariant}{Network/Reachability}{84-L89}.
+If every full layer is surjective, then every depth is reachable. Consequently,
+full-layer surjectivity plus end-to-end equivariance implies full-layer
+equivariance.
 \end{corollary}
 
 \begin{proof}
-Proceed by dependent induction on depth. At a successor layer, surjectivity of
-the preceding full layer realizes the desired penultimate activation; the
-induction hypothesis realizes that penultimate activation from an original input.
+Proceed by induction on depth. At a successor layer, surjectivity of the
+preceding full layer realizes the desired penultimate activation; the
+induction hypothesis realizes that penultimate activation from an original
+input.
 \end{proof}
 
-For finite scalar networks, these generic repairs package as
+The formal statements are
+\leanref{exists_input_activations_eq}{Network/Reachability}{48-L59} and
+\leanref{reachable_of_fullLayerSurjective}{Network/Reachability}{61-L64} for
+reachability, and
+\leanref{fullLayerEquivariant_of_activationEquivariant}{Network/Reachability}{84-L89}
+for the consequence.
+
+For finite scalar networks, these generic repairs yield convolutionality:
+reachability together with end-to-end equivariance implies that the network is
+convolutional, and so does full-layer surjectivity together with end-to-end
+equivariance. The formal statements are
 \leanref{isConvolutional_of_reachable}{Finite/ReachabilityConverse}{14-L21} and
 \leanref{isConvolutional_of_fullLayerSurjective}{Finite/SurjectivityConverse}{13-L22}.
 Both still assume layerwise linearity and injectivity. Reachability and
 surjectivity are \emph{sufficient} repairs, not necessary conditions for
-convolutionality; full-layer surjectivity is stronger than explicit intermediate
-reachability. Neither route covers noninjective activations such as ordinary
-ReLU.
+convolutionality; full-layer surjectivity is stronger than explicit
+intermediate reachability. Neither route covers noninjective activations such
+as ordinary ReLU.

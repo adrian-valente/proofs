@@ -19,7 +19,7 @@ here is a single-layer Hilbert--Schmidt theorem with almost-everywhere
 conclusions, not the paper's unrestricted multilayer Theorem~1.
 
 \begin{notation}[Cosets, actions, and measures]
-Throughout, $G$ is a group and $H,K\leq G$. Mathlib's $G\mathbin{/}H$ denotes
+Throughout, $G$ is a group and $H,K\leq G$. Write $G/H$ for the space of
 \emph{left} cosets, with quotient map $\pi_H:G\to G/H$. Thus a function on $G$
 descends to $G/H$ when it is invariant under \emph{right} multiplication by $H$.
 The double-coset space is written $H\backslash G/K$. The induced action on
@@ -40,7 +40,7 @@ Two distinctions organize the document.
   reachability hypotheses.
   \item \textbf{Layerwise versus end-to-end.} Equivariance of every full layer is
   stronger than equivariance of activation sequences generated from the network
-  input. The formalization proves both the forward implication and a finite
+  input. The development proves the forward implication and gives a finite
   counterexample showing why this distinction matters for the converse.
 \end{enumerate}
 
@@ -61,8 +61,9 @@ Compact converse & 7 & Quotient $L^2$ setup, Hilbert--Schmidt converse, circle i
 
 \subsection{How to read the Lean links}
 
-Every blue declaration name links to coherent source lines, including the proof,
-at the fixed Lean commit
+The mathematical definitions and theorem statements are kept separate from
+their formal counterparts. A source paragraph after each object links to the
+corresponding Lean declaration and coherent proof lines at the fixed commit
 \begin{center}
 \small\texttt{d34cd5d412aef9101583e1f025862cc723181f4c}.
 \end{center}

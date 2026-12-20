@@ -2,113 +2,250 @@
 
 \subsection{Function-level convolution and quotient descent}
 
+Let $G$ be a group with a measurable structure, let $H,K$ be subgroups, and
+write $\pi_H:G\to G/H$ and $\pi_K:G\to G/K$ for the quotient maps. The group
+$G$ acts on each quotient by left multiplication, and $\lambda_g$ denotes the
+induced action on functions, $(\lambda_g f)(x)=f(g^{-1}\cdot x)$. Throughout,
+$\mu$ is a measure on $G$ and a \emph{filter} is a function $\chi:G\to\C$.
+
 \begin{definition}[Haar-integral convolution]
-For a measurable group $G$ with measure $\mu$,
-\leanref{convolution}{Compact/Convolution}{16-L18} defines
+For $f:G/H\to\C$ and a filter $\chi:G\to\C$, the \emph{Haar-integral
+convolution} is defined at each \emph{representative} $u\in G$ by
 \[
   (f*_\mu\chi)(u)=
   \int_G f\big(\pi_H(uv^{-1})\big)\,\chi(v)\,\dd\mu(v).
 \]
-The filter is a function $\chi:G\to\C$. The predicate
-\leanref{BiInvariant}{Compact/Convolution}{20-L22} means pointwise left-$H$ and
-right-$K$ invariance:
+Note that $f*_\mu\chi$ is a function of the representative $u\in G$, not yet
+of a coset in $G/K$; descending it to the quotient requires right-$K$
+invariance, below. The filter $\chi$ is \emph{bi-invariant} (left-$H$ and
+right-$K$ invariant) if
 \[
   \chi(hw)=\chi(w)\quad(h\in H),\qquad
   \chi(wk)=\chi(w)\quad(k\in K).
 \]
-\leanref{IntegrableConvolution}{Compact/Convolution}{24-L26} requires the
-integrand to be integrable at every output representative $u$.
+The pair $(f,\chi)$ satisfies the \emph{integrability condition} if the
+integrand $v\mapsto f(\pi_H(uv^{-1}))\chi(v)$ is $\mu$-integrable at
+\emph{every} output representative $u\in G$.
 \end{definition}
 
-Mathlib's Bochner integral is \emph{totalized}: it returns zero for a
-nonintegrable function. Thus the definition is total, but an equality involving
-it need not have its intended analytic meaning without integrability hypotheses.
+In Lean, this definition is \leanref{convolution}{Compact/Convolution}{16-L18},
+bi-invariance is \leanref{BiInvariant}{Compact/Convolution}{20-L22}, and the
+integrability condition is
+\leanref{IntegrableConvolution}{Compact/Convolution}{24-L26}.
+
+The Bochner integral used here is \emph{totalized}: by convention it returns
+$0$ for a non-integrable function. The convolution is therefore defined for
+all $f$ and $\chi$, but an equality involving it carries its intended analytic
+meaning only under the integrability condition above.
 
 \begin{lemma}[Translation, output invariance, and normalized Haar]
-The algebraic identity
-\leanref{convolution_inducedAction}{Compact/Convolution}{28-L34} says
-\[
-  (\lambda_gf)*_\mu\chi(u)=(f*_\mu\chi)(g^{-1}u),
-\]
-with no measure-invariance hypothesis.
-If $\mu$ is right-invariant and $\chi$ is right-$K$-invariant, then
-\leanref{convolution_mul_right}{Compact/Convolution}{36-L51} proves that the
-output is right-$K$-invariant. On a compact topological Borel group,
-\leanref{isMulRightInvariant_of_isHaarMeasure_of_compactSpace}{Compact/Convolution}{53-L65}
-proves that every Haar probability measure is right-invariant.
+Let $f:G/H\to\C$ and $\chi:G\to\C$.
+\begin{enumerate}[label=\emph{(\roman*)},leftmargin=2em]
+  \item \emph{Translation.} For all $g,u\in G$,
+    \[
+      \big((\lambda_g f)*_\mu\chi\big)(u)=(f*_\mu\chi)(g^{-1}u),
+    \]
+    with no measure-invariance hypothesis on $\mu$.
+  \item \emph{Output invariance.} If multiplication is measurable, $\mu$ is
+    right-invariant, and $\chi$ is right-$K$-invariant, then the output is
+    right-$K$-invariant: $(f*_\mu\chi)(uk)=(f*_\mu\chi)(u)$ for all $u\in G$
+    and $k\in K$.
+  \item \emph{Normalized Haar.} If $G$ is a compact topological group with its
+    Borel structure, then every Haar probability measure on $G$ is
+    right-invariant.
+\end{enumerate}
 \end{lemma}
 
-\begin{proof}[Proof idea]
-The translation identity is a direct integrand calculation. For output
-invariance, substitute $v\mapsto vk$ and use right invariance of $\mu$ and
-of $\chi$. For normalized Haar measure, right translation scales Haar measure by
-a constant; evaluating at the whole group and using total mass $1$ forces that
-constant to be $1$.
+\begin{proof}
+The translation identity is a direct integrand calculation:
+\[
+  (\lambda_g f)(\pi_H(uv^{-1}))=f(\pi_H(g^{-1}uv^{-1})),
+\]
+so no invariance of $\mu$ is needed. For output invariance, substitute $v\mapsto vk$ in the
+integral and use right invariance of $\mu$ together with $\chi(vk)=\chi(v)$;
+the factor $k$ cancels in $uk(vk)^{-1}=uv^{-1}$. For normalized Haar measure,
+right translation scales Haar measure by a constant factor; evaluating at the
+whole group and using total mass $1$ forces that constant to be $1$.
 \end{proof}
 
-\begin{lemma}[The concrete descended layer]
-Right-$K$ invariance allows
-\leanref{descendLeftCoset}{Compact/Convolution}{67-L75} to descend the integral
-to $G/K$. With a measurable multiplication and right-invariant measure,
-\leanref{quotientConvLayer}{Compact/Convolution}{82-L85} packages this descent,
-\leanref{quotientConvLayer_mk}{Compact/Convolution}{87-L90} gives its computation
-rule, and
-\leanref{quotientConvLayer_equivariant}{Compact/Convolution}{92-L103} proves
-equivariance for all ordinary functions under the totalized integral.
+The formal statements are
+\leanref{convolution_inducedAction}{Compact/Convolution}{28-L34},
+\leanref{convolution_mul_right}{Compact/Convolution}{36-L51}, and
+\leanref{isMulRightInvariant_of_isHaarMeasure_of_compactSpace}{Compact/Convolution}{53-L65}.
+
+\begin{lemma}[The descended quotient layer]
+Suppose $\mu$ has measurable multiplication and is right-invariant, and $\chi$
+is right-$K$-invariant. By output invariance, $u\mapsto(f*_\mu\chi)(u)$ is
+constant on each coset $uK$, so the convolution \emph{descends to the
+quotient} $G/K$: writing $\Phi(f):G/K\to\C$ for the descended layer,
+\[
+  \Phi(f)(\pi_K u)=(f*_\mu\chi)(u)\qquad(u\in G)
+\]
+is well defined. Moreover, the resulting map $f\mapsto\Phi(f)$, from functions
+on $G/H$ to functions on $G/K$, is \emph{equivariant for every ordinary
+function $f$}: because the integral is totalized, the translation identity
+holds unconditionally and no integrability hypothesis is needed.
 \end{lemma}
 
-Only right-$K$ invariance is used in these forward descent proofs. The left-$H$
-conjunct is carried by \texttt{BiInvariant} but is inert here; it becomes
-important when characterizing filters in the converse direction.
+\begin{proof}
+Well-definedness is exactly output invariance: if $\pi_K u=\pi_K u'$ then
+$u'=uk$ for some $k\in K$, and $(f*_\mu\chi)(uk)=(f*_\mu\chi)(u)$.
+Equivariance follows by evaluating at a representative and applying the
+translation identity:
+\[
+  \Phi(\lambda_g f)(\pi_K u)
+  =\big((\lambda_g f)*_\mu\chi\big)(u)
+  =(f*_\mu\chi)(g^{-1}u)
+  =\Phi(f)\big(\pi_K(g^{-1}u)\big)
+  =\big(\lambda_g(\Phi f)\big)(\pi_K u).
+\]
+\end{proof}
+
+In Lean, the descent is \leanref{descendLeftCoset}{Compact/Convolution}{67-L75},
+packaged as the descended layer
+\leanref{quotientConvLayer}{Compact/Convolution}{82-L85} with computation rule
+\leanref{quotientConvLayer_mk}{Compact/Convolution}{87-L90}; equivariance for
+all functions is
+\leanref{quotientConvLayer_equivariant}{Compact/Convolution}{92-L103}.
+
+Only right-$K$ invariance is used in these forward descent proofs. The
+left-$H$ conjunct of bi-invariance is inert here; it becomes important when
+characterizing filters in the converse direction.
 
 \subsection{Integrable-input forward theorems}
 
-\begin{definition}[Arbitrary compact convolutional layers]
-A \leanref{SingleLayer}{Compact/SingleLayer}{15-L19} carries a measure $\mu$, a
-preactivation map $\varphi$, and an activation $\sigma$.
-\leanref{ConvolutionalWith}{Compact/SingleLayer}{31-L34} requires a bi-invariant
-filter and the convolution equation \emph{on inputs satisfying}
-\texttt{IntegrableConvolution}; \leanref{IsConvolutional}{Compact/SingleLayer}{36-L37}
-existentially quantifies the filter.
-\leanref{EquivariantOn}{Compact/SingleLayer}{39-L44} restricts the full-layer
-equivariance statement to inputs for which the original and translated
-convolutions are integrable.
+\begin{definition}[Compact convolutional layers]
+Let $G$ be a compact topological group with its Borel measurable structure,
+and let $H,K$ be subgroups. A \emph{single compact layer} consists of a
+measure $\mu$ on $G$, a preactivation map
+$\varphi:(G/H\to\C)\to(G/K\to\C)$, and an activation $\sigma:\C\to\C$. Its
+\emph{full-layer map} is $M_\sigma\circ\varphi$, where $M_\sigma$ is the
+pointwise operator $(M_\sigma f)(x)=\sigma(f(x))$ defined for \emph{any}
+$\sigma:\C\to\C$---no linearity, continuity, or measurability is assumed.
+
+The layer is \emph{convolutional with filter} $\chi:G\to\C$ if $\chi$ is
+bi-invariant and the convolution equation
+\[
+  \varphi(f)(\pi_K u)=(f*_\mu\chi)(u)\qquad(u\in G)
+\]
+holds \emph{on every input $f$ satisfying the integrability condition}. The
+layer is \emph{convolutional} if some such filter exists. It is
+\emph{full-layer equivariant on integrable inputs} (with respect to $\chi$) if
+for every $g\in G$ and every input $f$ for which both $f$ and $\lambda_g f$
+satisfy the integrability condition,
+\[
+  M_\sigma\big(\varphi(\lambda_g f)\big)
+  =\lambda_g\big(M_\sigma(\varphi f)\big).
+\]
 \end{definition}
 
+In Lean, a single compact layer is
+\leanref{SingleLayer}{Compact/SingleLayer}{15-L19}; convolutionality with a
+filter is \leanref{ConvolutionalWith}{Compact/SingleLayer}{31-L34}, existence
+of a filter is \leanref{IsConvolutional}{Compact/SingleLayer}{36-L37}, and
+restricted full-layer equivariance is
+\leanref{EquivariantOn}{Compact/SingleLayer}{39-L44}.
+
 \begin{theorem}[Compact single-layer forward direction]
-\leanref{SingleLayer.forwardStatement}{Compact/SingleLayer}{46-L60} proves that
-an arbitrary layer satisfying \texttt{ConvolutionalWith} $\chi$ is equivariant on
-its integrable inputs. The concrete constructor
-\leanref{ofFilter}{Compact/SingleLayer}{62-L67} and
-\leanref{ofFilter_convolutionalWith}{Compact/SingleLayer}{69-L74} show that a
-right-invariant descended integral layer satisfies this predicate.
-\end{theorem}
-
-The arbitrary-layer proof uses only the convolution equation and the algebraic
-translation identity. Its normalized-Haar and probability antecedents are
-retained from the paper-facing specification but are unused in that proof. Right
-invariance is needed for the concrete quotient descent, not for this algebraic
-step.
-
-\begin{theorem}[Compact multilayer forward]
-A compact \leanref{Network}{Compact/Multilayer}{15-L20} has subgroups
-$H_0,\dots,H_L$, one shared measure $\mu$, and scalar layer maps and activations.
-\leanref{ConvolutionalWith}{Compact/Multilayer}{35-L38} assigns a bi-invariant
-filter to each layer. Given
-\leanref{IntegrableActivations}{Compact/Multilayer}{43-L45} for both the original
-and transformed activation sequences,
-\leanref{Network.forwardStatement}{Compact/Multilayer}{56-L87} proves the
-restricted end-to-end property
-\leanref{ActivationEquivariantOn}{Compact/Multilayer}{47-L54}.
+Let $G$ be a compact topological Borel group and let $\mu$ be a Haar
+probability measure on $G$.
+\begin{enumerate}[label=\emph{(\roman*)},leftmargin=2em]
+  \item \emph{Arbitrary layer.} If a single compact layer with measure $\mu$
+    is convolutional with filter $\chi$, then it is full-layer equivariant on
+    integrable inputs.
+  \item \emph{Concrete filter.} For every bi-invariant filter $\chi$ and every
+    activation $\sigma$, the concrete descended integral layer built from
+    $\mu$ and $\chi$ as above is convolutional with filter $\chi$---and
+    hence, by part~\emph{(i)}, full-layer equivariant on integrable inputs.
+\end{enumerate}
 \end{theorem}
 
 \begin{proof}
-Induct over the activation telescope. At each layer use the convolution
-translation identity and pointwise equivariance of the activation; the two
-integrability assumptions supply exactly the inputs on which the arbitrary-layer
-convolution equations are meaningful.
+For part~\emph{(i)}, the proof uses only the convolution equation and the
+algebraic translation identity. For $u\in G$,
+\[
+  \varphi(\lambda_g f)(\pi_K u)
+  =\big((\lambda_g f)*_\mu\chi\big)(u)
+  =(f*_\mu\chi)(g^{-1}u)
+  =\varphi(f)\big(\pi_K(g^{-1}u)\big)
+  =\big(\lambda_g(\varphi f)\big)(\pi_K u),
+\]
+where the first and third equalities are the convolution equation---applicable
+because $f$ and $\lambda_g f$ satisfy the integrability condition---and the
+second is the translation identity. Applying the pointwise map $M_\sigma$,
+which is equivariant for arbitrary $\sigma$, gives full-layer equivariance.
+The normalized-Haar and probability antecedents are retained from the
+paper-facing specification but are unused in this proof: right invariance is
+needed for the concrete quotient descent, not for this algebraic step. For
+part~\emph{(ii)}, right invariance of $\mu$ comes from the normalized-Haar
+lemma, and the computation rule for the descended layer gives
+$\varphi(f)(\pi_K u)=(f*_\mu\chi)(u)$ for every $f$ and $u$; the convolution
+equation therefore holds in particular on integrable inputs, and
+bi-invariance of $\chi$ supplies the filter condition.
 \end{proof}
 
-These are function-level scalar theorems, not $L^2$ boundedness results. They do
-not prove that layer application preserves integrability in general, and they do
-not formalize a compact converse.
+The formal statement is
+\leanref{SingleLayer.forwardStatement}{Compact/SingleLayer}{46-L60}; the
+concrete constructor is \leanref{ofFilter}{Compact/SingleLayer}{62-L67} with
+\leanref{ofFilter_convolutionalWith}{Compact/SingleLayer}{69-L74}. The proof
+of part~\emph{(i)} uses only the convolution equation and
+\leanref{convolution_inducedAction}{Compact/Convolution}{28-L34}.
+
+\begin{definition}[Compact multilayer networks]
+Let $G$ be a compact topological Borel group. A \emph{compact $L$-layer
+network} consists of subgroups $H_0,\dots,H_L$ of $G$, one shared measure
+$\mu$ on $G$, preactivation maps
+$\varphi_\ell:(G/H_\ell\to\C)\to(G/H_{\ell+1}\to\C)$, and activations
+$\sigma_\ell:\C\to\C$ for $0\leq\ell<L$. The network is \emph{convolutional}
+if each layer is convolutional with a filter $\chi_\ell:G\to\C$ that is
+bi-invariant with respect to $H_\ell$ and $H_{\ell+1}$, the convolution
+equation again holding only on integrable inputs. An \emph{activation
+sequence} for an input $f_0:G/H_0\to\C$ is a family
+$f_\ell:G/H_\ell\to\C$ with
+$f_{\ell+1}=M_{\sigma_\ell}(\varphi_\ell(f_\ell))$ at every layer; it
+satisfies \emph{layerwise integrability} if at every layer $\ell$ the input
+$f_\ell$ satisfies the integrability condition against $\chi_\ell$. The
+network is \emph{end-to-end equivariant on integrable activation sequences}
+if, whenever $f$ and $f'$ are activation sequences for the inputs $f_0$ and
+$\lambda_g f_0$ and both satisfy layerwise integrability, then
+$f'_\ell=\lambda_g(f_\ell)$ at every depth $\ell$.
+\end{definition}
+
+In Lean, a compact network is \leanref{Network}{Compact/Multilayer}{15-L20};
+layerwise convolutionality is
+\leanref{ConvolutionalWith}{Compact/Multilayer}{35-L38}, layerwise
+integrability of an activation sequence is
+\leanref{IntegrableActivations}{Compact/Multilayer}{43-L45}, and the
+restricted end-to-end property is
+\leanref{ActivationEquivariantOn}{Compact/Multilayer}{47-L54}.
+
+\begin{theorem}[Compact multilayer forward]
+Let $G$ be a compact topological Borel group and let $\mu$ be a Haar
+probability measure on $G$. If a compact $L$-layer network with shared
+measure $\mu$ is convolutional, then it is end-to-end equivariant on
+integrable activation sequences.
+\end{theorem}
+
+\begin{proof}
+Induct over the activation telescope. At depth $0$, $f'_0=\lambda_g f_0$ by
+construction. For the step, assume $f'_\ell=\lambda_g(f_\ell)$. The activation
+equations give $f'_{\ell+1}=M_{\sigma_\ell}(\varphi_\ell(f'_\ell))$ and
+$f_{\ell+1}=M_{\sigma_\ell}(\varphi_\ell(f_\ell))$. Layerwise integrability of
+the two sequences supplies exactly the inputs on which the layer-$\ell$
+convolution equation is meaningful, so the single-layer argument yields
+$\varphi_\ell(f'_\ell)=\varphi_\ell(\lambda_g f_\ell)
+=\lambda_g(\varphi_\ell(f_\ell))$; applying the pointwise map
+$M_{\sigma_\ell}$, equivariant for arbitrary $\sigma_\ell$, gives
+$f'_{\ell+1}=\lambda_g(f_{\ell+1})$.
+\end{proof}
+
+The formal statement is
+\leanref{Network.forwardStatement}{Compact/Multilayer}{56-L87}. The induction
+uses the translation identity
+\leanref{convolution_inducedAction}{Compact/Convolution}{28-L34} and pointwise
+equivariance \leanref{pointwise_equivariant}{Core/Basic}{31-L36}; the Haar and
+probability antecedents are again retained but unused.
+
+These are function-level scalar theorems, not $L^2$ boundedness results. They
+do not prove that layer application preserves integrability in general, and
+they do not formalize a compact converse.
