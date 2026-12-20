@@ -104,6 +104,89 @@ this counterexample refutes the reading
 but does not contradict the layerwise theorem, whose full-layer hypothesis
 fails.
 
+\subsection{Activation counterexamples}
+
+\begin{theorem}[Squaring: full-layer equivariance without injectivity]
+Let $G=\{1,g\}$ with $g^2=1$, and consider the two-layer complex network
+with trivial subgroups, preactivations
+\[
+  \varphi_0(f)=0,\qquad
+  \varphi_1(f)(x)=f(1)-f(g)\quad\text{for every }x,
+\]
+and activation $\sigma(z)=z^2$ at both layers. Then the network is layerwise
+linear, full-layer equivariant, and end-to-end equivariant, but it is not
+layerwise injective and is not convolutional.
+\end{theorem}
+
+\begin{proof}
+Both preactivations are complex-linear, and the first full layer is constantly
+zero. For the second, translation by $g$ replaces $d=f(1)-f(g)$ by $-d$, and
+$(-d)^2=d^2$; hence both full layers are equivariant. Every post-input
+activation generated from a network input is zero, so the network is also
+end-to-end equivariant. Since $1^2=(-1)^2$, it is not layerwise injective.
+Finally, $\varphi_1$ is not equivariant: if $f(1)=0$ and $f(g)=1$, then
+$\varphi_1(f)$ and $\varphi_1(\lambda_gf)$ are the distinct constant functions
+$-1$ and $1$, whereas translation preserves constant functions. A
+convolutional representation would make $\varphi_1$ equivariant, so the
+network is not convolutional. Thus the injectivity hypothesis cannot be
+dropped from the layerwise converse, even when full-layer equivariance holds.
+\end{proof}
+
+The construction is \leanref{squareNet}{Finite/ActivationCounterexamples}{88-L93}, with linearity in
+\leanref{squareNet_layerwiseLinear}{Finite/ActivationCounterexamples}{110-L114} and noninjectivity in
+\leanref{squareNet_not_layerwiseInjective}{Finite/ActivationCounterexamples}{102-L106}. Full-layer
+equivariance is proved by
+\leanref{fullLayer1_equivariant}{Finite/ActivationCounterexamples}{128-L148} and
+\leanref{squareNet_fullLayerEquivariant}{Finite/ActivationCounterexamples}{152-L156}; end-to-end
+equivariance is
+\leanref{squareNet_activationEquivariant}{Finite/ActivationCounterexamples}{162-L200}. Non-convolutionality is
+\leanref{squareNet_notIsConvolutional}{Finite/ActivationCounterexamples}{205-L220}.
+
+\begin{theorem}[The constructed real ReLU network is not full-layer equivariant]
+Let $N$ be the corresponding two-layer real network over the same group, with
+trivial subgroups, the same real preactivation formulas, and ordinary ReLU
+$\sigma(z)=\max\{z,0\}$ at both layers. Then $N$ is layerwise linear and
+end-to-end equivariant, but it is neither full-layer equivariant nor
+convolutional.
+\end{theorem}
+
+\begin{proof}
+The preactivations are real-linear, and every generated post-input activation
+is zero, proving end-to-end equivariance. Non-convolutionality follows from
+the same non-equivariance of $\varphi_1$ as above. Full-layer equivariance
+fails: choose $f$ with $f(1)=0$ and $f(g)=1$, so that $\varphi_1(f)=-1$ and
+$\varphi_1(\lambda_gf)=1$. Since $\sigma(1)=1$ and $\sigma(-1)=0$, the second
+full layer outputs the constant function $1$ on the translated input but the
+constant function $0$ on $f$; translating the latter leaves it unchanged.
+\end{proof}
+
+\begin{remark}[The full-layer ReLU converse remains open]
+This example does not refute the full-layer converse for ordinary ReLU
+networks, because its full-layer equivariance hypothesis fails. Whether that
+converse holds therefore remains open.
+\end{remark}
+
+The construction is \leanref{reluNet}{Finite/ActivationCounterexamples}{256-L261}, with linearity in
+\leanref{reluNet_layerwiseLinear}{Finite/ActivationCounterexamples}{302-L306}. End-to-end equivariance is
+\leanref{reluNet_activationEquivariant}{Finite/ActivationCounterexamples}{367-L405}, and
+non-convolutionality is
+\leanref{reluNet_notIsConvolutional}{Finite/ActivationCounterexamples}{410-L425}. Failure of
+full-layer equivariance is proved by
+\leanref{relu_fullLayer1_not_equivariant}{Finite/ActivationCounterexamples}{433-L458} and
+\leanref{reluNet_not_fullLayerEquivariant}{Finite/ActivationCounterexamples}{467-L474}.
+
+\begin{remark}[Pointwise squaring is outside the linear converse]
+Pointwise complex squaring, $f(x)\mapsto f(x)^2$, is equivariant but not
+convolutional: convolution is linear in $f$, whereas squaring is not, since
+$(2f)^2=4f^2\neq 2f^2$ in general. The paper assumes linear preactivations,
+so this nonlinear map lies outside its converse hypotheses.
+\end{remark}
+
+Equivariance is
+\leanref{pointwise_sq_equivariant}{Finite/ActivationCounterexamples}{495-L498}.
+Non-convolutionality is
+\leanref{pointwise_sq_not_convolutional}{Finite/ActivationCounterexamples}{503-L521}.
+
 \subsection{Reachability repairs the end-to-end statement}
 
 \begin{definition}[Canonical activations and reachability]

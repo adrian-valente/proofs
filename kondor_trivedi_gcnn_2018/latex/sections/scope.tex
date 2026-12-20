@@ -23,7 +23,9 @@ Complex-linear equivariant maps are represented by double-coset filters using th
 Finite full-layer and multilayer converses & Restricted &
 Preactivations must be linear and activations injective. Multilayer results assume separate full-layer equivariance, intermediate reachability, or full-layer surjectivity. ReLU is not covered. \\
 End-to-end multilayer converse & Counterexample &
-The strongest reading from end-to-end activation equivariance alone is disproved by an explicit two-layer network, even with linear preactivations and injective nonlinear activations. \\
+The literal reading from end-to-end activation equivariance alone is disproved by explicit two-layer networks, even with linear preactivations and injective nonlinear activations. A real ordinary-ReLU variant is also proved. Finite discrete groups are compact mathematically; no compact multilayer wrapper is included. \\
+Noninjective full-layer converse & Counterexample &
+Complex $\sigma(z)=z^2$ gives separate full-layer equivariance and linear preactivations but no convolutional representation: translation negates the preactivation and squaring removes the sign. The separate full-layer ReLU question remains open. \\
 Finite Fourier convolution & Partial &
 The unnormalized matrix identity is proved for functions on the group. Quotient-sparsity Proposition~1, quotient convolution cases, and the Appendix~E Schur/isotypic route are not formalized. \\
 Compact Haar convolution and forward direction & Partial &
@@ -32,10 +34,26 @@ Compact linear single-layer converse & Restricted &
 One continuous linear Hilbert--Schmidt map between quotient $L^2$ spaces, with pushforward Haar measures and translation equivariance. The filter is $L^2$ on $G$, bi-invariant almost everywhere, and the output formula is pulled back to $G$. \\
 Compact injective-activation corollary & Restricted &
 One full $L^2$ layer $A=\sigma\circ T$ almost everywhere, injective $\sigma$, Hilbert--Schmidt $T$, and full-layer $L^2$ equivariance. Linear equivariance of $T$ is derived. Single layer only; ReLU is not covered. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{Claim-by-claim audit (continued)}
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Paper result or theme} & \textbf{Status} & \textbf{Exact scope and qualification} \\
+\midrule
+Bounded non-HS converse & Counterexample &
+On circle $L^2$, the norm-one translation-equivariant identity has infinite Schatten $2$-gauge and no $L^2$ product kernel or convolution filter. The proof uses infinite-dimensionality and the HS/kernel correspondence; the Parseval/Dirac explanation is classical interpretation. \\
+Compact multilayer converse & Omitted &
+Intentionally excluded from the current formalization as substantial future work. No compact multilayer theorem or wrapper is included; the finite discrete counterexamples already defeat the literal end-to-end reading mathematically. \\
 Vector/matrix channels, Definition~7 & Not formalized &
 The generic telescope allows varying channel types, but every concrete finite and compact convolution specialization is scalar. \\
 Paper Section~6 examples & Not formalized &
-No Lean development of the circle/SO(2), spherical/SO(3), or message-passing/$S_n$ examples is included. Section~7's circle passage is classical interpretation only. \\
+The paper's circle/SO(2), spherical/SO(3), and message-passing/$S_n$ examples are not developed. Section~7's Fourier interpretation is classical, although a separate circle-identity HS counterexample is formalized. \\
 Appendices A--C background & Partial &
 The project uses Mathlib and TauCeti rather than formalizing all background. Coset-lift Lemma~1 is partly present; the remaining representation-theoretic lemmas are not a separate development. \\
 \bottomrule
@@ -53,7 +71,8 @@ is therefore compared after pullback along $G\to G/K$.
 
 Hilbert--Schmidt is essential to the proved kernel representation. A merely
 bounded equivariant operator need not have an $L^2$ integral kernel: the identity
-on infinite-dimensional $L^2(G)$ is the standard counterexample. The proof also
+on infinite-dimensional $L^2(G)$ is the standard counterexample, and the circle
+case is formalized in Section~7. The proof also
 does not use a quotient Peter--Weyl decomposition; it uses the general
 Hilbert--Schmidt/kernel correspondence, diagonal kernel invariance, and Haar
 averaging descent.
@@ -67,15 +86,16 @@ averaging descent.
   \item Extend the compact converse beyond Hilbert--Schmidt operators using
   distributional or approximate-identity kernels, and construct a double-coset
   quotient measure if a pointwise filter on $H\backslash G/K$ is desired.
-  \item Prove a compact multilayer converse under explicit layerwise or
-  reachability hypotheses.
   \item Add the paper's vector/matrix-valued channels and its quotient Fourier
   and Section~6 examples.
 \end{enumerate}
 
+Compact multilayer formalization is intentionally omitted from the current
+scope because it is substantial work.
+
 \subsection{Verification at the documented revision}
-At commit \texttt{d34cd5d412aef9101583e1f025862cc723181f4c}, \texttt{lake build}
-passed with 19{,}451 jobs. A scan of project sources found no
+At commit \texttt{a1ae6f6809a69a4fc74987827dd5426787210f22}, \texttt{lake build}
+passed with 19{,}923 jobs, including the new activation and circle counterexample modules. A scan of project sources found no
 \texttt{sorry}, \texttt{admit}, \texttt{axiom}, or \texttt{unsafe}; axiom checks
 on the headline theorems reported only \texttt{propext},
 \texttt{Classical.choice}, and \texttt{Quot.sound}. The analytic dependency is

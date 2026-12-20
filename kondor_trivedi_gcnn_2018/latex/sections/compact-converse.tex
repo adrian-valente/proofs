@@ -81,10 +81,60 @@ the representation predicate is
 and the gauge identification is
 \tauref{schattenGauge_two_integralOperatorL2}{MeasureTheory/Function/Lp/Operator/Integral/Kernel/Unitary}{77-L85}.
 
-This is stronger than boundedness: the identity on infinite-dimensional $L^2$
-is bounded and translation-equivariant but admits no $L^2$ integral kernel.
-The formal proof of this negative result is
-\tauref{not_exists_integralOperatorL2_eq_id_of_not_finiteDimensional}{MeasureTheory/Function/Lp/Operator/Integral/Kernel/Unitary}{249-L253}.
+\subsection{Why the Hilbert--Schmidt hypothesis is necessary}
+
+\begin{theorem}[The circle identity has no $L^2$ convolution filter]
+Let $G$ be the circle group, written multiplicatively, with normalized Haar
+measure $\nu$, and let $I$ be the identity on $L^2(G,\nu;\C)$. Then $I$ has
+norm $1$ and commutes with the left regular representation, but:
+\begin{itemize}[leftmargin=1.5em]
+  \item $I$ is not Hilbert--Schmidt: its Schatten $2$-gauge is infinite;
+  \item no $K\in L^2(\nu\otimes\nu)$ represents $I$ as an integral operator;
+  \item in particular, no $\chi\in L^2(G,\nu)$ gives $I$ the almost-everywhere
+  kernel $K(x,y)=\chi(y^{-1}x)$.
+\end{itemize}
+\end{theorem}
+
+\begin{proof}
+The Fourier functions $e_n(x)=e^{2\pi inx}$, indexed by $n\in\Z$, form a
+Hilbert basis of $L^2(G,\nu)$. Hence this space is infinite-dimensional and
+the identity has infinite Schatten $2$-gauge. By the
+Hilbert--Schmidt/kernel correspondence above, an operator represented by a
+square-integrable product kernel would be Hilbert--Schmidt, so no such kernel
+represents $I$. Finally, $(x,y)\mapsto y^{-1}x$ is measure-preserving;
+consequently, an $L^2$ convolution filter would supply a square-integrable
+product kernel, which has just been excluded.
+\end{proof}
+
+The formal statements are
+\leanref{not_finiteDimensional_Lp_two_circleGroup}{Compact/HSCounterexample}{51-L56},
+\leanref{norm_id_circleGroup}{Compact/HSCounterexample}{79-L92}, and
+\leanref{id_commutes_leftRegularLp_circleGroup}{Compact/HSCounterexample}{71-L76}
+for the setting and equivariance;
+\leanref{schattenGauge_two_id_circleGroup}{Compact/HSCounterexample}{63-L65}
+for the infinite gauge; and
+\leanref{not_exists_integralOperatorL2_eq_id_circleGroup}{Compact/HSCounterexample}{99-L104}
+for the absence of a product kernel. The filter-form corollary is
+\leanref{not_exists_memLp_isKernelOperatorL2_id_circleGroup}{Compact/HSCounterexample}{129-L140},
+using measure preservation of $(x,y)\mapsto y^{-1}x$ in
+\leanref{measurePreserving_inv_mul_circleGroup}{Compact/HSCounterexample}{111-L120}.
+
+\begin{remark}[Classical Parseval interpretation, not a separate project theorem]
+The identity acts on every $e_n$ by the multiplier $a_n=1$. If $I$ were
+convolution with some $\chi\in L^2(G,\nu)$, then $\widehat\chi(n)=1$ for every
+$n$, and Parseval would give
+\[
+  \norm{\chi}_2^2
+  =\sum_{n\in\Z}|\widehat\chi(n)|^2
+  =\sum_{n\in\Z}1
+  =\infty,
+\]
+contradicting $\chi\in L^2(G,\nu)$. Distributionally, the required filter is
+the Dirac mass at the identity, which is not an $L^2$ function. This multiplier
+calculation is classical interpretation; the formal proof uses
+infinite-dimensionality and the general Hilbert--Schmidt/kernel correspondence,
+not a formalized Fourier/Parseval argument.
+\end{remark}
 
 \subsection{The quotient single-layer converse}
 
@@ -121,8 +171,9 @@ The formal statement is
 \begin{remark}[Classical Fourier interpretation, not a separate project theorem]
 Take $G=\T=\R/\Z$ with normalized Haar measure $dx$, and $H=K=\{0\}$. The
 following calculation explains the theorem in familiar Fourier language. Neither
-this circle example nor the paper's Section~6.1 rotation example is separately
-formalized in the project.
+this Fourier-multiplier interpretation nor the paper's Section~6.1 rotation
+example is separately formalized; a different circle-identity HS counterexample
+is formalized above.
 \end{remark}
 
 Let $e_n(x)=e^{2\pi inx}$ for $n\in\Z$. These functions form an orthonormal basis
@@ -298,6 +349,5 @@ The formal statement is
 No linearity, continuity, or measurability of $\sigma$ is assumed beyond these
 hypotheses; the analytic requirements are carried by $A$ landing in $L^2$, the
 pointwise almost-everywhere representation, and Hilbert--Schmidt $T$. This remains
-a single-layer result. The full-layer converse for ordinary ReLU and compact
-multilayer converses under additional layerwise or reachability hypotheses remain
-open.
+a single-layer result. The full-layer converse for ordinary ReLU remains open.
+Compact multilayer formalization is omitted as substantial future work.
