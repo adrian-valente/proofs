@@ -16,3 +16,8 @@ public import CompactGroupCNN.Finite.EndToEndCounterexample
 public import CompactGroupCNN.Compact.Convolution
 public import CompactGroupCNN.Compact.SingleLayer
 public import CompactGroupCNN.Compact.Multilayer
+public import CompactGroupCNN.Compact.QuotientL2
+public import CompactGroupCNN.Compact.InvariantDescent
+public import CompactGroupCNN.Compact.KernelInvariance
+public import CompactGroupCNN.Compact.GroupHSConverse
+public import CompactGroupCNN.Compact.QuotientHSConverse
