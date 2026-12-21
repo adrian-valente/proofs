@@ -10,11 +10,11 @@ The project intentionally has several versions of the same ideas:
 - **generic**: dependent network and layer definitions, independent of finite or compact groups;
 - **finite**: readable scalar definitions using finite sums;
 - **compact**: scalar definitions using Haar integrals and explicit invariance/integrability predicates;
-- **homogeneous**: orbit–stabilizer equivalences identifying a transitive group action with a quotient by a stabilizer, transporting functions and equivariant operators between the two models; a second, analytic stage adds equivariant measure-preserving equivalences, `Lᵖ` transport, Haar-averaging uniqueness of invariant probability measures on transitive spaces, and a linear homogeneous Hilbert–Schmidt converse.
+- **homogeneous**: orbit–stabilizer equivalences identifying a transitive group action with a quotient by a stabilizer, transporting functions and equivariant operators between the two models; a second, analytic stage adds equivariant measure-preserving equivalences, `Lᵖ` transport, Haar-averaging uniqueness of invariant probability measures on transitive spaces, and a linear homogeneous Hilbert–Schmidt converse; a third, geometric stage instantiates the converse on the sphere `S²` under `SO(3)`, with normalized surface measure identified as the Haar pushforward along the orbit map.
 
 The status and source references below track Lean commit
-`5dcc27fb2cc637029b441982dca86c50b4a65d7a`; the documented full build completed
-successfully with **19,931 jobs**.
+`d605f2793dda26c1c78fcfc9ca2ee4fd89bda1f6`; the documented full build completed
+successfully with **19,933 jobs**.
 
 ## Read this first: proved versus not yet formalized
 
@@ -76,10 +76,11 @@ multilayer theorem, and the proof does not rely on a quotient Peter–Weyl decom
 | File | Paper location | Contents | Status |
 |---|---|---|---|
 | `CompactGroupCNN/Core/Basic.lean` | §3.1–3.2, Definition 2 | Induced actions, equivariance, pointwise maps, composition, injective cancellation | **Proved definitions and lemmas** |
-| `CompactGroupCNN/Homogeneous/Algebra.lean` | Algebraic background for the §4 quotient spaces `G ⧸ H` | Transitive actions, basepoint stabilizers, the orbit–stabilizer equivalence `G ⧸ stabilizer G x₀ ≃ X`, action compatibility, transport of functions and equivariant operators | **Proved definitions and theorems; algebraic only** (measure/`L²` transport is in the Stage 2 modules below; no sphere application) |
+| `CompactGroupCNN/Homogeneous/Algebra.lean` | Algebraic background for the §4 quotient spaces `G ⧸ H` | Transitive actions, basepoint stabilizers, the orbit–stabilizer equivalence `G ⧸ stabilizer G x₀ ≃ X`, action compatibility, transport of functions and equivariant operators | **Proved definitions and theorems; algebraic only** (measure/`L²` transport is in the Stage 2 modules below; the geometric sphere application is in `Homogeneous/Sphere.lean`) |
 | `CompactGroupCNN/Homogeneous/Measure.lean` | Analytic background for the §4 quotient spaces `G ⧸ H` | Equivariant measure-preserving equivalences between measured `G`-spaces, translation on `Lᵖ`, comparison with the compact quotient translation, Haar-averaging uniqueness of invariant probability measures on transitive spaces | **Proved definitions and theorems; the equivalences are supplied as hypotheses, not constructed from an arbitrary invariant measure** |
 | `CompactGroupCNN/Homogeneous/Lp.lean` | Analytic background for the §4 quotient spaces `G ⧸ H` | `Lᵖ` transport along a measure-preserving measurable equivalence as a linear isometric equivalence, and Schatten-gauge invariance under conjugation by linear isometries | **Proved definitions and theorems** |
-| `CompactGroupCNN/Homogeneous/Converse.lean` | Restricted analytic form of §5, Theorem 1 on homogeneous spaces | Intertwining of `Lᵖ` transport with translation, and the linear homogeneous Hilbert–Schmidt converse: transport the operator to the quotient `L²` model, apply the compact quotient converse, transport only the final convolution formula forward | **Proved for one linear HS layer; scalar, a.e., pulled back to `G`; no multilayer or injective-activation corollary, no geometric sphere instance** |
+| `CompactGroupCNN/Homogeneous/Converse.lean` | Restricted analytic form of §5, Theorem 1 on homogeneous spaces | Intertwining of `Lᵖ` transport with translation, and the linear homogeneous Hilbert–Schmidt converse: transport the operator to the quotient `L²` model, apply the compact quotient converse, transport only the final convolution formula forward | **Proved for one linear HS layer; scalar, a.e., pulled back to `G`; no multilayer or injective-activation corollary** (the geometric sphere instance is in `Homogeneous/Sphere.lean` below) |
+| `CompactGroupCNN/Homogeneous/Sphere.lean` | Geometric application of the §4 quotient spaces and the restricted §5 converse to the sphere | The unit sphere `S²` in `EuclideanSpace ℝ (Fin 3)`, the rotation group `SO(3)`, the basepoint `e₃` and its stabilizer used directly; transitivity of the rotation action by orthonormal-basis extension with a determinant repair; normalized surface measure `normToSphere` identified with the Haar pushforward along the orbit map; the quotient orbit map proved to be a homeomorphism, hence a two-way measurable equivalence that is equivariant and measure-preserving; the sphere Hilbert–Schmidt converse `sphere_hs_converse_convolution` | **Proved for one linear HS layer on `L²(S²)`; scalar, a.e., pulled back to `SO(3)`; no pointwise everywhere formula, no `SO(2)` block-matrix identification, no multilayer or injective-activation corollary** |
 | `CompactGroupCNN/Network/Generic.lean` | §3, Definitions 1 and 3; §5 forward proof | Generic single layers, dependent multilayer networks, activation relations | **Generic single- and multilayer forward theorems proved** |
 | `CompactGroupCNN/Network/Reachability.lean` | §3, Definition 3; reachability repair for §5 reverse direction | Canonical activations, explicit `Reachable`, full-layer surjectivity | **Explicit reachability implies full-layer equivariance; surjectivity is a corollary** |
 | `CompactGroupCNN/Finite/QuotientConvolution.lean` | §4, Definition 4/equation (8), Case III; Appendix C, Lemma 1; §5 forward proof | Coset lifts, finite quotient convolution, descent, linearity, single-layer equivariance | **Proved definitions and theorems** |
@@ -658,9 +659,9 @@ This module is **algebraic only**: the equivalences are bijections of types
 and `G`-sets, and no measure on `G` or on the quotient is constructed here.
 Measure-theoretic and `L²` transport along supplied equivariant
 measure-preserving equivalences is formalized in the separate Stage 2 modules `Homogeneous/Measure.lean`,
-`Homogeneous/Lp.lean`, and `Homogeneous/Converse.lean` described next. No
-geometric application such as the sphere `S² = SO(3)/SO(2)` is claimed
-anywhere in the project; that remains a future milestone.
+`Homogeneous/Lp.lean`, and `Homogeneous/Converse.lean` described next, and
+the geometric sphere application is formalized in `Homogeneous/Sphere.lean`
+as described below.
 
 ### Analytic transport and the homogeneous Hilbert–Schmidt converse
 
@@ -722,13 +723,79 @@ quotient is claimed, and `χ` lives on `G` throughout.
 
 Qualifications: `φ` and `ψ` are supplied as hypotheses; constructing them
 from an arbitrary invariant measure needs extra inverse-measurability
-structure not formalized here (the uniqueness theorem forces the measures to
+structure not formalized in general (the uniqueness theorem forces the measures to
 be orbit pushforwards of Haar measure, but an equivariant measurable
 equivalence with measurable inverse does not follow formally). The conclusion
 remains linear, single-layer, scalar, Hilbert–Schmidt, and almost-everywhere,
 with the output pulled back to `G`. No compact multilayer or
-injective-activation corollary is added in the homogeneous setting, and no
-geometric sphere application is instantiated.
+injective-activation corollary is added in the homogeneous setting. The
+geometric sphere application is instantiated in the next subsection, where
+the required equivalence is constructed explicitly and inverse measurability
+is proved rather than assumed.
+
+### Geometric sphere application
+
+`Homogeneous/Sphere.lean` instantiates the homogeneous converse on the
+classical two-sphere. The setting is the unit sphere
+`S2 := Metric.sphere (0 : E3) 1` in `E3 := EuclideanSpace ℝ (Fin 3)`, the
+rotation group `SO3 := Matrix.specialOrthogonalGroup (Fin 3) ℝ` acting by
+matrix multiplication, the basepoint `e3 : S2`, and the stabilizer
+`stab := MulAction.stabilizer SO3 e3`, used directly as a subgroup; no
+separate block-matrix identification of the stabilizer with `SO(2)` is
+claimed.
+
+Transitivity of the action is proved in `exists_smul_eq_SO3`: unit vectors
+are extended to orthonormal bases (`extend_basis`), the linear isometry
+between the bases has an orthogonal matrix, and determinant `-1` is repaired
+by swapping target basis vectors 1 and 2, which fixes the target vector `y`
+at basis index 0 and flips the determinant sign. The sphere-valued form is
+`exists_smul_eq_SO3_sphere`, packaged as the `IsPretransitive SO3 S2`
+instance.
+
+The measure on the sphere is `normToSphere`, the surface measure
+`volume.toSphere` normalized by its total mass:
+`(volume.toSphere univ)⁻¹ • volume.toSphere`. It is a probability measure
+and rotation-invariant (`toSphere_invariant` proves invariance of the
+un-normalized surface measure). By the Haar-averaging uniqueness theorem
+specialized to the sphere (`eq_map_orbit_haarProb_of_invariant_sphere`), the
+pushforward of normalized Haar measure along the orbit map
+`u ↦ u • e3` equals `normToSphere` (`haarPushforward_eq_normToSphere'`),
+and the quotient measure `quotientMeasure (haarProb SO3) stab` transports to
+`normToSphere` along the quotient orbit map
+(`quotientMeasure_transports_to_normToSphere'`).
+
+The quotient orbit map `quotMap : SO3 ⧸ stab → S2` is continuous
+(`continuous_quotMap`) and bijective (`quotMap_bijective`), hence a
+homeomorphism from the compact quotient to the Hausdorff sphere
+(`isHomeomorph_quotMap`). It is therefore a two-way `MeasurableEquiv`
+(`quotMeasurableEquiv`) whose inverse measurability is genuinely proved
+(`quotMeasurableEquiv_symm_measurable`), not assumed; it is equivariant
+(`quotMeasurableEquiv_smul`) and measure-preserving
+(`measurePreserving_quotMeasurableEquiv'`), bundled as
+`quotEquivariantMeasurableEquiv'`.
+
+The final geometric application is `sphere_hs_converse_convolution`, the
+homogeneous converse `homogeneous_hs_converse_convolution` specialized to
+`H = K = stab` and `X = Y = S2`. Its hypotheses are a continuous linear
+`T : Lp ℂ 2 normToSphere →L[ℂ] Lp ℂ 2 normToSphere` with
+`schattenGauge 2 T < ∞` and translation equivariance under
+`lpTranslate normToSphere`. Its conclusion provides `χ : SO3 → ℂ` with
+`MemLp χ 2 (haarProb SO3)`, a.e. left and right `stab` invariance, and, for
+every `f`, the a.e. convolution formula on `SO3`
+
+```lean
+(fun u : SO3 => (T f : S2 → ℂ) (u • e3)) =ᵐ[haarProb SO3]
+  fun u => CompactGroupCNN.Compact.convolution (haarProb SO3)
+    (fun q => (f : S2 → ℂ) (quotMap q)) χ u
+```
+
+The evaluation map simplifies to `u • e3`
+(`quotEquivariantMeasurableEquiv'_apply_mk`), while the convolution kernel
+retains quotient form through `quotMap`. This remains a linear,
+single-layer, scalar Hilbert–Schmidt converse with a.e. conclusions pulled
+back to `SO3`: no pointwise everywhere formula, no pointwise double-coset
+filter, no compact multilayer converse, and no injective-activation
+corollary is claimed.
 
 ## What the definitions mean
 
@@ -802,8 +869,14 @@ topological-group/Borel structures are explicit in the compact forward statement
    an `L²` filter for merely bounded equivariant operators; a Fourier/Parseval formalization of
    that multiplier obstruction is also future work.
 4. Add the paper's vector/matrix-valued channels (Definition 7) to the concrete specializations.
-5. Construct equivariant measure-preserving equivalences for geometric homogeneous spaces and
-   instantiate the full sphere application `S² = SO(3)/SO(2)` with normalized surface measure.
+5. Extend the geometric sphere application `S²` under `SO(3)` beyond the
+   linear single-layer Hilbert–Schmidt converse: a pointwise double-coset
+   filter, a multilayer converse, or an injective-activation corollary on the
+   sphere are not claimed. The quotient orbit map from `SO3 ⧸ stab` to `S2`
+   and the identification of normalized surface measure with the Haar
+   pushforward are now proved; constructing equivariant measure-preserving
+   equivalences from an arbitrary invariant measure in general still needs
+   extra inverse-measurability structure.
 
 Compact multilayer converse formalization is intentionally omitted from the current scope because
 it is substantial work. Finite discrete groups are compact mathematically, but no compact
@@ -815,10 +888,11 @@ The [compiled mathematical companion](latex/kondor-trivedi.pdf) covers the gener
 finite, compact, and homogeneous-space formalizations, including the restricted
 Hilbert–Schmidt converse, the activation and circle counterexamples, orbit–stabilizer transport,
 the Stage 2 analytic `Lᵖ` transport and Haar-averaging uniqueness results, the linear
-homogeneous Hilbert–Schmidt converse, and a classical circle/Fourier interpretation.
+homogeneous Hilbert–Schmidt converse, the geometric sphere application on `S²` under `SO(3)`,
+and a classical circle/Fourier interpretation.
 Its [LaTeX source](latex/kondor-trivedi.tex) links each principal declaration to the
 exact source lines at Lean commit
-[`5dcc27fb2cc637029b441982dca86c50b4a65d7a`](https://github.com/adrian-valente/proofs/commit/5dcc27fb2cc637029b441982dca86c50b4a65d7a).
+[`d605f2793dda26c1c78fcfc9ca2ee4fd89bda1f6`](https://github.com/adrian-valente/proofs/commit/d605f2793dda26c1c78fcfc9ca2ee4fd89bda1f6).
 
 Build the PDF with [Tectonic](https://tectonic-typesetting.github.io/):
 
@@ -837,9 +911,9 @@ The project pins Lean `v4.37.0` and Mathlib commit
 (resolved commit `8da081f38942c3b2b4930ac863f772106d6ef9d8`) for normalized Haar measure and the
 Hilbert–Schmidt/integral-kernel correspondence; the existing Mathlib pin is retained.
 
-At the documented Lean commit `5dcc27fb2cc637029b441982dca86c50b4a65d7a`, the full `lake build`
-passed with **19,931 jobs**, including the analytic homogeneous transport and converse modules
-and the existing activation and Hilbert–Schmidt counterexample modules.
+At the documented Lean commit `d605f2793dda26c1c78fcfc9ca2ee4fd89bda1f6`, the full `lake build`
+passed with **19,933 jobs**, including the analytic homogeneous transport and converse modules,
+the geometric sphere module, and the existing activation and Hilbert–Schmidt counterexample modules.
 
 ```sh
 lake build

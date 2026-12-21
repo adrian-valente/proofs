@@ -35,7 +35,7 @@ One continuous linear Hilbert--Schmidt map between quotient $L^2$ spaces, with p
 Compact injective-activation corollary & Restricted &
 One full $L^2$ layer $A=\sigma\circ T$ almost everywhere, injective $\sigma$, Hilbert--Schmidt $T$, and full-layer $L^2$ equivariance. Linear equivariance of $T$ is derived. Single layer only; ReLU is not covered. \\
 Algebraic orbit--stabilizer equivalence & Proved, algebraic only &
-Transitive actions, the equivalence $G/H\simeq X$ for a basepoint stabilizer $H$, action compatibility, and transport of functions and equivariant operators between two homogeneous spaces. This module constructs no measure; analytic transport is formalized in the separate rows below. No geometric sphere application such as $S^2=SO(3)/SO(2)$ is claimed. \\
+Transitive actions, the equivalence $G/H\simeq X$ for a basepoint stabilizer $H$, action compatibility, and transport of functions and equivariant operators between two homogeneous spaces. This module constructs no measure; analytic transport is formalized in the separate rows below. \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -53,15 +53,30 @@ Equivariant measure-preserving equivalences between measured $G$-spaces, $L^p$ t
 Invariant measure uniqueness on transitive spaces & Proved &
 Haar averaging: on a transitive compact $G$-space, every invariant probability measure equals the pushforward of normalized Haar measure along an orbit map $g\mapsto g\cdot x_0$. \\
 Homogeneous linear HS converse & Restricted &
-One continuous linear Hilbert--Schmidt map $T:L^2(X)\to L^2(Y)$ between measured homogeneous $G$-spaces with supplied equivariant measure-preserving equivalences to the quotient models, and translation equivariance. The filter is $L^2$ on $G$, bi-invariant a.e., and the convolution formula is pulled back to $G$; the operator is transported to the quotient model and only the final formula is transported forward, so no integral-kernel transport is claimed. Linear, single-layer, scalar, a.e.; no multilayer or injective-activation corollary and no geometric sphere instance. \\
+One continuous linear Hilbert--Schmidt map $T:L^2(X)\to L^2(Y)$ between measured homogeneous $G$-spaces with supplied equivariant measure-preserving equivalences to the quotient models, and translation equivariance. The filter is $L^2$ on $G$, bi-invariant a.e., and the convolution formula is pulled back to $G$; the operator is transported to the quotient model and only the final formula is transported forward, so no integral-kernel transport is claimed. Linear, single-layer, scalar, a.e.; no multilayer or injective-activation corollary. \\
+Geometric sphere application & Proved, restricted &
+The homogeneous HS converse instantiated on $S^2$ under $SO(3)$ with basepoint $e_3$ and stabilizer $H=\operatorname{Stab}(e_3)$ used directly (no block-matrix identification with $SO(2)$ is claimed). Transitivity is proved by orthonormal-basis extension with a determinant repair; normalized surface measure is identified with the Haar pushforward along the orbit map; the quotient orbit map $SO(3)/H\to S^2$ is proved to be a homeomorphism, hence a two-way measurable equivalence that is equivariant and measure-preserving. The conclusion is the same linear, single-layer, scalar, a.e. convolution formula pulled back to $SO(3)$; no pointwise everywhere formula, pointwise double-coset filter, multilayer converse, or injective-activation corollary is claimed. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\clearpage
+\subsection*{Claim-by-claim audit (continued)}
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Paper result or theme} & \textbf{Status} & \textbf{Exact scope and qualification} \\
+\midrule
 Bounded non-HS converse & Counterexample &
 On circle $L^2$, the norm-one translation-equivariant identity has infinite Schatten $2$-gauge and no $L^2$ product kernel or convolution filter. The proof uses infinite-dimensionality and the HS/kernel correspondence; the Parseval/Dirac explanation is classical interpretation. \\
 Compact multilayer converse & Omitted &
 Intentionally excluded from the current formalization as substantial future work. No compact multilayer theorem or wrapper is included; the finite discrete counterexamples already defeat the literal end-to-end reading mathematically. \\
 Vector/matrix channels, Definition~7 & Not formalized &
 The generic telescope allows varying channel types, but every concrete finite and compact convolution specialization is scalar. \\
-Paper Section~6 examples & Not formalized &
-The paper's circle/SO(2), spherical/SO(3), and message-passing/$S_n$ examples are not developed. Section~7's Fourier interpretation is classical, although a separate circle-identity HS counterexample is formalized. \\
+Paper Section~6 examples & Partial &
+The paper's circle/SO(2) and message-passing/$S_n$ examples are not developed. The spherical/SO(3) theme now has a formalized geometric core: the linear Hilbert--Schmidt converse on $L^2(S^2)$ with normalized surface measure is proved in Section~8, but the paper's full spherical network example is not developed. Section~7's Fourier interpretation is classical, although a separate circle-identity HS counterexample is formalized. \\
 Appendices A--C background & Partial &
 The project uses Mathlib and TauCeti rather than formalizing all background. Coset-lift Lemma~1 is partly present; the remaining representation-theoretic lemmas are not a separate development. \\
 \bottomrule
@@ -96,13 +111,14 @@ averaging descent.
   quotient measure if a pointwise filter on $H\backslash G/K$ is desired.
   \item Add the paper's vector/matrix-valued channels and its quotient Fourier
   and Section~6 examples.
-  \item Instantiate geometric homogeneous spaces such as the sphere
-  $S^2=SO(3)/SO(2)$. Measure-theoretic and $L^2$ transport along the
-  equivalence $G/H\simeq X$ and the linear homogeneous Hilbert--Schmidt
-  converse are now proved in Section~8 for supplied equivariant
-  measure-preserving equivalences; constructing those equivalences from an
-  arbitrary invariant measure needs extra inverse-measurability structure,
-  and no concrete geometric example is formalized.
+  \item Extend the geometric sphere application beyond the linear
+  single-layer Hilbert--Schmidt converse: a pointwise double-coset filter,
+  a multilayer converse, or an injective-activation corollary on $S^2$ are
+  not claimed. The quotient orbit map $SO(3)/\operatorname{Stab}(e_3)\to S^2$
+  and the identification of normalized surface measure with the Haar
+  pushforward are now proved in Section~8; constructing equivariant
+  measure-preserving equivalences from an arbitrary invariant measure in
+  general still needs extra inverse-measurability structure.
 \end{enumerate}
 
 Compact multilayer formalization is intentionally omitted from the current
@@ -111,10 +127,10 @@ scope because it is substantial work.
 \subsection{Verification at the documented revision}
 The documented Lean revision is
 \begin{center}
-\small\texttt{5dcc27fb2cc637029b441982dca86c50b4a65d7a}.
+\small\texttt{d605f2793dda26c1c78fcfc9ca2ee4fd89bda1f6}.
 \end{center}
-At this commit, \texttt{lake build} passed with 19{,}931 jobs, including the analytic
-homogeneous transport and converse modules. A scan of project sources found no
+At this commit, \texttt{lake build} passed with 19{,}933 jobs, including the analytic
+homogeneous transport and converse modules and the geometric sphere module. A scan of project sources found no
 \texttt{sorry}, \texttt{admit}, \texttt{axiom}, or \texttt{unsafe}; axiom checks
 on the headline theorems reported only \texttt{propext},
 \texttt{Classical.choice}, and \texttt{Quot.sound}. The analytic dependency is

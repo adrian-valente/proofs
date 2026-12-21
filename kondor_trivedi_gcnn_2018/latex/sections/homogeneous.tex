@@ -9,8 +9,10 @@ between a homogeneous space and its quotient model. The first stage is
 purely algebraic. A second, analytic stage adds equivariant
 measure-preserving equivalences, $L^p$ transport, Haar-averaging uniqueness
 of invariant probability measures on transitive spaces, and a linear
-homogeneous Hilbert--Schmidt converse. The precise limitations of both
-stages are stated at the end of the section.
+homogeneous Hilbert--Schmidt converse. A third, geometric stage instantiates
+the analytic machinery on the sphere $S^2$ under the rotation group $SO(3)$.
+The precise limitations of all three stages are stated at the end of the
+section.
 
 \subsection{Transitive actions, basepoints, and stabilizers}
 
@@ -406,27 +408,216 @@ The equivalences $\varphi$ and $\psi$ are \emph{supplied as hypotheses}.
 The uniqueness theorem above forces $\nu_X$ and $\nu_Y$ to be orbit
 pushforwards of Haar measure, but turning that equality of measures into an
 equivariant \emph{measurable} equivalence with measurable inverse requires
-extra inverse-measurability structure that is not formalized here. The
-conclusion remains linear, single-layer, scalar, Hilbert--Schmidt, and
+extra inverse-measurability structure that is not formalized in general.
+The conclusion remains linear, single-layer, scalar, Hilbert--Schmidt, and
 almost-everywhere, with the output formula pulled back to $G$; the null set
 may depend on the subgroup element, exactly as in Section~7. No multilayer
-or injective-activation corollary is added in the homogeneous setting, and
-no geometric example such as $S^2=SO(3)/SO(2)$ is instantiated.
+or injective-activation corollary is added in the homogeneous setting. The
+next subsection instantiates the theorem geometrically on the sphere $S^2$
+under $SO(3)$, where the required equivalence is constructed explicitly and
+inverse measurability is proved rather than assumed.
 \end{remark}
+
+\subsection{The geometric sphere application}
+
+The homogeneous converse is now instantiated on the classical two-sphere.
+Take $G=SO(3)$, the rotation group of Euclidean three-space, acting on
+\[
+  S^2=\{x\in\mathbb{R}^3:\norm{x}=1\}
+\]
+by matrix multiplication, and fix the basepoint $e_3=(0,0,1)$. Write
+$H=\operatorname{Stab}_{SO(3)}(e_3)$ for its stabilizer, used directly as a
+subgroup of $SO(3)$.
+
+\begin{theorem}[Transitivity of the rotation action on the sphere]
+The action of $SO(3)$ on $S^2$ is transitive: for any two unit vectors
+$x,y\in S^2$ there exists a rotation $A\in SO(3)$ with $Ax=y$.
+\end{theorem}
+
+\begin{proof}
+Extend $x$ and $y$ to orthonormal bases of $\mathbb{R}^3$ whose first
+vectors are $x$ and $y$. The linear isometry sending the first basis to the
+second maps $x$ to $y$, and its matrix $M$ in the standard basis satisfies
+$M^{\mathsf{T}}M=1$, so $\det M=\pm1$. If $\det M=1$, then $M\in SO(3)$ and
+we are done. If $\det M=-1$, swap the target basis vectors $1$ and $2$: this
+swap fixes the target vector $y$ at basis index $0$, has determinant $-1$,
+and composing the isometry with it flips the determinant sign, producing a
+rotation that still maps $x$ to $y$.
+\end{proof}
+
+\begin{definition}[Normalized surface measure]
+Write $\sigma$ for the surface measure on $S^2$ induced by ambient volume
+through the standard cone construction, and define the \emph{normalized
+surface measure}
+\[
+  \bar{\sigma}=\sigma(S^2)^{-1}\cdot\sigma,
+\]
+so that $\bar{\sigma}$ is a probability measure. It is invariant under the
+rotation action, because rotations preserve ambient volume and commute with
+the cone construction.
+\end{definition}
+
+\begin{theorem}[Haar pushforward is normalized surface measure]
+Let $\nu_G$ be normalized Haar probability on $SO(3)$ and let
+$\pi:SO(3)\to S^2$, $\pi(u)=u\cdot e_3$, be the orbit map of the basepoint.
+Then
+\[
+  \pi_{*}\nu_G=\bar{\sigma}.
+\]
+Moreover, writing $q:SO(3)\to SO(3)/H$ for the quotient map and
+$\Phi:SO(3)/H\to S^2$, $\Phi(uH)=u\cdot e_3$, for the quotient orbit map,
+the quotient measure $q_{*}\nu_G$ transports to normalized surface measure
+along $\Phi$: $\Phi_{*}(q_{*}\nu_G)=\bar{\sigma}$.
+\end{theorem}
+
+\begin{proof}
+Normalized surface measure $\bar{\sigma}$ is a rotation-invariant
+probability measure on a transitive compact $SO(3)$-space, so the
+Haar-averaging uniqueness theorem above identifies it with the pushforward
+of normalized Haar measure along any orbit map; taking the basepoint $e_3$
+gives the first identity. The second identity follows from
+$\Phi\circ q=\pi$ and functoriality of pushforward.
+\end{proof}
+
+\begin{theorem}[The quotient orbit map is a homeomorphism]
+The quotient orbit map $\Phi:SO(3)/H\to S^2$, $\Phi(uH)=u\cdot e_3$, is a
+homeomorphism: it is a continuous bijection from a compact space to a
+Hausdorff space. Consequently $\Phi$ is a \emph{two-way} measurable
+equivalence---both $\Phi$ and $\Phi^{-1}$ are measurable, with inverse
+measurability genuinely proved rather than assumed. The map $\Phi$ is
+moreover equivariant, $\Phi(g\cdot q)=g\cdot\Phi(q)$ for $g\in SO(3)$, and
+measure-preserving from the quotient measure $q_{*}\nu_G$ to
+$\bar{\sigma}$.
+\end{theorem}
+
+\begin{proof}
+Continuity of $\Phi$ follows from continuity of the action: precomposing
+with the quotient map $q$ gives the orbit map $\pi$, which is continuous,
+and $q$ is a quotient map. Bijectivity is the orbit--stabilizer theorem
+combined with transitivity. The stabilizer $H$ is closed, so the quotient
+$SO(3)/H$ is compact. A continuous bijection from a compact space to a
+Hausdorff space is a homeomorphism, and a homeomorphism is a measurable
+equivalence in both directions. Equivariance is the defining property of
+the orbit map, and measure preservation is the transport identity of the
+previous theorem.
+\end{proof}
+
+\begin{theorem}[Hilbert--Schmidt converse on the sphere]
+Let
+\[
+  T:L^2(S^2,\bar{\sigma};\mathbb{C})\longrightarrow
+    L^2(S^2,\bar{\sigma};\mathbb{C})
+\]
+be continuous linear, Hilbert--Schmidt, and translation-equivariant, that
+is, $T(\lambda_g f)=\lambda_g(Tf)$ for all $g\in SO(3)$ and all $f$. Then
+there exists a filter $\chi\in L^2(SO(3),\nu_G;\mathbb{C})$, invariant under
+left and under right multiplication by elements of $H$ almost everywhere,
+such that for every $f\in L^2(S^2,\bar{\sigma};\mathbb{C})$ the pulled-back
+output is represented by convolution: for almost every $u\in SO(3)$,
+\[
+  (Tf)(u\cdot e_3)
+  =\int_{SO(3)} f\big(\Phi(q(uv^{-1}))\big)\,\chi(v)\,d\nu_G(v).
+\]
+The evaluation map on the left simplifies to the orbit map $u\mapsto
+u\cdot e_3$, while the convolution kernel on the right retains its quotient
+form $f\circ\Phi$ on $SO(3)/H$.
+\end{theorem}
+
+\begin{proof}[Proof route]
+Apply the homogeneous Hilbert--Schmidt converse of the previous subsection
+with $X=Y=S^2$, both measures $\bar{\sigma}$, both subgroups $H$, and both
+equivariant measure-preserving equivalences given by the quotient orbit map
+$\Phi$ of the previous theorem. The general conclusion specializes: the
+evaluation $\psi(\pi_K u)$ becomes $\Phi(q(u))=u\cdot e_3$, and the kernel
+$f\circ\varphi$ on the quotient becomes $f\circ\Phi$, which is exactly the
+displayed formula.
+\end{proof}
+
+\begin{remark}[Qualifications of the sphere application]
+This remains a linear, single-layer, scalar Hilbert--Schmidt converse with
+almost-everywhere conclusions pulled back to $SO(3)$: the filter $\chi$ is
+only almost-everywhere bi-invariant, and the convolution identity holds
+outside a null set. No pointwise everywhere formula and no pointwise
+double-coset filter on $H\backslash SO(3)/H$ is claimed, and no compact
+multilayer converse or injective-activation corollary is instantiated on
+the sphere. The stabilizer $H$ is used directly as a subgroup of $SO(3)$;
+no separate block-matrix identification of $H$ with $SO(2)$ is claimed or
+needed.
+\end{remark}
+
+In Lean, the geometric application lives in
+\texttt{Homogeneous/Sphere.lean}. The rotation group, the ambient Euclidean
+space, and the sphere are the abbreviations
+\leanref{SO3}{Homogeneous/Sphere}{20-L20},
+\leanref{E3}{Homogeneous/Sphere}{21-L21}, and
+\leanref{S2}{Homogeneous/Sphere}{22-L22}; the basepoint is
+\leanref{e3}{Homogeneous/Sphere}{104-L106} and the stabilizer is the direct
+subgroup abbreviation
+\leanref{stab}{Homogeneous/Sphere}{264-L264}, with no block-matrix
+identification. Transitivity is proved in
+\leanref{exists_smul_eq_SO3}{Homogeneous/Sphere}{379-L456} by extending unit
+vectors to orthonormal bases and repairing determinant $-1$ by swapping
+target basis vectors $1$ and $2$, with the sphere-valued form
+\leanref{exists_smul_eq_SO3_sphere}{Homogeneous/Sphere}{458-L460}. The
+normalized surface measure is
+\leanref{normToSphere}{Homogeneous/Sphere}{295-L296}, defined as surface
+measure scaled by the inverse of its total mass; invariance of the
+un-normalized surface measure under rotations is
+\leanref{toSphere_invariant}{Homogeneous/Sphere}{152-L212}. The Haar
+pushforward identity is
+\leanref{haarPushforward_eq_normToSphere'}{Homogeneous/Sphere}{464-L466},
+proved through the sphere specialization
+\leanref{eq_map_orbit_haarProb_of_invariant_sphere}{Homogeneous/Sphere}{214-L262}
+of Haar-averaging uniqueness, and the quotient-measure transport identity is
+\leanref{quotientMeasure_transports_to_normToSphere'}{Homogeneous/Sphere}{468-L471}.
+
+The quotient orbit map is
+\leanref{quotMap}{Homogeneous/Sphere}{266-L266}. It is continuous by
+\leanref{continuous_quotMap}{Homogeneous/Sphere}{483-L488} and bijective by
+\leanref{quotMap_bijective}{Homogeneous/Sphere}{268-L276}, hence a
+homeomorphism by
+\leanref{isHomeomorph_quotMap}{Homogeneous/Sphere}{490-L492}; the resulting
+two-way measurable equivalence is
+\leanref{quotMeasurableEquiv}{Homogeneous/Sphere}{501-L503}, whose inverse
+measurability is genuinely proved in
+\leanref{quotMeasurableEquiv_symm_measurable}{Homogeneous/Sphere}{533-L535}.
+Equivariance is
+\leanref{quotMeasurableEquiv_smul}{Homogeneous/Sphere}{518-L522} and measure
+preservation is
+\leanref{measurePreserving_quotMeasurableEquiv'}{Homogeneous/Sphere}{528-L531};
+the bundled equivariant measure-preserving equivalence is
+\leanref{quotEquivariantMeasurableEquiv'}{Homogeneous/Sphere}{544-L547},
+with evaluation rules
+\leanref{quotEquivariantMeasurableEquiv'_apply}{Homogeneous/Sphere}{549-L552}
+and
+\leanref{quotEquivariantMeasurableEquiv'_apply_mk}{Homogeneous/Sphere}{554-L557}
+simplifying the evaluation map to $u\cdot e_3$. The final geometric converse
+is
+\leanref{sphere_hs_converse_convolution}{Homogeneous/Sphere}{559-L582}, an
+application of
+\leanref{homogeneous_hs_converse_convolution}{Homogeneous/Converse}{58-L169}
+with both subgroups equal to the stabilizer and both spaces equal to the
+sphere; the convolution kernel retains quotient form through
+\leanref{quotMap}{Homogeneous/Sphere}{266-L266}.
 
 \subsection{Scope of this stage}
 
-\begin{remark}[Algebraic core, analytic second stage]
+\begin{remark}[Algebraic core, analytic stage, geometric application]
 The orbit--stabilizer development in the first three subsections remains
 \emph{purely algebraic}: those equivalences are bijections of sets and
 $G$-sets, and the algebraic module constructs no measure. The analytic
 content of this section lives in separate modules for measure theory,
 $L^p$ transport, and the homogeneous converse. Measure-theoretic and $L^2$
 transport along supplied equivariant measure-preserving equivalences is
-therefore no longer a future milestone. What remains future is the geometric sphere application
-$S^2=SO(3)/SO(2)$ and the construction of the equivalences
-$\varphi,\psi$ from an arbitrary invariant measure, which needs the extra
-inverse-measurability structure described above.
+therefore no longer a future milestone, and the geometric sphere
+application is now formalized: the quotient orbit map from
+$SO(3)/\operatorname{Stab}(e_3)$ to $S^2$ is proved to be a homeomorphism,
+hence a two-way measurable equivalence, and normalized surface measure is
+identified with the Haar pushforward along the orbit map. What remains
+future is the construction of the equivalences
+$\varphi,\psi$ from an \emph{arbitrary} invariant measure in general, which
+needs the extra inverse-measurability structure described above, and any
+multilayer or injective-activation extension of the sphere converse.
 \end{remark}
 
 In Lean, the algebraic core is \texttt{Homogeneous/Algebra.lean}.
@@ -439,3 +630,8 @@ Schatten-gauge invariance.
 
 The converse module is \texttt{Homogeneous/Converse.lean}, for intertwining
 and the linear homogeneous Hilbert--Schmidt converse.
+
+The sphere module is \texttt{Homogeneous/Sphere.lean}, for the geometric
+$S^2$ application: transitivity of the rotation action, normalized surface
+measure as a Haar pushforward, the quotient orbit homeomorphism and its
+two-way measurable equivalence, and the sphere Hilbert--Schmidt converse.
