@@ -5,9 +5,12 @@ developments are not arbitrary quotients: when $G$ acts transitively on a
 set $X$, every such $X$ is secretly a quotient of $G$ by a stabilizer
 subgroup. This section formalizes that classical orbit--stabilizer
 correspondence and uses it to transport functions and equivariant operators
-between a homogeneous space and its quotient model. The development is
-purely algebraic; its precise limitations are stated at the end of the
-section.
+between a homogeneous space and its quotient model. The first stage is
+purely algebraic. A second, analytic stage adds equivariant
+measure-preserving equivalences, $L^p$ transport, Haar-averaging uniqueness
+of invariant probability measures on transitive spaces, and a linear
+homogeneous Hilbert--Schmidt converse. The precise limitations of both
+stages are stated at the end of the section.
 
 \subsection{Transitive actions, basepoints, and stabilizers}
 
@@ -158,16 +161,281 @@ In Lean, the two-space transport theorem is
 The same-space corollary is
 \leanref{equivariant_quotientStabilizerArrowCongr}{Homogeneous/Algebra}{102-L107}.
 
+\subsection{Equivariant measure-preserving equivalences and \texorpdfstring{$L^p$}{Lp} transport}
+
+The algebraic transport above says nothing about measures or integrals. The
+analytic stage begins by strengthening the equivalence so that it also
+respects the measure structure, and then transports $L^p$ spaces along it.
+
+\begin{definition}[Equivariant measure-preserving equivalence]
+Let $G$ be a group acting on measurable spaces $X$ and $Y$ carrying measures
+$\mu$ and $\nu$. An \emph{equivariant measure-preserving equivalence}
+$\varphi:(X,\mu)\to(Y,\nu)$ is a measurable bijection $\varphi:X\to Y$ with
+measurable inverse such that
+\[
+  \varphi(g\cdot x)=g\cdot\varphi(x)
+  \qquad\text{and}\qquad
+  \varphi_{*}\mu=\nu .
+\]
+The inverse $\varphi^{-1}:(Y,\nu)\to(X,\mu)$ is again an equivariant
+measure-preserving equivalence.
+\end{definition}
+
+In Lean,
+\leanref{EquivariantMeasurableEquiv}{Homogeneous/Measure}{17-L21} is the
+structure packaging such an equivalence; its accessors are
+\leanref{map_smul}{Homogeneous/Measure}{28-L30} and
+\leanref{measurePreserving}{Homogeneous/Measure}{32-L34}. The inverse is
+\leanref{symm}{Homogeneous/Measure}{36-L42}, with inverse equivariance
+\leanref{symm_map_smul}{Homogeneous/Measure}{48-L50}.
+
+\begin{definition}[$L^p$ transport]
+Let $\varphi:(X,\mu)\to(Y,\nu)$ be an equivariant measure-preserving
+equivalence, let $E$ be a normed space, and let $1\leq p\leq\infty$.
+Precomposition with $\varphi$ maps $L^p$ spaces between the two measured
+spaces:
+\[
+  \mathcal{T}_\varphi:L^p(Y,\nu;E)\longrightarrow L^p(X,\mu;E),
+  \qquad
+  (\mathcal{T}_\varphi f)(x)=f(\varphi(x))\quad\text{for a.e. }x .
+\]
+Because $\varphi$ is measure-preserving with measurable inverse,
+$\mathcal{T}_\varphi$ is a surjective linear isometry, hence a linear
+isometric equivalence; its inverse is precomposition with $\varphi^{-1}$,
+and $\norm{\mathcal{T}_\varphi f}=\norm{f}$.
+\end{definition}
+
+In Lean, the transport is
+\leanref{lpTransport}{Homogeneous/Lp}{58-L63}, built from Mathlib's
+\texttt{Lp.compMeasurePreserving} via the round-trip identities
+\leanref{compMeasurePreserving_comp_symm}{Homogeneous/Lp}{22-L39} and
+\leanref{compMeasurePreserving_symm_comp}{Homogeneous/Lp}{41-L44}. Its
+computation rules are \leanref{lpTransport_apply}{Homogeneous/Lp}{65-L67}
+and the a.e. formula
+\leanref{lpTransport_coeFn}{Homogeneous/Lp}{69-L71}; the inverse rules are
+\leanref{lpTransport_symm_apply}{Homogeneous/Lp}{73-L78} and
+\leanref{lpTransport_symm_coeFn}{Homogeneous/Lp}{80-L83}, and norm
+preservation is \leanref{lpTransport_norm}{Homogeneous/Lp}{85-L87}.
+
+\subsection{Translation and Schatten-gauge invariance}
+
+\begin{definition}[Translation on $L^p$]
+Let $G$ act on a measurable space $X$ whose measure $\mu$ is invariant under
+the action, $g_{*}\mu=\mu$ for all $g\in G$. For $g\in G$ and
+$f\in L^p(X,\mu;E)$, \emph{translation} by $g$ is
+\[
+  (\lambda_g f)(x)=f(g^{-1}\cdot x)\quad\text{for a.e. }x .
+\]
+Each $\lambda_g$ is a well-defined additive map of $L^p(X,\mu;E)$, agreeing
+almost everywhere with the induced action of Section~2 on representatives,
+and the group laws $\lambda_1=\mathrm{id}$ and
+$\lambda_{gh}=\lambda_g\circ\lambda_h$ hold. On a quotient $G/H$ equipped
+with the pushforward of a left-invariant measure on $G$, this translation
+coincides with the quotient translation used in the compact converse of
+Section~7.
+\end{definition}
+
+In Lean, translation is
+\leanref{lpTranslate}{Homogeneous/Measure}{71-L72}, with a.e. computation
+rules \leanref{coeFn_lpTranslate}{Homogeneous/Measure}{79-L81} and
+\leanref{coeFn_lpTranslate_eq_inducedAction}{Homogeneous/Measure}{83-L85},
+group laws \leanref{lpTranslate_one}{Homogeneous/Measure}{87-L91} and
+\leanref{lpTranslate_mul}{Homogeneous/Measure}{93-L102}, and the quotient
+comparison
+\leanref{lpTranslate_quotientMeasure_eq_lpTranslateQuotient}{Homogeneous/Measure}{113-L120}.
+
+\begin{theorem}[Transport intertwines translation]
+Let $\varphi:(X,\mu)\to(Y,\nu)$ be an equivariant measure-preserving
+equivalence between measured $G$-spaces with invariant measures. Then for
+every $g\in G$ and $f\in L^p(Y,\nu;E)$,
+\[
+  \mathcal{T}_\varphi(\lambda_g f)=\lambda_g(\mathcal{T}_\varphi f).
+\]
+\end{theorem}
+
+\begin{proof}
+Both sides are equal almost everywhere to $x\mapsto f(g^{-1}\cdot\varphi(x))$.
+For the left side, expand $\mathcal{T}_\varphi$ by its a.e. computation rule
+and then $\lambda_g$, transporting the resulting a.e. equality along
+$\varphi$ using measure preservation. For the right side, expand $\lambda_g$
+first and then $\mathcal{T}_\varphi$, and finish with equivariance
+$\varphi(g^{-1}\cdot x)=g^{-1}\cdot\varphi(x)$.
+\end{proof}
+
+In Lean, the intertwining theorem is
+\leanref{lpTransport_lpTranslate}{Homogeneous/Converse}{29-L45}.
+
+\begin{theorem}[Schatten-gauge invariance under isometric conjugation]
+Let $E,F,E',F'$ be Hilbert spaces over $\mathbb{R}$ or $\mathbb{C}$, let
+$U:E\to E'$ and $V:F\to F'$ be linear isometric equivalences, and let
+$T:E\to F$ be continuous linear. Write $\operatorname{SG}_p(T)$ for the
+extended Schatten $p$-gauge of $T$. For every $1\leq p\leq\infty$,
+\[
+  \operatorname{SG}_p\big(V\circ T\circ U^{-1}\big)
+  =\operatorname{SG}_p(T).
+\]
+In particular, $T$ is Hilbert--Schmidt (gauge $2$ finite) if and only if the
+conjugated operator $V\circ T\circ U^{-1}$ is.
+\end{theorem}
+
+\begin{proof}
+The Schatten $p$-gauge is defined through the singular values of the
+operator, and conjugation by linear isometries does not change singular
+values: $V\circ T\circ U^{-1}$ has the same singular value decomposition as
+$T$ with rotated singular vectors. The formal proof reduces to the
+corresponding invariance under composition with linear isometries and
+adjoints in the analytic dependency, using
+$U^{-1}=U^{*}$ for a linear isometric equivalence.
+\end{proof}
+
+In Lean, the general statement is
+\leanref{schattenGauge_linearIsometryEquiv_comp_comp_symm}{Homogeneous/Lp}{100-L110}
+and the Hilbert--Schmidt specialization $p=2$ is
+\leanref{schattenGauge_two_linearIsometryEquiv_comp_comp_symm}{Homogeneous/Lp}{112-L116}.
+
+\subsection{Haar averaging and uniqueness of invariant probability measures}
+
+\begin{theorem}[Orbit pushforward of Haar measure is invariant]
+Let $G$ be a compact topological group acting measurably on a measurable
+space $X$, and fix $x_0\in X$. Write $\nu_G$ for normalized Haar probability
+on $G$ and $\pi_{x_0}:G\to X$, $\pi_{x_0}(g)=g\cdot x_0$, for the orbit map.
+Then the pushforward $(\pi_{x_0})_{*}\nu_G$ is a $G$-invariant probability
+measure on $X$.
+\end{theorem}
+
+\begin{theorem}[Uniqueness of the invariant probability measure]
+Let $G$ be a compact topological group acting transitively and measurably on
+$X$. Every $G$-invariant probability measure $\nu$ on $X$ equals the orbit
+pushforward $(\pi_{x_0})_{*}\nu_G$ of normalized Haar measure, for any
+basepoint $x_0\in X$. Hence a transitive compact $G$-space carries exactly
+one invariant probability measure, obtained by averaging over the group.
+\end{theorem}
+
+\begin{proof}
+Fix a measurable set $s\subseteq X$ with indicator $f=\mathbf{1}_s$, and
+write $\mu=(\pi_{x_0})_{*}\nu_G$. Invariance of $\nu$ gives
+$\int f(g\cdot x)\,d\nu(x)=\int f\,d\nu$ for every $g\in G$. Averaging this
+identity over $g\in G$ and swapping the order of integration,
+\[
+  \nu(s)=\int_X f\,d\nu
+  =\int_G\int_X f(g\cdot x)\,d\nu(x)\,d\nu_G(g)
+  =\int_X\int_G f(g\cdot x)\,d\nu_G(g)\,d\nu(x).
+\]
+For each fixed $x$, transitivity supplies $h\in G$ with $x=h\cdot x_0$, and
+right invariance of Haar measure gives
+\[
+  \int_G f(g\cdot x)\,d\nu_G(g)
+  =\int_G f((gh)\cdot x_0)\,d\nu_G(g)
+  =\int_G f(g'\cdot x_0)\,d\nu_G(g')
+  =\mu(s),
+\]
+which is independent of $x$. Since $\nu$ is a probability measure, the outer
+integral equals $\mu(s)$, so $\nu(s)=\mu(s)$ for every measurable $s$.
+\end{proof}
+
+In Lean, invariance of the orbit pushforward is
+\leanref{smulInvariantMeasure_map_orbit_haarProb}{Homogeneous/Measure}{140-L143}
+and the uniqueness theorem is
+\leanref{eq_map_orbit_haarProb_of_invariant}{Homogeneous/Measure}{145-L188}.
+
+\subsection{The linear homogeneous Hilbert--Schmidt converse}
+
+\begin{theorem}[Homogeneous Hilbert--Schmidt converse]
+Let $G$ be a compact topological group with normalized Haar probability
+$\nu_G$, let $H,K\leq G$ be subgroups, and let $X,Y$ be measurable
+$G$-spaces carrying $G$-invariant measures $\nu_X,\nu_Y$. Suppose given
+equivariant measure-preserving equivalences
+\[
+  \varphi:\big(G/H,(\pi_H)_{*}\nu_G\big)\longrightarrow(X,\nu_X),
+  \qquad
+  \psi:\big(G/K,(\pi_K)_{*}\nu_G\big)\longrightarrow(Y,\nu_Y),
+\]
+where $\pi_H:G\to G/H$ and $\pi_K:G\to G/K$ are the quotient maps. Let
+\[
+  T:L^2(X,\nu_X;\C)\longrightarrow L^2(Y,\nu_Y;\C)
+\]
+be continuous linear, Hilbert--Schmidt, and translation-equivariant, that
+is, $T(\lambda_g f)=\lambda_g(Tf)$ for all $g\in G$ and all $f$. Then there
+exists a filter $\chi\in L^2(G,\nu_G;\C)$, left-$H$ invariant and right-$K$
+invariant almost everywhere, such that for every
+$f\in L^2(X,\nu_X;\C)$ the output pulled back to $G$ is represented by
+convolution: for almost every $u\in G$,
+\[
+  (Tf)\big(\psi(\pi_K u)\big)
+  =\int_G f\big(\varphi(\pi_H(u v^{-1}))\big)\,\chi(v)\,d\nu_G(v).
+\]
+\end{theorem}
+
+\begin{proof}[Proof route]
+The proof transports the \emph{operator} back to the quotient model, applies
+the existing quotient converse of Section~7, and transports only the final
+convolution formula forward.
+\begin{enumerate}[leftmargin=1.8em]
+  \item Set $U=\mathcal{T}_\varphi:L^2(X,\nu_X;\C)\to
+  L^2(G/H,(\pi_H)_{*}\nu_G;\C)$ and
+  $V=\mathcal{T}_\psi:L^2(Y,\nu_Y;\C)\to
+  L^2(G/K,(\pi_K)_{*}\nu_G;\C)$, and form the conjugated operator
+  $T'=V\circ T\circ U^{-1}$ between the quotient $L^2$ spaces.
+  \item Schatten-gauge invariance gives
+  $\operatorname{SG}_2(T')=\operatorname{SG}_2(T)<\infty$,
+  so $T'$ is again Hilbert--Schmidt.
+  \item The intertwining theorem, applied to $\varphi^{-1}$ and $\psi$,
+  together with the quotient comparison of translations, shows that $T'$ is
+  equivariant under the quotient translations of Section~7.
+  \item The quotient converse
+  (Section~7) applied to $T'$ yields $\chi\in L^2(G,\nu_G;\C)$ with the
+  stated a.e. bi-invariance and the convolution representation on the
+  quotient, pulled back to $G$.
+  \item For $f\in L^2(X,\nu_X;\C)$, apply that representation to $Uf$,
+  rewrite $T'(Uf)=V(Tf)$, and use the a.e. computation rules of $U$ and $V$
+  plus measure preservation of the quotient maps to identify both sides with
+  the displayed formula on $X$ and $Y$.
+\end{enumerate}
+No integral kernel on $X\times Y$ or on the quotient product is transported
+or constructed: the filter $\chi$ lives on $G$ throughout, and only the
+final convolution formula is moved between the two models.
+\end{proof}
+
+In Lean, the theorem is
+\leanref{homogeneous_hs_converse_convolution}{Homogeneous/Converse}{58-L169};
+the quotient converse it applies is
+\leanref{quotient_hs_converse_convolution}{Compact/QuotientHSConverse}{287-L379}.
+
+\begin{remark}[Qualifications]
+The equivalences $\varphi$ and $\psi$ are \emph{supplied as hypotheses}.
+The uniqueness theorem above forces $\nu_X$ and $\nu_Y$ to be orbit
+pushforwards of Haar measure, but turning that equality of measures into an
+equivariant \emph{measurable} equivalence with measurable inverse requires
+extra inverse-measurability structure that is not formalized here. The
+conclusion remains linear, single-layer, scalar, Hilbert--Schmidt, and
+almost-everywhere, with the output formula pulled back to $G$; the null set
+may depend on the subgroup element, exactly as in Section~7. No multilayer
+or injective-activation corollary is added in the homogeneous setting, and
+no geometric example such as $S^2=SO(3)/SO(2)$ is instantiated.
+\end{remark}
+
 \subsection{Scope of this stage}
 
-\begin{remark}[Algebraic only]
-This stage is \emph{purely algebraic}. The equivalences above are
-bijections of sets and $G$-sets; no measure on $G$ or $G/H$ is constructed,
-no $L^2$ space is transported along $\Phi$, and no Hilbert--Schmidt,
-integral-kernel, or almost-everywhere statement is claimed. No geometric
-application is instantiated either: in particular the sphere
-$S^2=SO(3)/SO(2)$ and the other Section~6 examples of the paper are not
-formalized here. Measure-theoretic and $L^2$ transport along the
-orbit--stabilizer equivalence, and the geometric sphere application, remain
-future milestones listed in the final scope audit.
+\begin{remark}[Algebraic core, analytic second stage]
+The orbit--stabilizer development in the first three subsections remains
+\emph{purely algebraic}: those equivalences are bijections of sets and
+$G$-sets, and the algebraic module constructs no measure. The analytic
+content of this section lives in separate modules for measure theory,
+$L^p$ transport, and the homogeneous converse. Measure-theoretic and $L^2$
+transport along supplied equivariant measure-preserving equivalences is
+therefore no longer a future milestone. What remains future is the geometric sphere application
+$S^2=SO(3)/SO(2)$ and the construction of the equivalences
+$\varphi,\psi$ from an arbitrary invariant measure, which needs the extra
+inverse-measurability structure described above.
 \end{remark}
+
+In Lean, the algebraic core is \texttt{Homogeneous/Algebra.lean}.
+
+The measure module is \texttt{Homogeneous/Measure.lean}, for equivariant
+measure-preserving equivalences, translation, and Haar-averaging uniqueness.
+
+The transport module is \texttt{Homogeneous/Lp.lean}, for $L^p$ transport and
+Schatten-gauge invariance.
+
+The converse module is \texttt{Homogeneous/Converse.lean}, for intertwining
+and the linear homogeneous Hilbert--Schmidt converse.
