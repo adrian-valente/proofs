@@ -31,7 +31,7 @@
 \newtheorem{remark}[theorem]{Remark}
 \newtheorem{example}[theorem]{Example}
 
-\newcommand{\leancodesha}{a1ae6f6809a69a4fc74987827dd5426787210f22}
+\newcommand{\leancodesha}{ff48e96b396951cda95005db3c8002c12aedeee1}
 \newcommand{\leanurl}[2]{https://github.com/adrian-valente/proofs/blob/\leancodesha/kondor_trivedi_gcnn_2018/CompactGroupCNN/#1.lean\#L#2}
 \newcommand{\taucetisha}{8da081f38942c3b2b4930ac863f772106d6ef9d8}
 \newcommand{\tauurl}[2]{https://github.com/TauCetiProject/TauCeti/blob/\taucetisha/TauCeti/#1.lean\#L#2}
@@ -55,9 +55,9 @@
 
 \title{Equivariance and Convolution on Groups:\\[0.25em]
 A Mathematical Companion to the Kondor--Trivedi Formalization\\[0.4em]
-\large Generic, finite, and compact results with links to the Lean formalization}
+\large Generic, finite, compact, and homogeneous-space results with links to the Lean formalization}
 \author{Companion to the Lean project \texttt{kondor\_trivedi\_gcnn\_2018}}
-\date{Code permalink: \texttt{a1ae6f6}}
+\date{Code permalink: \texttt{ff48e96}}
 
 \begin{document}
 \maketitle
@@ -71,8 +71,11 @@ and its converses, the end-to-end counterexample and its reachability repairs,
 compact Haar-integral forward theorems, the restricted Hilbert--Schmidt
 single-layer converse with an injective-activation corollary, and exact
 counterexamples showing why linearity, injectivity, full-layer equivariance,
-and the Hilbert--Schmidt hypothesis are essential. A circle example interprets
-the compact converse as a Fourier-multiplier theorem. Source links to
+and the Hilbert--Schmidt hypothesis are essential. It also develops the
+algebraic orbit--stabilizer correspondence for homogeneous spaces and the
+transport of functions and equivariant operators between a transitive action
+and its quotient model. A circle example interprets the compact converse as a
+Fourier-multiplier theorem. Source links to
 exact Lean declarations follow the mathematics at a fixed commit, and the final
 section separates proved, restricted, partial, and unformalized parts of the paper.
 \end{abstract}
@@ -87,6 +90,7 @@ section separates proved, restricted, partial, and unformalized parts of the pap
 \input{sections/finite-multilayer}
 \input{sections/compact-forward}
 \input{sections/compact-converse}
+\input{sections/homogeneous}
 \input{sections/scope}
 
 \end{document}

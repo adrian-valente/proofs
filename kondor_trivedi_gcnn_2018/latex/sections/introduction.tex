@@ -5,14 +5,18 @@ group action is necessarily convolutional, and proves the converse direction for
 compact groups under the paper's architectural assumptions. The Lean project
 formalizes selected parts of
 \href{https://arxiv.org/abs/1802.03690}{arXiv:1802.03690} rather than transcribing
-the whole paper. Its development has three layers:
+the whole paper. Its development has four layers:
 \begin{itemize}[leftmargin=1.5em]
   \item a \emph{generic} layer in which group actions, layer maps, and pointwise
   nonlinearities are composed;
   \item a \emph{finite} development in which quotient convolution is a finite sum
   and linear converses can be proved by evaluating on delta functions;
   \item a \emph{compact} development in which convolution uses Haar integrals and
-  the converse requires analytic hypotheses on an operator between $L^2$ spaces.
+  the converse requires analytic hypotheses on an operator between $L^2$ spaces;
+  \item a \emph{homogeneous} layer in which transitive group actions are
+  identified with stabilizer quotients by the orbit--stabilizer theorem,
+  transporting functions and equivariant operators between the two models;
+  this layer is purely algebraic, with no measure or $L^2$ transport.
 \end{itemize}
 These layers should not be conflated. In particular, the compact converse proved
 here is a single-layer Hilbert--Schmidt theorem with almost-everywhere
@@ -55,6 +59,7 @@ Finite converse & 4 & Delta-basis filter reconstruction and injective activation
 Multilayer converse & 5 & Layerwise theorem, activation counterexamples, reachability and surjectivity repairs \\
 Compact forward & 6 & Haar convolution, quotient descent, integrable-input forward theorems \\
 Compact converse & 7 & Quotient $L^2$ setup, HS counterexample and converse, circle interpretation, injective corollary \\
+Homogeneous spaces & 8 & Orbit--stabilizer equivalence $G/H\simeq X$, action compatibility, transport of functions and equivariant operators (algebraic only) \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -65,7 +70,7 @@ The mathematical definitions and theorem statements are kept separate from
 their formal counterparts. A source paragraph after each object links to the
 corresponding Lean declaration and coherent proof lines at the fixed commit
 \begin{center}
-\small\texttt{a1ae6f6809a69a4fc74987827dd5426787210f22}.
+\small\texttt{ff48e96b396951cda95005db3c8002c12aedeee1}.
 \end{center}
 References marked \textsf{[TauCeti]} link directly to the pinned analytic
 dependency at commit

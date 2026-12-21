@@ -34,6 +34,8 @@ Compact linear single-layer converse & Restricted &
 One continuous linear Hilbert--Schmidt map between quotient $L^2$ spaces, with pushforward Haar measures and translation equivariance. The filter is $L^2$ on $G$, bi-invariant almost everywhere, and the output formula is pulled back to $G$. \\
 Compact injective-activation corollary & Restricted &
 One full $L^2$ layer $A=\sigma\circ T$ almost everywhere, injective $\sigma$, Hilbert--Schmidt $T$, and full-layer $L^2$ equivariance. Linear equivariance of $T$ is derived. Single layer only; ReLU is not covered. \\
+Algebraic orbit--stabilizer equivalence & Proved, algebraic only &
+Transitive actions, the equivalence $G/H\simeq X$ for a basepoint stabilizer $H$, action compatibility, and transport of functions and equivariant operators between two homogeneous spaces. No measure or $L^2$ transport along the equivalence is formalized, and no geometric sphere application such as $S^2=SO(3)/SO(2)$ is claimed. \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -88,16 +90,26 @@ averaging descent.
   quotient measure if a pointwise filter on $H\backslash G/K$ is desired.
   \item Add the paper's vector/matrix-valued channels and its quotient Fourier
   and Section~6 examples.
+  \item Extend the algebraic orbit--stabilizer development of Section~8 with
+  measure-theoretic and $L^2$ transport along the equivalence $G/H\simeq X$,
+  and instantiate geometric homogeneous spaces such as the sphere
+  $S^2=SO(3)/SO(2)$; neither is claimed at the current stage.
 \end{enumerate}
 
 Compact multilayer formalization is intentionally omitted from the current
 scope because it is substantial work.
 
 \subsection{Verification at the documented revision}
-At commit \texttt{a1ae6f6809a69a4fc74987827dd5426787210f22}, \texttt{lake build}
-passed with 19{,}923 jobs, including the new activation and circle counterexample modules. A scan of project sources found no
+The documented Lean revision is
+\begin{center}
+\small\texttt{ff48e96b396951cda95005db3c8002c12aedeee1}.
+\end{center}
+At this commit, \texttt{lake build} passed with 19{,}925 jobs, including the algebraic
+homogeneous-space module. A scan of project sources found no
 \texttt{sorry}, \texttt{admit}, \texttt{axiom}, or \texttt{unsafe}; axiom checks
 on the headline theorems reported only \texttt{propext},
 \texttt{Classical.choice}, and \texttt{Quot.sound}. The analytic dependency is
 TauCeti tag \texttt{v4.37.0}, resolved to commit
-\texttt{8da081f38942c3b2b4930ac863f772106d6ef9d8}.
+\begin{center}
+\small\texttt{8da081f38942c3b2b4930ac863f772106d6ef9d8}.
+\end{center}

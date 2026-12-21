@@ -9,11 +9,12 @@ The project intentionally has several versions of the same ideas:
 
 - **generic**: dependent network and layer definitions, independent of finite or compact groups;
 - **finite**: readable scalar definitions using finite sums;
-- **compact**: scalar definitions using Haar integrals and explicit invariance/integrability predicates.
+- **compact**: scalar definitions using Haar integrals and explicit invariance/integrability predicates;
+- **homogeneous**: algebraic orbit–stabilizer equivalences identifying a transitive group action with a quotient by a stabilizer, transporting functions and equivariant operators between the two models.
 
 The status and source references below track Lean commit
-`a1ae6f6809a69a4fc74987827dd5426787210f22`; the documented full build completed
-successfully with **19,923 jobs**.
+`ff48e96b396951cda95005db3c8002c12aedeee1`; the documented full build completed
+successfully with **19,925 jobs**.
 
 ## Read this first: proved versus not yet formalized
 
@@ -75,6 +76,7 @@ multilayer theorem, and the proof does not rely on a quotient Peter–Weyl decom
 | File | Paper location | Contents | Status |
 |---|---|---|---|
 | `CompactGroupCNN/Core/Basic.lean` | §3.1–3.2, Definition 2 | Induced actions, equivariance, pointwise maps, composition, injective cancellation | **Proved definitions and lemmas** |
+| `CompactGroupCNN/Homogeneous/Algebra.lean` | Algebraic background for the §4 quotient spaces `G ⧸ H` | Transitive actions, basepoint stabilizers, the orbit–stabilizer equivalence `G ⧸ stabilizer G x₀ ≃ X`, action compatibility, transport of functions and equivariant operators | **Proved definitions and theorems; algebraic only, no measure/`L²` transport or sphere application** |
 | `CompactGroupCNN/Network/Generic.lean` | §3, Definitions 1 and 3; §5 forward proof | Generic single layers, dependent multilayer networks, activation relations | **Generic single- and multilayer forward theorems proved** |
 | `CompactGroupCNN/Network/Reachability.lean` | §3, Definition 3; reachability repair for §5 reverse direction | Canonical activations, explicit `Reachable`, full-layer surjectivity | **Explicit reachability implies full-layer equivariance; surjectivity is a corollary** |
 | `CompactGroupCNN/Finite/QuotientConvolution.lean` | §4, Definition 4/equation (8), Case III; Appendix C, Lemma 1; §5 forward proof | Coset lifts, finite quotient convolution, descent, linearity, single-layer equivariance | **Proved definitions and theorems** |
@@ -614,6 +616,47 @@ Lean correspondence: `CompactGroupCNN/Compact/HSCounterexample.lean` proves
 `measurePreserving_inv_mul_circleGroup` theorem supplies the measure-preserving bridge from a
 convolution filter to a product kernel.
 
+### Algebraic homogeneous spaces
+
+`Homogeneous/Algebra.lean` proves the classical orbit–stabilizer
+correspondence for a group `G` acting transitively on a type `X` (Mathlib's
+`IsPretransitive G X`). Fixing a basepoint `x₀ : X` with stabilizer
+`stabilizer G x₀`, the orbit map
+`ofQuotientStabilizer G x₀ : G ⧸ stabilizer G x₀ → X`, sending the coset of
+`g` to `g • x₀`, is surjective (`ofQuotientStabilizer_surjective`):
+transitivity is exactly the hypothesis that every `y : X` equals `g • x₀`
+for some `g`. Combined with Mathlib's `injective_ofQuotientStabilizer`, this
+gives the equivalence `quotientStabilizerEquiv x₀ : G ⧸ stabilizer G x₀ ≃ X`
+with computation rule `quotientStabilizerEquiv_mk`. The quotient by a
+stabilizer is itself transitive (`isPretransitive_quotientStabilizer`).
+
+The equivalence is compatible with the group actions:
+`quotientStabilizerEquiv_smul` and `quotientStabilizerEquiv_symm_smul` prove
+equivariance in both directions, `quotientStabilizerEquiv_symm_mk` and
+`quotientStabilizerEquiv_symm_eq_mk` compute the inverse on orbit points,
+and `quotientStabilizerHom` bundles the equivalence as an equivariant map
+`G ⧸ stabilizer G x₀ →[G] X`.
+
+Precomposition transports functions between the two models:
+`quotientStabilizerArrowEquiv x₀ : (X → R) ≃ (G ⧸ stabilizer G x₀ → R)`,
+with apply rules `quotientStabilizerArrowEquiv_apply` and
+`quotientStabilizerArrowEquiv_symm_apply`. The transport commutes with the
+induced action of `Core/Basic.lean` in both directions
+(`quotientStabilizerArrowEquiv_inducedAction` and
+`quotientStabilizerArrowEquiv_symm_inducedAction`). Consequently equivariant
+operators transport between homogeneous spaces:
+`equivariant_quotientStabilizerArrowCongr_twoSpace` shows that an
+equivariant `φ : (X → R) → (Y → S)` conjugates to an equivariant operator
+between the function spaces on `G ⧸ stabilizer G x₀` and
+`G ⧸ stabilizer G y₀`, and `equivariant_quotientStabilizerArrowCongr` is the
+same-space corollary.
+
+This stage is **algebraic only**: the equivalences are bijections of types
+and `G`-sets. No measure on `G` or on the quotient is constructed, no `L²`
+transport along the equivalence is formalized, and no geometric application
+such as the sphere `S² = SO(3)/SO(2)` is claimed; those remain future
+milestones.
+
 ## What the definitions mean
 
 ### Generic single layers and network telescopes
@@ -694,11 +737,12 @@ wrapper/theorem is included.
 ## LaTeX companion
 
 The [compiled mathematical companion](latex/kondor-trivedi.pdf) covers the generic,
-finite, and compact formalizations, including the restricted Hilbert–Schmidt
-converse, the activation and circle counterexamples, and a classical circle/Fourier interpretation.
+finite, compact, and algebraic homogeneous-space formalizations, including the restricted
+Hilbert–Schmidt converse, the activation and circle counterexamples, orbit–stabilizer transport,
+and a classical circle/Fourier interpretation.
 Its [LaTeX source](latex/kondor-trivedi.tex) links each principal declaration to the
 exact source lines at Lean commit
-[`a1ae6f6809a69a4fc74987827dd5426787210f22`](https://github.com/adrian-valente/proofs/commit/a1ae6f6809a69a4fc74987827dd5426787210f22).
+[`ff48e96b396951cda95005db3c8002c12aedeee1`](https://github.com/adrian-valente/proofs/commit/ff48e96b396951cda95005db3c8002c12aedeee1).
 
 Build the PDF with [Tectonic](https://tectonic-typesetting.github.io/):
 
@@ -717,9 +761,9 @@ The project pins Lean `v4.37.0` and Mathlib commit
 (resolved commit `8da081f38942c3b2b4930ac863f772106d6ef9d8`) for normalized Haar measure and the
 Hilbert–Schmidt/integral-kernel correspondence; the existing Mathlib pin is retained.
 
-At the documented Lean commit `a1ae6f6809a69a4fc74987827dd5426787210f22`, the full `lake build`
-passed with **19,923 jobs**, including the new activation and Hilbert–Schmidt counterexample
-modules.
+At the documented Lean commit `ff48e96b396951cda95005db3c8002c12aedeee1`, the full `lake build`
+passed with **19,925 jobs**, including the algebraic homogeneous-space module and the existing
+activation and Hilbert–Schmidt counterexample modules.
 
 ```sh
 lake build

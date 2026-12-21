@@ -1,0 +1,173 @@
+\section{Homogeneous spaces and orbit--stabilizer}
+
+The quotient spaces $G/H$ used throughout the finite and compact
+developments are not arbitrary quotients: when $G$ acts transitively on a
+set $X$, every such $X$ is secretly a quotient of $G$ by a stabilizer
+subgroup. This section formalizes that classical orbit--stabilizer
+correspondence and uses it to transport functions and equivariant operators
+between a homogeneous space and its quotient model. The development is
+purely algebraic; its precise limitations are stated at the end of the
+section.
+
+\subsection{Transitive actions, basepoints, and stabilizers}
+
+\begin{definition}[Transitive action and homogeneous space]
+Let $G$ be a group acting on a set $X$. The action is \emph{transitive}
+when for every $x,y\in X$ there exists $g\in G$ with $g\cdot x=y$; that
+is, the orbit of any point is all of $X$. A set $X$ equipped with a
+transitive $G$-action is called a \emph{homogeneous space} of $G$. Fixing a
+\emph{basepoint} $x_0\in X$, the \emph{stabilizer} of $x_0$ is
+\[
+  H=\operatorname{Stab}_G(x_0)=\{g\in G: g\cdot x_0=x_0\},
+\]
+which is a subgroup of $G$.
+\end{definition}
+
+In Lean, transitivity is Mathlib's \texttt{IsPretransitive} typeclass, used
+here through the surjectivity theorem
+\leanref{ofQuotientStabilizer_surjective}{Homogeneous/Algebra}{19-L23} and
+the instance that a stabilizer quotient is again transitive,
+\leanref{isPretransitive_quotientStabilizer}{Homogeneous/Algebra}{25-L27}.
+
+\begin{theorem}[Orbit--stabilizer equivalence]
+Let $G$ act transitively on $X$ with basepoint $x_0$ and stabilizer
+$H=\operatorname{Stab}_G(x_0)$. The \emph{orbit map}
+\[
+  \Phi:G/H\longrightarrow X,\
+  \Phi(gH)=g\cdot x_0
+\]
+is a well-defined bijection. Hence every homogeneous space of $G$ is
+isomorphic, as a $G$-set, to a quotient of $G$ by a subgroup.
+\end{theorem}
+
+\begin{proof}
+Well-definedness and injectivity both use the stabilizer: for
+$g,g'\in G$,
+\[
+  g\cdot x_0=g'\cdot x_0
+  \iff g^{-1}g'\cdot x_0=x_0
+  \iff g^{-1}g'\in H
+  \iff gH=g'H.
+\]
+Reading the chain left to right gives injectivity; reading it right to left
+gives well-definedness. Surjectivity is exactly transitivity: given
+$y\in X$, transitivity supplies $g\in G$ with $g\cdot x_0=y$, and then
+$\Phi(gH)=y$. Thus transitivity is precisely the hypothesis that makes the
+orbit map surjective, while the stabilizer makes it injective.
+\end{proof}
+
+In Lean, the bijection is packaged as the equivalence
+\leanref{quotientStabilizerEquiv}{Homogeneous/Algebra}{29-L32}, built from
+the orbit map's injectivity (Mathlib's
+\texttt{injective\_ofQuotientStabilizer}) and the surjectivity theorem
+cited above. Its computation rule on representatives is
+\leanref{quotientStabilizerEquiv_mk}{Homogeneous/Algebra}{34-L36}.
+
+\subsection{Compatibility with the group action}
+
+\begin{proposition}[Equivariance of the orbit--stabilizer equivalence]
+The bijection $\Phi:G/H\to X$ is $G$-equivariant, where $G$ acts on $G/H$
+by left multiplication, $g\cdot(g'H)=(gg')H$:
+\[
+  \Phi(g\cdot q)=g\cdot\Phi(q)
+  \qquad(g\in G,\ q\in G/H).
+\]
+The inverse bijection $\Phi^{-1}:X\to G/H$ is equivariant as well, and for
+any $g\in G$ the representative of $\Phi^{-1}(g\cdot x_0)$ is the coset of
+$g$.
+\end{proposition}
+
+\begin{proof}
+For $q=g'H$, compute
+$\Phi(g\cdot q)=\Phi((gg')H)=(gg')\cdot x_0=g\cdot(g'\cdot x_0)
+=g\cdot\Phi(q)$. Applying $\Phi$ to both sides of the desired inverse
+equation reduces it to the forward equation, using injectivity of $\Phi$.
+Finally $\Phi(gH)=g\cdot x_0$ gives $\Phi^{-1}(g\cdot x_0)=gH$.
+\end{proof}
+
+In Lean, the forward compatibility is
+\leanref{quotientStabilizerEquiv_smul}{Homogeneous/Algebra}{38-L41}. The
+inverse compatibility is
+\leanref{quotientStabilizerEquiv_symm_smul}{Homogeneous/Algebra}{43-L47}.
+The representative computation for the inverse is
+\leanref{quotientStabilizerEquiv_symm_mk}{Homogeneous/Algebra}{49-L52},
+with its variant
+\leanref{quotientStabilizerEquiv_symm_eq_mk}{Homogeneous/Algebra}{54-L56}.
+Finally, the equivalence bundled as an equivariant map is
+\leanref{quotientStabilizerHom}{Homogeneous/Algebra}{58-L61}.
+
+\subsection{Transport of functions and equivariant operators}
+
+\begin{definition}[Transport along the equivalence]
+Write $H=\operatorname{Stab}_G(x_0)$. Precomposition with $\Phi$ and
+$\Phi^{-1}$ gives mutually inverse bijections between function spaces,
+\[
+  T:(X\to R)\longrightarrow(G/H\to R),\quad (Tf)(q)=f(\Phi(q)),
+\]
+\[
+  T^{-1}:(G/H\to R)\longrightarrow(X\to R),\quad
+  (T^{-1}h)(y)=h(\Phi^{-1}(y)).
+\]
+Because $\Phi$ is equivariant, $T$ and $T^{-1}$ commute with the induced
+actions of Section~2 on both sides:
+$T(\lambda_g f)=\lambda_g(Tf)$ and
+$T^{-1}(\lambda_g h)=\lambda_g(T^{-1}h)$.
+\end{definition}
+
+In Lean, the transport equivalence is
+\leanref{quotientStabilizerArrowEquiv}{Homogeneous/Algebra}{63-L65}. Its
+computation rules are
+\leanref{quotientStabilizerArrowEquiv_apply}{Homogeneous/Algebra}{67-L70}
+and
+\leanref{quotientStabilizerArrowEquiv_symm_apply}{Homogeneous/Algebra}{72-L75}.
+Compatibility with the induced action is proved in both directions, namely
+\leanref{quotientStabilizerArrowEquiv_inducedAction}{Homogeneous/Algebra}{77-L82}
+and
+\leanref{quotientStabilizerArrowEquiv_symm_inducedAction}{Homogeneous/Algebra}{84-L89}.
+
+\begin{theorem}[Transport of equivariant operators]
+Let $X$ and $Y$ be homogeneous spaces of the same group $G$, with
+basepoints $x_0,y_0$ and stabilizers
+$H_x=\operatorname{Stab}_G(x_0)$, $H_y=\operatorname{Stab}_G(y_0)$. If
+$\varphi:(X\to R)\to(Y\to S)$ is equivariant, then the transported operator
+\[
+  \widehat{\varphi}:(G/H_x\to R)\longrightarrow(G/H_y\to S),\quad
+  \widehat{\varphi}=T_y\circ\varphi\circ T_x^{-1}
+\]
+is again equivariant. In particular, taking $Y=X$ and $y_0=x_0$, every
+equivariant operator on functions on $X$ yields an equivariant operator on
+functions on the quotient $G/H_x$.
+\end{theorem}
+
+\begin{proof}
+Unfold the definition of $\widehat{\varphi}$ and apply the induced-action
+compatibility of $T_x^{-1}$, then equivariance of $\varphi$, then the
+induced-action compatibility of $T_y$:
+\[
+  \widehat{\varphi}(\lambda_g f)
+  =T_y\big(\varphi(\lambda_g(T_x^{-1}f))\big)
+  =T_y\big(\lambda_g(\varphi(T_x^{-1}f))\big)
+  =\lambda_g\big(T_y(\varphi(T_x^{-1}f))\big)
+  =\lambda_g(\widehat{\varphi}f).
+\]
+The same-space case is the special case $Y=X$, $y_0=x_0$.
+\end{proof}
+
+In Lean, the two-space transport theorem is
+\leanref{equivariant_quotientStabilizerArrowCongr_twoSpace}{Homogeneous/Algebra}{91-L100}.
+The same-space corollary is
+\leanref{equivariant_quotientStabilizerArrowCongr}{Homogeneous/Algebra}{102-L107}.
+
+\subsection{Scope of this stage}
+
+\begin{remark}[Algebraic only]
+This stage is \emph{purely algebraic}. The equivalences above are
+bijections of sets and $G$-sets; no measure on $G$ or $G/H$ is constructed,
+no $L^2$ space is transported along $\Phi$, and no Hilbert--Schmidt,
+integral-kernel, or almost-everywhere statement is claimed. No geometric
+application is instantiated either: in particular the sphere
+$S^2=SO(3)/SO(2)$ and the other Section~6 examples of the paper are not
+formalized here. Measure-theoretic and $L^2$ transport along the
+orbit--stabilizer equivalence, and the geometric sphere application, remain
+future milestones listed in the final scope audit.
+\end{remark}
