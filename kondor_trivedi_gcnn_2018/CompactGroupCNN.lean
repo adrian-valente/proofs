@@ -1,6 +1,7 @@
 module
 
 public import CompactGroupCNN.Core.Basic
+public import CompactGroupCNN.Homogeneous.Algebra
 public import CompactGroupCNN.Network.Generic
 public import CompactGroupCNN.Network.Reachability
 public import CompactGroupCNN.Finite.QuotientConvolution
