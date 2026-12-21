@@ -2,6 +2,9 @@ module
 
 public import CompactGroupCNN.Core.Basic
 public import CompactGroupCNN.Homogeneous.Algebra
+public import CompactGroupCNN.Homogeneous.Lp
+public import CompactGroupCNN.Homogeneous.Measure
+public import CompactGroupCNN.Homogeneous.Converse
 public import CompactGroupCNN.Network.Generic
 public import CompactGroupCNN.Network.Reachability
 public import CompactGroupCNN.Finite.QuotientConvolution
