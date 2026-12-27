@@ -243,6 +243,18 @@ theorem exists_leaky_approx {F : (Fin n → ℝ) → (Fin n → ℝ)} (hF : Cont
       (∀ t ∈ Set.Icc (0 : ℝ) T, HasDerivAt x_bar (leakyIntegratorField τ A B θ σ (x_bar t)) t) ∧
       x_bar 0 = x 0 ∧
       ∀ t ∈ Set.Icc (0 : ℝ) T, ‖x_bar t - x t‖ < ε := by
+  -- This proof needs `exists_leaky_solution_on_Icc` and
+  -- `dist_le_of_approx_general` from ODE.lean, but ODE.lean imports this file.
+  -- Importing ODE.lean here would therefore create an import cycle.  Move this
+  -- theorem to Theorems.lean (or to ODE.lean after those two lemmas) to prove it.
+  --
+  -- The constant chain also cannot simply use the Lipschitz constant of the
+  -- feedforward field: that constant depends on A and B, while the required
+  -- feedforward error depends on the resulting Gronwall constant.  With the
+  -- present `Continuous F` hypothesis, use uniform continuity of F on a compact
+  -- enlargement of K together with a bootstrap argument.  Alternatively,
+  -- strengthen the hypothesis to `ContDiff ℝ 1 F` and use a local Lipschitz
+  -- estimate on that enlargement.
   sorry
 
 end FunahashiNakamuraRnn

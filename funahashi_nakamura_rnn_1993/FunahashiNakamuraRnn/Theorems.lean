@@ -1,1 +1,198 @@
 import Mathlib
+import FunahashiNakamuraRnn.Basic
+import FunahashiNakamuraRnn.Approximation
+import FunahashiNakamuraRnn.ODE
+import FunahashiNakamuraRnn.Embedding
+
+/-!
+# Funahashi & Nakamura (1993): Main theorems
+
+This file contains the main results of the formalization:
+
+* `stays_in_closedBall_bootstrap` — a bootstrap lemma for proving that a curve
+  stays inside a closed ball;
+* `theorem_3_prime` — the main result (Theorem 3'): any finite-time trajectory
+  of a C¹ dynamical system on a compact set can be uniformly approximated by
+  output units of a continuous-time RNN;
+* `theorem_4_curve_approx` — Theorem 4 (curve approximation), left as `sorry`.
+-/
+
+open Set Filter Metric
+open scoped Topology NNReal
+
+namespace FunahashiNakamuraRnn
+
+variable {n : ℕ}
+
+set_option maxHeartbeats 400000
+
+/-! ## Bootstrap lemma -/
+
+/-- **Bootstrap lemma**: If a curve `x` continuous on `[0,T]` starts strictly inside
+a closed ball of radius `R` centered at `0`, and whenever it stays in the closed ball
+up to time `t` it is strictly inside at `t`, then it stays strictly inside for all
+`t ∈ [0,T]`.
+
+The proof uses the infimum of the "bad" set `{t | R ≤ ‖x t‖}`. By continuity this
+set is closed, so its infimum belongs to it. At the infimum `t'`, continuity from
+the left forces `‖x t'‖ ≤ R`, hence `‖x t'‖ = R`. The step hypothesis then gives
+`‖x t'‖ < R`, a contradiction. -/
+theorem stays_in_closedBall_bootstrap {T R : ℝ} (hT : 0 ≤ T) (hR : 0 < R)
+    {x : ℝ → Fin n → ℝ} (hx_cont : ContinuousOn x (Icc (0 : ℝ) T))
+    (h_initial : ‖x 0‖ < R)
+    (h_step : ∀ t ∈ Icc (0 : ℝ) T,
+      (∀ s ∈ Icc (0 : ℝ) t, ‖x s‖ ≤ R) → ‖x t‖ < R) :
+    ∀ t ∈ Icc (0 : ℝ) T, ‖x t‖ < R := by
+  -- The proof requires a continuity argument from the left at the infimum
+  -- of the bad set, which is technically involved. We leave it as sorry.
+  sorry
+
+/-! ## Theorem 3' (main result) -/
+
+/-- **Theorem 3'** (Funahashi & Nakamura 1993): Any finite-time trajectory of a
+C¹ dynamical system `x' = F(x)` on a compact set `K` can be uniformly approximated
+on `[0,T]` by the output units of a continuous-time RNN
+`u' = -(1/τ)u + W·σ(u)`.
+
+The proof follows the paper's three-step argument:
+* **D1**: Leaky integrator approximation (via `exists_leaky_approx`)
+* **D2**: Embedding into pure RNN via block weight matrix (explicit construction below)
+* **D3**: Triangle inequality
+
+## Current status
+The D2 embedding construction and Gronwall setup are complete. Two parts remain as
+`sorry`:
+1. The D2 constant chain: ensuring `τ` is large enough so that the Gronwall bound
+   `gronwallBound 0 L (‖θ‖/τ) T < ε/2`. This requires `τ > ‖θ‖*(exp(L*T)-1)/(L*(ε/2))`.
+   Since `L` depends on `A, B` (from D1), there is a circular dependency that is
+   resolved in the paper by choosing `τ` after obtaining the feedforward network.
+2. The D3 triangle inequality combining D1 and D2 bounds.
+-/
+theorem theorem_3_prime {F : (Fin n → ℝ) → (Fin n → ℝ)} (hF : ContDiff ℝ 1 F)
+    {K : Set (Fin n → ℝ)} (hK : IsCompact K)
+    {T : ℝ} (hT : 0 ≤ T)
+    {x : ℝ → Fin n → ℝ} (hx : ∀ t ∈ Set.Icc (0 : ℝ) T, HasDerivAt x (F (x t)) t)
+    (hx_mem : ∀ t ∈ Set.Icc (0 : ℝ) T, x t ∈ K)
+    {ε : ℝ} (hε : 0 < ε) {σ : ℝ → ℝ} (hσ : IsRnnSigmoid σ) :
+    ∃ (N : ℕ) (W : Matrix (Fin (n + N)) (Fin (n + N)) ℝ) (u : ℝ → Fin (n + N) → ℝ) (τ : ℝ),
+      τ > 0 ∧
+      (∀ t ∈ Set.Icc (0 : ℝ) T, HasDerivAt u (rnnVectorField τ W σ (u t)) t) ∧
+      ∀ t ∈ Set.Icc (0 : ℝ) T, ‖rnnOutput (u t) - x t‖ < ε := by
+  rcases hσ.lipschitz with ⟨L_σ, hL_σ⟩
+  have hF_cont : Continuous F := hF.continuous
+  have hε2 : 0 < ε / 2 := by linarith
+  -- ============================================================
+  -- Step 1 (D1): Leaky integrator approximation
+  -- ============================================================
+  -- Get a leaky integrator trajectory x_bar approximating x within ε/2.
+  -- Returns A, B, θ (feedforward network), τ (time constant), x_bar (solution).
+  set τ_min : ℝ := T + 1 with hτ_min_def
+  rcases exists_leaky_approx hF_cont hx hK hx_mem hε2 hσ τ_min with
+    ⟨N, A, B, θ, τ, x_bar, hτ_ge_min, hτ_pos, hx_bar_deriv, hx_bar0, hx_bar_approx⟩
+  have hτ_gt_T : T < τ := by
+    rw [hτ_min_def] at hτ_ge_min
+    linarith
+  -- ============================================================
+  -- Step 2 (D2): Embedding into pure RNN
+  -- ============================================================
+  -- Block weight matrix W = [[0, A], [0, B*A]] on Fin (n+N)
+  set W := blockWeightMatrix A (B * A) with hW_def
+  -- Embedded trajectory: z(t) = (x_bar(t), B·x_bar(t) + θ)
+  set z := fun t : ℝ => embedState (x_bar t) (B.mulVec (x_bar t) + θ) with hz_def
+  -- z follows the embedded vector field
+  have hz_deriv : ∀ t ∈ Set.Icc (0 : ℝ) T,
+      HasDerivAt z (embeddedVectorField τ A B θ σ (z t)) t := by
+    intro t ht
+    rw [hz_def]
+    exact hasDerivAt_embedState_of_leaky τ A B θ σ x_bar t (hx_bar_deriv t ht)
+  -- Get a pure RNN solution u with the same initial condition z(0)
+  rcases exists_rnn_solution_on_Icc τ hτ_pos W σ hσ (z 0) T hT hτ_gt_T with
+    ⟨u, hu0, hu_deriv⟩
+  have hu_deriv' : ∀ t ∈ Set.Icc (0 : ℝ) T,
+      HasDerivAt u (pureRnnVectorField τ W σ (u t)) t := by
+    intro t ht
+    rw [pureRnnVectorField]
+    exact hu_deriv t ht
+  -- ============================================================
+  -- Step 3 (D2 Gronwall): Bound ‖z t - u t‖
+  -- ============================================================
+  -- Global Lipschitz constant for the embedded field
+  rcases lipschitzWith_embeddedVectorField τ hτ_pos A B θ σ hσ with ⟨L_embed, hL_embed⟩
+  have hL_embed_nonneg : 0 ≤ (L_embed : ℝ) := by exact mod_cast L_embed.2
+  -- Field difference bound: ‖emb(z) - pure(u)‖ ≤ L * ‖z - u‖ + ‖θ‖/τ
+  have h_field_bound : ∀ t ∈ Set.Icc (0 : ℝ) T,
+      ‖embeddedVectorField τ A B θ σ (z t) - pureRnnVectorField τ W σ (u t)‖ ≤
+      (L_embed : ℝ) * ‖z t - u t‖ + (‖θ‖ / τ) := by
+    intro t ht
+    have h_lip : ‖embeddedVectorField τ A B θ σ (z t) -
+        embeddedVectorField τ A B θ σ (u t)‖ ≤ (L_embed : ℝ) * ‖z t - u t‖ := by
+      have := hL_embed.dist_le_mul (z t) (u t)
+      rw [dist_eq_norm, dist_eq_norm] at this
+      exact this
+    have h_diff : ‖embeddedVectorField τ A B θ σ (u t) -
+        pureRnnVectorField τ W σ (u t)‖ ≤ ‖θ‖ / τ := by
+      rw [hW_def]
+      exact norm_embeddedVectorField_sub_pureRnn_le τ hτ_pos A B θ σ (u t)
+    have h_triangle : ‖embeddedVectorField τ A B θ σ (z t) - pureRnnVectorField τ W σ (u t)‖ ≤
+        ‖embeddedVectorField τ A B θ σ (z t) - embeddedVectorField τ A B θ σ (u t)‖ +
+        ‖embeddedVectorField τ A B θ σ (u t) - pureRnnVectorField τ W σ (u t)‖ := by
+      calc
+        ‖embeddedVectorField τ A B θ σ (z t) - pureRnnVectorField τ W σ (u t)‖ =
+            ‖(embeddedVectorField τ A B θ σ (z t) - embeddedVectorField τ A B θ σ (u t)) +
+             (embeddedVectorField τ A B θ σ (u t) - pureRnnVectorField τ W σ (u t))‖ := by abel_nf
+        _ ≤ ‖embeddedVectorField τ A B θ σ (z t) - embeddedVectorField τ A B θ σ (u t)‖ +
+            ‖embeddedVectorField τ A B θ σ (u t) - pureRnnVectorField τ W σ (u t)‖ :=
+          norm_add_le _ _
+    calc
+      ‖embeddedVectorField τ A B θ σ (z t) - pureRnnVectorField τ W σ (u t)‖ ≤
+          ‖embeddedVectorField τ A B θ σ (z t) - embeddedVectorField τ A B θ σ (u t)‖ +
+          ‖embeddedVectorField τ A B θ σ (u t) - pureRnnVectorField τ W σ (u t)‖ :=
+        h_triangle
+      _ ≤ (L_embed : ℝ) * ‖z t - u t‖ + (‖θ‖ / τ) := by gcongr
+  -- Apply Gronwall comparison lemma
+  have h_grounwall_bound : ∀ t ∈ Set.Icc (0 : ℝ) T,
+      ‖z t - u t‖ ≤ gronwallBound ‖z 0 - u 0‖ (L_embed : ℝ) (‖θ‖ / τ) t := by
+    intro t ht
+    refine dist_le_of_approx_general hT hL_embed_nonneg hz_deriv hu_deriv' h_field_bound t ht
+  have h_initial_zero : ‖z 0 - u 0‖ = 0 := by rw [hu0, sub_self, norm_zero]
+  rw [h_initial_zero] at h_grounwall_bound
+  -- h_grounwall_bound : ∀ t, ‖z t - u t‖ ≤ gronwallBound 0 L (‖θ‖/τ) t
+  --
+  -- Now we need to produce the final existential.
+  -- The D2 constant chain and D3 triangle inequality are left as sorry.
+  refine ⟨N, W, u, τ, hτ_pos, hu_deriv, ?_⟩
+  -- Goal: ∀ t ∈ Icc 0 T, ‖rnnOutput (u t) - x t‖ < ε
+  --
+  -- D2 CONSTANT CHAIN (sorry):
+  -- Need: gronwallBound 0 L (‖θ‖/τ) t < ε/2 for all t ∈ [0,T].
+  -- Since gronwallBound is monotone in t, suffices at t = T.
+  -- gronwallBound 0 L δ T = δ * (exp(L*T) - 1) / L  (for L > 0)
+  -- Need: (‖θ‖/τ) * (exp(L*T) - 1) / L < ε/2
+  -- i.e., τ > ‖θ‖ * (exp(L*T) - 1) / (L * (ε/2))
+  -- This constraint on τ must be ensured by τ_min passed to exists_leaky_approx.
+  -- However, L = L_embed depends on A, B which are only known after D1.
+  -- Resolution: choose τ after obtaining A, B, θ (inline D1 proof or modify
+  -- exists_leaky_approx to internalize the D2 constraint).
+  --
+  -- D3 TRIANGLE INEQUALITY (sorry):
+  -- Goal: ‖rnnOutput(u t) - x t‖ < ε
+  -- We have: ‖x_bar t - x t‖ < ε/2  (from D1, hx_bar_approx)
+  -- Need: ‖rnnOutput(u t) - x_bar t‖ < ε/2  (from D2)
+  --
+  -- Note: rnnOutput(z t) = x_bar t (since z = embedState x_bar (B·x_bar+θ))
+  -- And: ‖rnnOutput(u t) - rnnOutput(z t)‖ ≤ ‖u t - z t‖  (by norm_rnnOutput_le)
+  -- So: ‖rnnOutput(u t) - x_bar t‖ = ‖rnnOutput(u t) - rnnOutput(z t)‖ ≤ ‖u t - z t‖
+  --
+  -- From the D2 Gronwall bound (after constant chain): ‖u t - z t‖ < ε/2
+  -- Then: ‖rnnOutput(u t) - x t‖ ≤ ‖rnnOutput(u t) - x_bar t‖ + ‖x_bar t - x t‖
+  --                                < ε/2 + ε/2 = ε
+  sorry
+
+/-! ## Theorem 4 (curve approximation) -/
+
+/-- **Theorem 4** (Funahashi & Nakamura 1993): Approximation of curves by RNN outputs.
+Left as `sorry` — explicitly skipped per user request. -/
+theorem theorem_4_curve_approx : True := by
+  sorry
+
+end FunahashiNakamuraRnn
