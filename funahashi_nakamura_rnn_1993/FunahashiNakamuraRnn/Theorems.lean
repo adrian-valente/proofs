@@ -103,22 +103,13 @@ on `[0,T]` by the output units of a continuous-time RNN
 `u' = -(1/τ)u + W·σ(u)`.
 
 The proof follows the paper's three-step argument:
-* **D1**: Leaky integrator approximation (inlined below; see comments)
-* **D2**: Embedding into pure RNN via block weight matrix (explicit construction below)
-* **D3**: Triangle inequality
+* **D1**: Leaky integrator approximation, using a compact enlargement and a
+  bootstrap argument to keep the approximating trajectory where `F` is Lipschitz;
+* **D2**: Embedding into a pure RNN via a block weight matrix;
+* **D3**: Triangle inequality.
 
-## Current status
-The D2 embedding construction and Gronwall setup are complete. Three parts remain as
-`sorry`:
-1. **D1** (leaky integrator approximation): Requires inlining the proof that was
-   previously `exists_leaky_approx` in Approximation.lean. The proof needs
-   `exists_leaky_solution_on_Icc` and `dist_le_of_approx_general` from ODE.lean
-   (which imports Approximation.lean, hence the move here).
-2. **D2 constant chain**: Ensuring `τ` is large enough so that the Gronwall bound
-   `gronwallBound 0 L (‖θ‖/τ) T < ε/2`. Since `L` depends on `A, B` (from D1),
-   `τ` must be chosen after obtaining the feedforward network.
-3. **D3 triangle inequality**: Combining D1 and D2 bounds (straightforward once
-   D1 and the D2 constant chain are filled).
+The time constant `τ` is chosen after the feedforward network is known, so the
+same `τ` satisfies both Gronwall constant chains.
 -/
 theorem theorem_3_prime {F : (Fin n → ℝ) → (Fin n → ℝ)} (hF : ContDiff ℝ 1 F)
     {K : Set (Fin n → ℝ)} (hK : IsCompact K)
@@ -136,32 +127,194 @@ theorem theorem_3_prime {F : (Fin n → ℝ) → (Fin n → ℝ)} (hF : ContDiff
   -- ============================================================
   -- Step 1 (D1): Leaky integrator approximation
   -- ============================================================
-  -- D1 is inlined here (was previously `exists_leaky_approx` in Approximation.lean,
-  -- but that created an import cycle since ODE.lean imports Approximation.lean).
-  --
-  -- The D1 proof needs:
-  -- 1. A compact enlargement K' of K where F is Lipschitz (using ContDiff ℝ 1 F)
-  -- 2. Feedforward approximation via `exists_feedforward_approx` on K'
-  -- 3. Choice of τ based on the Lipschitz constant L_F of F (not on A, B)
-  -- 4. Leaky solution via `exists_leaky_solution_on_Icc`
-  -- 5. Gronwall via `dist_le_of_approx_general`
-  -- 6. Bootstrap to ensure x_bar stays in K'
-  --
-  -- The constant-chain circular dependency (L depends on A,B; required δ depends on L)
-  -- is resolved by using L_F (from F via ContDiff) instead of the network's
-  -- Lipschitz constant. See the detailed comments at the final sorry.
-  --
-  -- For now, we assert the existence of the D1 output as a hypothesis.
-  obtain ⟨N, A, B, θ, τ, x_bar, hτ_pos, hτ_gt_T, hx_bar_deriv, hx_bar0, hx_bar_approx⟩ :
-    ∃ (N : ℕ) (A : Matrix (Fin n) (Fin N) ℝ) (B : Matrix (Fin N) (Fin n) ℝ) (θ : Fin N → ℝ)
-      (τ : ℝ) (x_bar : ℝ → Fin n → ℝ),
-      τ > 0 ∧ T < τ ∧
-      (∀ t ∈ Set.Icc (0 : ℝ) T, HasDerivAt x_bar (leakyIntegratorField τ A B θ σ (x_bar t)) t) ∧
-      x_bar 0 = x 0 ∧
-      ∀ t ∈ Set.Icc (0 : ℝ) T, ‖x_bar t - x t‖ < ε / 2 := by
-    -- D1 PROOF GOES HERE (currently sorry)
-    -- See detailed explanation at the final sorry below.
-    sorry
+  have hx_cont : ContinuousOn x (Icc (0 : ℝ) T) :=
+    HasDerivAt.continuousOn hx
+  obtain ⟨MK, hMK⟩ := hK.exists_bound_of_continuousOn (f := id) continuousOn_id
+  obtain ⟨Mx, hMx⟩ := isCompact_Icc.exists_bound_of_continuousOn (f := x) hx_cont
+  let M : ℝ := max MK Mx
+  have hM_nonneg : 0 ≤ M := by
+    have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) T := ⟨le_rfl, hT⟩
+    exact (norm_nonneg (x 0)).trans ((hMx 0 h0).trans (le_max_right _ _))
+  have hK_norm : ∀ y ∈ K, ‖y‖ ≤ M := by
+    intro y hy
+    exact (hMK y hy).trans (le_max_left _ _)
+  have hx_norm : ∀ t ∈ Icc (0 : ℝ) T, ‖x t‖ ≤ M := by
+    intro t ht
+    exact (hMx t ht).trans (le_max_right _ _)
+  let η : ℝ := min (ε / 2) (1 / 2)
+  have hη_pos : 0 < η := lt_min hε2 (by norm_num)
+  have hη_eps : η ≤ ε / 2 := min_le_left _ _
+  have hη_half : η ≤ 1 / 2 := min_le_right _ _
+  let R : ℝ := M + 1
+  let K' : Set (Fin n → ℝ) := Metric.closedBall 0 R
+  have hR_pos : 0 < R := by dsimp [R]; linarith
+  have hK'_compact : IsCompact K' := ProperSpace.isCompact_closedBall _ _
+  have hK'_convex : Convex ℝ K' := convex_closedBall _ _
+  have hK_sub_K' : K ⊆ K' := by
+    intro y hy
+    rw [show K' = Metric.closedBall 0 R from rfl, Metric.mem_closedBall, dist_zero_right]
+    exact (hK_norm y hy).trans (by dsimp [R]; linarith)
+  have hx_mem_K' : ∀ t ∈ Icc (0 : ℝ) T, x t ∈ K' := by
+    intro t ht
+    exact hK_sub_K' (hx_mem t ht)
+  rcases hF.contDiffOn.exists_lipschitzOnWith (by norm_num) hK'_convex hK'_compact with
+    ⟨L_F, hL_F⟩
+  let K₀ : ℝ := (L_F : ℝ) + 1
+  have hK₀_pos : 0 < K₀ := by dsimp [K₀]; positivity
+  let C : ℝ := (Real.exp (K₀ * T) - 1) / K₀
+  have hC_nonneg : 0 ≤ C := by
+    dsimp [C]
+    exact div_nonneg (sub_nonneg.mpr (Real.one_le_exp (mul_nonneg hK₀_pos.le hT))) hK₀_pos.le
+  let δ : ℝ := η / (4 * (C + 1))
+  have hδ_pos : 0 < δ := by dsimp [δ]; positivity
+  rcases exists_feedforward_approx hF_cont hK'_compact hδ_pos hσ.squashing with
+    ⟨N, A, B, θ, h_ff_approx⟩
+  let L1 : NNReal := Classical.choose
+    (lipschitzWith_embeddedVectorField 1 zero_lt_one A B θ σ hσ)
+  have hL1 : LipschitzWith L1 (embeddedVectorField 1 A B θ σ) :=
+    Classical.choose_spec (lipschitzWith_embeddedVectorField 1 zero_lt_one A B θ σ hσ)
+  let Lmax : ℝ := (L1 : ℝ) + 1
+  have hLmax_pos : 0 < Lmax := by dsimp [Lmax]; positivity
+  let C2 : ℝ := (Real.exp (Lmax * T) - 1) / Lmax
+  let τD1 : ℝ := 4 * M * (C + 1) / η
+  let τD2 : ℝ := ‖θ‖ * C2 / (ε / 2)
+  let τ : ℝ := max (T + 1) (max 1 (max τD1 (τD2 + 1)))
+  have hτ_one : 1 ≤ τ := by
+    dsimp [τ]
+    exact le_trans (le_max_left _ _) (le_max_right _ _)
+  have hτ_pos : 0 < τ := by linarith
+  have hτ_gt_T : T < τ := by
+    have h : T + 1 ≤ τ := by dsimp [τ]; exact le_max_left _ _
+    linarith
+  have hτD1_le : τD1 ≤ τ := by
+    dsimp [τ]
+    exact le_trans (le_max_left _ _) (le_trans (le_max_right _ _) (le_max_right _ _))
+  have hτD2_lt : τD2 < τ := by
+    have h : τD2 + 1 ≤ τ := by
+      dsimp [τ]
+      exact le_trans (le_max_right _ _) (le_trans (le_max_right _ _) (le_max_right _ _))
+    linarith
+  have hτ_inv_le : τ⁻¹ ≤ 1 := by
+    rw [inv_eq_one_div, div_le_one hτ_pos]
+    exact hτ_one
+  have hM_div_τ : M / τ ≤ η / (4 * (C + 1)) := by
+    rw [div_le_div_iff₀ hτ_pos (by positivity : 0 < 4 * (C + 1))]
+    have h := (div_le_iff₀ hη_pos).mp hτD1_le
+    nlinarith
+  rcases exists_leaky_solution_on_Icc τ hτ_pos A B θ σ hσ (x 0) T hT hτ_gt_T with
+    ⟨x_bar, hx_bar0, hx_bar_deriv⟩
+  have h_add_nonneg : 0 ≤ δ + M / τ := by positivity
+  have h_gronwall_lt : ∀ t ∈ Icc (0 : ℝ) T,
+      gronwallBound 0 K₀ (δ + M / τ) t < η := by
+    intro t ht
+    calc
+      gronwallBound 0 K₀ (δ + M / τ) t ≤ gronwallBound 0 K₀ (δ + M / τ) T :=
+        gronwallBound_mono (le_refl 0) h_add_nonneg hK₀_pos.le ht.2
+      _ = (δ + M / τ) * C := by
+        rw [gronwallBound_of_K_ne_0 hK₀_pos.ne.symm]
+        simp only [zero_mul, zero_add]
+        dsimp [C]
+        field_simp [hK₀_pos.ne.symm]
+      _ ≤ (η / (2 * (C + 1))) * C := by
+        apply mul_le_mul_of_nonneg_right _ hC_nonneg
+        have hδ_le : δ ≤ η / (4 * (C + 1)) := by dsimp [δ]; exact le_rfl
+        have htwo : η / (2 * (C + 1)) = η / (4 * (C + 1)) + η / (4 * (C + 1)) := by
+          field_simp [show C + 1 ≠ 0 by positivity]
+          <;> ring
+        rw [htwo]
+        linarith
+      _ < η := by
+        have hC_lt : C / (C + 1) < 1 := (div_lt_one (by positivity)).mpr (by linarith)
+        calc
+          (η / (2 * (C + 1))) * C = (η / 2) * (C / (C + 1)) := by
+            field_simp [show C + 1 ≠ 0 by positivity]
+            <;> ring
+          _ < (η / 2) * 1 := mul_lt_mul_of_pos_left hC_lt (by positivity)
+          _ < η := by linarith
+  have h_field_bound : ∀ t ∈ Icc (0 : ℝ) T, x_bar t ∈ K' →
+      ‖leakyIntegratorField τ A B θ σ (x_bar t) - F (x t)‖ ≤
+        K₀ * ‖x_bar t - x t‖ + (δ + M / τ) := by
+    intro t ht hx_bar_mem
+    have h_ff := (h_ff_approx (x_bar t) hx_bar_mem).le
+    have h_F_lip := hL_F.norm_sub_le hx_bar_mem (hx_mem_K' t ht)
+    have h_leak : ‖-(τ⁻¹) • (x_bar t - x t)‖ ≤ τ⁻¹ * ‖x_bar t - x t‖ := by
+      rw [norm_smul]
+      simp [Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hτ_pos), abs_of_pos hτ_pos]
+    have h_leak_x : ‖-(τ⁻¹) • x t‖ ≤ M / τ := by
+      rw [norm_smul]
+      simp only [Real.norm_eq_abs, abs_neg, abs_of_pos (inv_pos.mpr hτ_pos), abs_of_pos hτ_pos]
+      calc
+        τ⁻¹ * ‖x t‖ ≤ τ⁻¹ * M :=
+          mul_le_mul_of_nonneg_left (hx_norm t ht) (inv_pos.mpr hτ_pos).le
+        _ = M / τ := by field_simp [hτ_pos.ne.symm]
+    have h_decomp : leakyIntegratorField τ A B θ σ (x_bar t) - F (x t) =
+        (-(τ⁻¹) • (x_bar t - x t)) + (-(τ⁻¹) • x t) +
+          (feedforwardVectorField A B θ σ (x_bar t) - F (x_bar t)) +
+          (F (x_bar t) - F (x t)) := by
+      simp only [leakyIntegratorField, smul_sub, neg_smul, one_smul]
+      abel
+    rw [h_decomp]
+    calc
+      ‖(-(τ⁻¹) • (x_bar t - x t)) + (-(τ⁻¹) • x t) +
+          (feedforwardVectorField A B θ σ (x_bar t) - F (x_bar t)) +
+          (F (x_bar t) - F (x t))‖ ≤
+          ‖-(τ⁻¹) • (x_bar t - x t)‖ + ‖-(τ⁻¹) • x t‖ +
+          ‖feedforwardVectorField A B θ σ (x_bar t) - F (x_bar t)‖ +
+          ‖F (x_bar t) - F (x t)‖ := by
+        calc
+          _ ≤ ‖(-(τ⁻¹) • (x_bar t - x t)) + (-(τ⁻¹) • x t) +
+              (feedforwardVectorField A B θ σ (x_bar t) - F (x_bar t))‖ +
+              ‖F (x_bar t) - F (x t)‖ := norm_add_le _ _
+          _ ≤ (‖(-(τ⁻¹) • (x_bar t - x t)) + (-(τ⁻¹) • x t)‖ +
+              ‖feedforwardVectorField A B θ σ (x_bar t) - F (x_bar t)‖) +
+              ‖F (x_bar t) - F (x t)‖ := by gcongr; exact norm_add_le _ _
+          _ ≤ ((‖-(τ⁻¹) • (x_bar t - x t)‖ + ‖-(τ⁻¹) • x t‖) +
+              ‖feedforwardVectorField A B θ σ (x_bar t) - F (x_bar t)‖) +
+              ‖F (x_bar t) - F (x t)‖ := by gcongr; exact norm_add_le _ _
+          _ = _ := by ring
+      _ ≤ τ⁻¹ * ‖x_bar t - x t‖ + M / τ + δ + (L_F : ℝ) * ‖x_bar t - x t‖ := by
+        gcongr
+      _ ≤ K₀ * ‖x_bar t - x t‖ + (δ + M / τ) := by
+        dsimp [K₀]
+        have hτ_inv_nonneg : 0 ≤ τ⁻¹ := (inv_pos.mpr hτ_pos).le
+        have hnorm : 0 ≤ ‖x_bar t - x t‖ := norm_nonneg _
+        nlinarith
+  have h_dist_le : ∀ t ∈ Icc (0 : ℝ) T, (∀ s ∈ Icc (0 : ℝ) t, x_bar s ∈ K') →
+      ‖x_bar t - x t‖ ≤ gronwallBound 0 K₀ (δ + M / τ) t := by
+    intro t ht hmem
+    have hinitial : ‖x_bar 0 - x 0‖ = 0 := by rw [hx_bar0, sub_self, norm_zero]
+    have h := dist_le_of_approx_general (T := t) (L := K₀) (δ := δ + M / τ)
+      ht.1 hK₀_pos.le
+      (fun s hs => hx_bar_deriv s ⟨hs.1, hs.2.trans ht.2⟩)
+      (fun s hs => hx s ⟨hs.1, hs.2.trans ht.2⟩)
+      (fun s hs => h_field_bound s ⟨hs.1, hs.2.trans ht.2⟩ (hmem s hs)) t ⟨ht.1, le_rfl⟩
+    rwa [hinitial] at h
+  have hx_bar_mem : ∀ t ∈ Icc (0 : ℝ) T, x_bar t ∈ K' := by
+    intro t ht
+    have hball : ∀ t ∈ Icc (0 : ℝ) T, ‖x_bar t‖ < R := by
+      apply stays_in_closedBall_bootstrap hT hR_pos
+        (HasDerivAt.continuousOn hx_bar_deriv)
+      · rw [hx_bar0]
+        exact lt_of_le_of_lt (hK_norm (x 0) (hx_mem 0 ⟨le_rfl, hT⟩)) (by dsimp [R]; linarith)
+      · intro t ht h_stay
+        have hmem : ∀ s ∈ Icc (0 : ℝ) t, x_bar s ∈ K' := by
+          intro s hs
+          rw [show K' = Metric.closedBall 0 R from rfl, Metric.mem_closedBall, dist_zero_right]
+          exact h_stay s hs
+        have hdist := (h_dist_le t ht hmem).trans_lt (h_gronwall_lt t ht)
+        have hxnorm := hx_norm t ht
+        calc
+          ‖x_bar t‖ ≤ ‖x_bar t - x t‖ + ‖x t‖ := by
+            simpa only [sub_add_cancel] using norm_add_le (x_bar t - x t) (x t)
+          _ < η + M := add_lt_add_of_lt_of_le hdist hxnorm
+          _ < R := by dsimp [R]; linarith
+    rw [show K' = Metric.closedBall 0 R from rfl, Metric.mem_closedBall, dist_zero_right]
+    exact (hball t ht).le
+  have hx_bar_approx : ∀ t ∈ Icc (0 : ℝ) T, ‖x_bar t - x t‖ < ε / 2 := by
+    intro t ht
+    have h := (h_dist_le t ht (fun s hs => hx_bar_mem s ⟨hs.1, hs.2.trans ht.2⟩)).trans_lt
+      (h_gronwall_lt t ht)
+    exact h.trans_le hη_eps
   -- ============================================================
   -- Step 2 (D2): Embedding into pure RNN
   -- ============================================================
@@ -186,9 +339,78 @@ theorem theorem_3_prime {F : (Fin n → ℝ) → (Fin n → ℝ)} (hF : ContDiff
   -- ============================================================
   -- Step 3 (D2 Gronwall): Bound ‖z t - u t‖
   -- ============================================================
-  -- Global Lipschitz constant for the embedded field
-  rcases lipschitzWith_embeddedVectorField τ hτ_pos A B θ σ hσ with ⟨L_embed, hL_embed⟩
-  have hL_embed_nonneg : 0 ≤ (L_embed : ℝ) := by exact mod_cast L_embed.2
+  -- Global Lipschitz constant for the embedded field.  The constant at τ = 1
+  -- plus one works for every τ ≥ 1, since the additional leak is a contraction.
+  let L_embed : NNReal := Real.toNNReal Lmax
+  have hL_embed_coe : (L_embed : ℝ) = Lmax := Real.coe_toNNReal Lmax hLmax_pos.le
+  have hL_embed : LipschitzWith L_embed (embeddedVectorField τ A B θ σ) := by
+    refine LipschitzWith.of_dist_le' (K := Lmax) ?_
+    intro v w
+    have h_sub : embeddedVectorField τ A B θ σ v - embeddedVectorField τ A B θ σ w =
+        (embeddedVectorField 1 A B θ σ v - embeddedVectorField 1 A B θ σ w) +
+          Fin.append ((1 - τ⁻¹) • (rnnOutput v - rnnOutput w))
+            ((1 - τ⁻¹) • (rnnHidden v - rnnHidden w)) := by
+      ext i
+      refine Fin.addCases (fun i' => ?_) (fun j' => ?_) i
+      · simp only [embeddedVectorField, Fin.append_left, Pi.sub_apply, Pi.add_apply,
+          Pi.smul_apply, smul_eq_mul, rnnOutput, rnnHidden, Matrix.mulVec_sub,
+          Function.comp_apply, inv_one]
+        ring
+      · simp only [embeddedVectorField, Fin.append_right, Pi.sub_apply, Pi.add_apply,
+          Pi.smul_apply, smul_eq_mul, rnnOutput, rnnHidden, Matrix.mulVec_sub,
+          Function.comp_apply, inv_one]
+        ring
+    rw [dist_eq_norm, dist_eq_norm, h_sub]
+    have h_base : ‖embeddedVectorField 1 A B θ σ v - embeddedVectorField 1 A B θ σ w‖ ≤
+        (L1 : ℝ) * ‖v - w‖ := by
+      have h := hL1.dist_le_mul v w
+      rwa [dist_eq_norm, dist_eq_norm] at h
+    have h_coeff : 0 ≤ 1 - τ⁻¹ := by linarith
+    have h_out : ‖rnnOutput v - rnnOutput w‖ ≤ ‖v - w‖ := by
+      refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).mpr ?_
+      intro i
+      simpa only [rnnOutput, Pi.sub_apply] using
+        norm_le_pi_norm (v - w) (Fin.castAdd N i)
+    have h_hidden : ‖rnnHidden v - rnnHidden w‖ ≤ ‖v - w‖ := by
+      refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).mpr ?_
+      intro j
+      simpa only [rnnHidden, Pi.sub_apply] using
+        norm_le_pi_norm (v - w) (Fin.natAdd n j)
+    have h_append : ‖Fin.append ((1 - τ⁻¹) • (rnnOutput v - rnnOutput w))
+        ((1 - τ⁻¹) • (rnnHidden v - rnnHidden w))‖ ≤ (1 - τ⁻¹) * ‖v - w‖ := by
+      have h_norm_append : ‖Fin.append ((1 - τ⁻¹) • (rnnOutput v - rnnOutput w))
+          ((1 - τ⁻¹) • (rnnHidden v - rnnHidden w))‖ ≤
+          max ‖(1 - τ⁻¹) • (rnnOutput v - rnnOutput w)‖
+            ‖(1 - τ⁻¹) • (rnnHidden v - rnnHidden w)‖ := by
+        refine (pi_norm_le_iff_of_nonneg
+          ((norm_nonneg _).trans (le_max_left _ _))).mpr ?_
+        intro i
+        refine Fin.addCases (fun i' => ?_) (fun j' => ?_) i
+        · simp only [Fin.append_left]
+          exact (norm_le_pi_norm _ i').trans (le_max_left _ _)
+        · simp only [Fin.append_right]
+          exact (norm_le_pi_norm _ j').trans (le_max_right _ _)
+      refine h_norm_append.trans (max_le ?_ ?_)
+      · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg h_coeff]
+        exact mul_le_mul_of_nonneg_left h_out h_coeff
+      · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg h_coeff]
+        exact mul_le_mul_of_nonneg_left h_hidden h_coeff
+    calc
+      ‖(embeddedVectorField 1 A B θ σ v - embeddedVectorField 1 A B θ σ w) +
+          Fin.append ((1 - τ⁻¹) • (rnnOutput v - rnnOutput w))
+            ((1 - τ⁻¹) • (rnnHidden v - rnnHidden w))‖ ≤
+          ‖embeddedVectorField 1 A B θ σ v - embeddedVectorField 1 A B θ σ w‖ +
+          ‖Fin.append ((1 - τ⁻¹) • (rnnOutput v - rnnOutput w))
+            ((1 - τ⁻¹) • (rnnHidden v - rnnHidden w))‖ := norm_add_le _ _
+      _ ≤ (L1 : ℝ) * ‖v - w‖ + (1 - τ⁻¹) * ‖v - w‖ := add_le_add h_base h_append
+      _ ≤ Lmax * ‖v - w‖ := by
+        dsimp [Lmax]
+        have hτ_inv_nonneg : 0 ≤ τ⁻¹ := (inv_pos.mpr hτ_pos).le
+        have hnorm : 0 ≤ ‖v - w‖ := norm_nonneg _
+        nlinarith
+  have hL_embed_nonneg : 0 ≤ (L_embed : ℝ) := by
+    rw [hL_embed_coe]
+    exact hLmax_pos.le
   -- Field difference bound: ‖emb(z) - pure(u)‖ ≤ L * ‖z - u‖ + ‖θ‖/τ
   have h_field_bound : ∀ t ∈ Set.Icc (0 : ℝ) T,
       ‖embeddedVectorField τ A B θ σ (z t) - pureRnnVectorField τ W σ (u t)‖ ≤
@@ -220,43 +442,59 @@ theorem theorem_3_prime {F : (Fin n → ℝ) → (Fin n → ℝ)} (hF : ContDiff
         h_triangle
       _ ≤ (L_embed : ℝ) * ‖z t - u t‖ + (‖θ‖ / τ) := by gcongr
   -- Apply Gronwall comparison lemma
-  have h_grounwall_bound : ∀ t ∈ Set.Icc (0 : ℝ) T,
+  have h_gronwall_bound : ∀ t ∈ Set.Icc (0 : ℝ) T,
       ‖z t - u t‖ ≤ gronwallBound ‖z 0 - u 0‖ (L_embed : ℝ) (‖θ‖ / τ) t := by
     intro t ht
     refine dist_le_of_approx_general hT hL_embed_nonneg hz_deriv hu_deriv' h_field_bound t ht
   have h_initial_zero : ‖z 0 - u 0‖ = 0 := by rw [hu0, sub_self, norm_zero]
-  rw [h_initial_zero] at h_grounwall_bound
-  -- h_grounwall_bound : ∀ t, ‖z t - u t‖ ≤ gronwallBound 0 L (‖θ‖/τ) t
-  --
-  -- Now we need to produce the final existential.
-  -- The D2 constant chain and D3 triangle inequality are left as sorry.
+  rw [h_initial_zero] at h_gronwall_bound
   refine ⟨N, W, u, τ, hτ_pos, hu_deriv, ?_⟩
-  -- Goal: ∀ t ∈ Icc 0 T, ‖rnnOutput (u t) - x t‖ < ε
-  --
-  -- D2 CONSTANT CHAIN (sorry):
-  -- Need: gronwallBound 0 L (‖θ‖/τ) t < ε/2 for all t ∈ [0,T].
-  -- Since gronwallBound is monotone in t, suffices at t = T.
-  -- gronwallBound 0 L δ T = δ * (exp(L*T) - 1) / L  (for L > 0)
-  -- Need: (‖θ‖/τ) * (exp(L*T) - 1) / L < ε/2
-  -- i.e., τ > ‖θ‖ * (exp(L*T) - 1) / (L * (ε/2))
-  -- This constraint on τ must be ensured by τ_min passed to exists_leaky_approx.
-  -- However, L = L_embed depends on A, B which are only known after D1.
-  -- Resolution: choose τ after obtaining A, B, θ (inline D1 proof or modify
-  -- exists_leaky_approx to internalize the D2 constraint).
-  --
-  -- D3 TRIANGLE INEQUALITY (sorry):
-  -- Goal: ‖rnnOutput(u t) - x t‖ < ε
-  -- We have: ‖x_bar t - x t‖ < ε/2  (from D1, hx_bar_approx)
-  -- Need: ‖rnnOutput(u t) - x_bar t‖ < ε/2  (from D2)
-  --
-  -- Note: rnnOutput(z t) = x_bar t (since z = embedState x_bar (B·x_bar+θ))
-  -- And: ‖rnnOutput(u t) - rnnOutput(z t)‖ ≤ ‖u t - z t‖  (by norm_rnnOutput_le)
-  -- So: ‖rnnOutput(u t) - x_bar t‖ = ‖rnnOutput(u t) - rnnOutput(z t)‖ ≤ ‖u t - z t‖
-  --
-  -- From the D2 Gronwall bound (after constant chain): ‖u t - z t‖ < ε/2
-  -- Then: ‖rnnOutput(u t) - x t‖ ≤ ‖rnnOutput(u t) - x_bar t‖ + ‖x_bar t - x t‖
-  --                                < ε/2 + ε/2 = ε
-  sorry
+  -- D2 constant chain and D3 triangle inequality.
+  rw [hL_embed_coe] at h_gronwall_bound
+  have hθ_div_nonneg : 0 ≤ ‖θ‖ / τ := div_nonneg (norm_nonneg _) hτ_pos.le
+  have hD2_gronwall_lt : ∀ t ∈ Icc (0 : ℝ) T,
+      gronwallBound 0 Lmax (‖θ‖ / τ) t < ε / 2 := by
+    intro t ht
+    calc
+      gronwallBound 0 Lmax (‖θ‖ / τ) t ≤ gronwallBound 0 Lmax (‖θ‖ / τ) T :=
+        gronwallBound_mono (le_refl 0) hθ_div_nonneg hLmax_pos.le ht.2
+      _ = (‖θ‖ / τ) * C2 := by
+        rw [gronwallBound_of_K_ne_0 hLmax_pos.ne.symm]
+        simp only [zero_mul, zero_add]
+        dsimp [C2]
+        field_simp [hLmax_pos.ne.symm]
+      _ < ε / 2 := by
+        rw [show (‖θ‖ / τ) * C2 = (‖θ‖ * C2) / τ by ring]
+        apply (div_lt_iff₀ hτ_pos).mpr
+        have h := (div_lt_iff₀ hε2).mp hτD2_lt
+        nlinarith
+  have hzu : ∀ t ∈ Icc (0 : ℝ) T, ‖z t - u t‖ < ε / 2 := by
+    intro t ht
+    exact (h_gronwall_bound t ht).trans_lt (hD2_gronwall_lt t ht)
+  have hrnnOutput_z : ∀ t, rnnOutput (z t) = x_bar t := by
+    intro t
+    simp [hz_def, embedState]
+  intro t ht
+  have h_output : ‖rnnOutput (u t) - x_bar t‖ < ε / 2 := by
+    rw [← hrnnOutput_z t]
+    calc
+      ‖rnnOutput (u t) - rnnOutput (z t)‖ ≤ ‖u t - z t‖ := by
+        have h := norm_rnnOutput_le (u t - z t)
+        have heq : rnnOutput (u t - z t) = rnnOutput (u t) - rnnOutput (z t) := by
+          ext i
+          rfl
+        rwa [heq] at h
+      _ = ‖z t - u t‖ := norm_sub_rev _ _
+      _ < ε / 2 := hzu t ht
+  calc
+    ‖rnnOutput (u t) - x t‖ ≤ ‖rnnOutput (u t) - x_bar t‖ + ‖x_bar t - x t‖ := by
+      have htriangle := norm_add_le (rnnOutput (u t) - x_bar t) (x_bar t - x t)
+      have heq : (rnnOutput (u t) - x_bar t) + (x_bar t - x t) = rnnOutput (u t) - x t := by
+        abel
+      rw [← heq]
+      exact htriangle
+    _ < ε / 2 + ε / 2 := add_lt_add h_output (hx_bar_approx t ht)
+    _ = ε := by ring
 
 /-! ## Theorem 4 (curve approximation) -/
 
