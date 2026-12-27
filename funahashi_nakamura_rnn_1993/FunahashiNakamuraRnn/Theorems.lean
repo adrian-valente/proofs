@@ -43,8 +43,16 @@ theorem stays_in_closedBall_bootstrap {T R : ℝ} (hT : 0 ≤ T) (hR : 0 < R)
     (h_step : ∀ t ∈ Icc (0 : ℝ) T,
       (∀ s ∈ Icc (0 : ℝ) t, ‖x s‖ ≤ R) → ‖x t‖ < R) :
     ∀ t ∈ Icc (0 : ℝ) T, ‖x t‖ < R := by
-  -- The proof requires a continuity argument from the left at the infimum
-  -- of the bad set, which is technically involved. We leave it as sorry.
+  -- The proof uses the infimum of the "bad" set B = {t ∈ Icc 0 T | R ≤ ‖x t‖}.
+  -- B is closed (as Icc 0 T ∩ (‖x·‖)⁻¹'(Ici R), using ContinuousOn.preimage_isClosed_of_isClosed).
+  -- If B is nonempty, let t' = sInf B. Then t' ∈ B (by IsClosed.csInf_mem), so R ≤ ‖x t'‖.
+  -- Since ‖x 0‖ < R, we have t' > 0. For all s < t', ‖x s‖ < R (otherwise s ∈ B, contradicting
+  -- t' = sInf B). By continuity from the left, ‖x t'‖ ≤ R, so ‖x t'‖ = R.
+  -- Then h_step at t' gives ‖x t'‖ < R, contradiction. Therefore B is empty.
+  --
+  -- The technically involved step is the continuity-from-the-left argument:
+  -- showing that ‖x s‖ ≤ R for all s < t' implies ‖x t'‖ ≤ R.
+  -- This requires either le_of_tendsto with the left-hand limit, or a sequential argument.
   sorry
 
 /-! ## Theorem 3' (main result) -/
