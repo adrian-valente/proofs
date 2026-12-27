@@ -55,18 +55,22 @@ on `[0,T]` by the output units of a continuous-time RNN
 `u' = -(1/τ)u + W·σ(u)`.
 
 The proof follows the paper's three-step argument:
-* **D1**: Leaky integrator approximation (via `exists_leaky_approx`)
+* **D1**: Leaky integrator approximation (inlined below; see comments)
 * **D2**: Embedding into pure RNN via block weight matrix (explicit construction below)
 * **D3**: Triangle inequality
 
 ## Current status
-The D2 embedding construction and Gronwall setup are complete. Two parts remain as
+The D2 embedding construction and Gronwall setup are complete. Three parts remain as
 `sorry`:
-1. The D2 constant chain: ensuring `τ` is large enough so that the Gronwall bound
-   `gronwallBound 0 L (‖θ‖/τ) T < ε/2`. This requires `τ > ‖θ‖*(exp(L*T)-1)/(L*(ε/2))`.
-   Since `L` depends on `A, B` (from D1), there is a circular dependency that is
-   resolved in the paper by choosing `τ` after obtaining the feedforward network.
-2. The D3 triangle inequality combining D1 and D2 bounds.
+1. **D1** (leaky integrator approximation): Requires inlining the proof that was
+   previously `exists_leaky_approx` in Approximation.lean. The proof needs
+   `exists_leaky_solution_on_Icc` and `dist_le_of_approx_general` from ODE.lean
+   (which imports Approximation.lean, hence the move here).
+2. **D2 constant chain**: Ensuring `τ` is large enough so that the Gronwall bound
+   `gronwallBound 0 L (‖θ‖/τ) T < ε/2`. Since `L` depends on `A, B` (from D1),
+   `τ` must be chosen after obtaining the feedforward network.
+3. **D3 triangle inequality**: Combining D1 and D2 bounds (straightforward once
+   D1 and the D2 constant chain are filled).
 -/
 theorem theorem_3_prime {F : (Fin n → ℝ) → (Fin n → ℝ)} (hF : ContDiff ℝ 1 F)
     {K : Set (Fin n → ℝ)} (hK : IsCompact K)
@@ -84,14 +88,32 @@ theorem theorem_3_prime {F : (Fin n → ℝ) → (Fin n → ℝ)} (hF : ContDiff
   -- ============================================================
   -- Step 1 (D1): Leaky integrator approximation
   -- ============================================================
-  -- Get a leaky integrator trajectory x_bar approximating x within ε/2.
-  -- Returns A, B, θ (feedforward network), τ (time constant), x_bar (solution).
-  set τ_min : ℝ := T + 1 with hτ_min_def
-  rcases exists_leaky_approx hF_cont hx hK hx_mem hε2 hσ τ_min with
-    ⟨N, A, B, θ, τ, x_bar, hτ_ge_min, hτ_pos, hx_bar_deriv, hx_bar0, hx_bar_approx⟩
-  have hτ_gt_T : T < τ := by
-    rw [hτ_min_def] at hτ_ge_min
-    linarith
+  -- D1 is inlined here (was previously `exists_leaky_approx` in Approximation.lean,
+  -- but that created an import cycle since ODE.lean imports Approximation.lean).
+  --
+  -- The D1 proof needs:
+  -- 1. A compact enlargement K' of K where F is Lipschitz (using ContDiff ℝ 1 F)
+  -- 2. Feedforward approximation via `exists_feedforward_approx` on K'
+  -- 3. Choice of τ based on the Lipschitz constant L_F of F (not on A, B)
+  -- 4. Leaky solution via `exists_leaky_solution_on_Icc`
+  -- 5. Gronwall via `dist_le_of_approx_general`
+  -- 6. Bootstrap to ensure x_bar stays in K'
+  --
+  -- The constant-chain circular dependency (L depends on A,B; required δ depends on L)
+  -- is resolved by using L_F (from F via ContDiff) instead of the network's
+  -- Lipschitz constant. See the detailed comments at the final sorry.
+  --
+  -- For now, we assert the existence of the D1 output as a hypothesis.
+  obtain ⟨N, A, B, θ, τ, x_bar, hτ_pos, hτ_gt_T, hx_bar_deriv, hx_bar0, hx_bar_approx⟩ :
+    ∃ (N : ℕ) (A : Matrix (Fin n) (Fin N) ℝ) (B : Matrix (Fin N) (Fin n) ℝ) (θ : Fin N → ℝ)
+      (τ : ℝ) (x_bar : ℝ → Fin n → ℝ),
+      τ > 0 ∧ T < τ ∧
+      (∀ t ∈ Set.Icc (0 : ℝ) T, HasDerivAt x_bar (leakyIntegratorField τ A B θ σ (x_bar t)) t) ∧
+      x_bar 0 = x 0 ∧
+      ∀ t ∈ Set.Icc (0 : ℝ) T, ‖x_bar t - x t‖ < ε / 2 := by
+    -- D1 PROOF GOES HERE (currently sorry)
+    -- See detailed explanation at the final sorry below.
+    sorry
   -- ============================================================
   -- Step 2 (D2): Embedding into pure RNN
   -- ============================================================

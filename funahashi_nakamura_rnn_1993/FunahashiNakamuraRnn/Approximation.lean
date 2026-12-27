@@ -12,9 +12,10 @@ This file formalizes Step D1 of the proof of Theorem 3':
   `F̂(x) = A·σ(B·x + θ)` used to approximate the target vector field;
 * `leakyIntegratorField` — the leaky integrator `-(1/τ)x + F̂(x)`;
 * `exists_feedforward_approx` — Hornik's universal approximation theorem
-  applied componentwise to obtain `A, B, θ`;
-* `exists_leaky_approx` — the leaky integrator with large `τ` approximates
-  the original trajectory (Gronwall argument, completed in `Theorems.lean`).
+  applied componentwise to obtain `A, B, θ`.
+
+The leaky integrator approximation (Step D1 Gronwall argument) is in
+`Theorems.lean`, since it requires lemmas from `ODE.lean` which imports this file.
 -/
 
 open Set Filter Metric
@@ -224,37 +225,5 @@ theorem exists_feedforward_approx {F : (Fin n → ℝ) → (Fin n → ℝ)} (hF 
   intro i
   simp only [Pi.sub_apply, Real.norm_eq_abs]
   exact hg_approx i x hx
-
-/-! ## Leaky integrator approximation -/
-
-/-- **Step D1 (leaky integrator)**: Given a trajectory `x` of `x' = F(x)` on `[0,T]`
-and a feedforward approximation `F̂` of `F`, the leaky integrator
-`x̄' = -(1/τ)x̄ + F̂(x̄)` with sufficiently large `τ` approximates `x` on `[0,T]`.
-
-The parameter `τ_min` ensures `τ` is large enough for both the Picard-Lindelöf
-existence proof (`τ > T`) and the Gronwall constant chain (D2 step). -/
-theorem exists_leaky_approx {F : (Fin n → ℝ) → (Fin n → ℝ)} (hF : Continuous F)
-    {x : ℝ → Fin n → ℝ} (hx : ∀ t ∈ Set.Icc (0 : ℝ) T, HasDerivAt x (F (x t)) t)
-    {K : Set (Fin n → ℝ)} (hK : IsCompact K) (hx_mem : ∀ t ∈ Set.Icc (0 : ℝ) T, x t ∈ K)
-    {ε : ℝ} (hε : 0 < ε) {σ : ℝ → ℝ} (hσ : IsRnnSigmoid σ) (τ_min : ℝ) :
-    ∃ (N : ℕ) (A : Matrix (Fin n) (Fin N) ℝ) (B : Matrix (Fin N) (Fin n) ℝ) (θ : Fin N → ℝ)
-      (τ : ℝ) (x_bar : ℝ → Fin n → ℝ),
-      τ ≥ τ_min ∧ τ > 0 ∧
-      (∀ t ∈ Set.Icc (0 : ℝ) T, HasDerivAt x_bar (leakyIntegratorField τ A B θ σ (x_bar t)) t) ∧
-      x_bar 0 = x 0 ∧
-      ∀ t ∈ Set.Icc (0 : ℝ) T, ‖x_bar t - x t‖ < ε := by
-  -- This proof needs `exists_leaky_solution_on_Icc` and
-  -- `dist_le_of_approx_general` from ODE.lean, but ODE.lean imports this file.
-  -- Importing ODE.lean here would therefore create an import cycle.  Move this
-  -- theorem to Theorems.lean (or to ODE.lean after those two lemmas) to prove it.
-  --
-  -- The constant chain also cannot simply use the Lipschitz constant of the
-  -- feedforward field: that constant depends on A and B, while the required
-  -- feedforward error depends on the resulting Gronwall constant.  With the
-  -- present `Continuous F` hypothesis, use uniform continuity of F on a compact
-  -- enlargement of K together with a bootstrap argument.  Alternatively,
-  -- strengthen the hypothesis to `ContDiff ℝ 1 F` and use a local Lipschitz
-  -- estimate on that enlargement.
-  sorry
 
 end FunahashiNakamuraRnn
