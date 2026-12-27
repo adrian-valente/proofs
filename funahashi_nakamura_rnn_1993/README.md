@@ -95,17 +95,13 @@ All modules are imported by `FunahashiNakamuraRnn.lean`.
 ## Proof status
 
 - `Basic.lean`: **Complete** (0 sorries, 171 lines)
-- `Approximation.lean`: `exists_feedforward_approx` **complete**; `exists_leaky_approx` **in progress** (248 lines)
-- `ODE.lean`: `matrixAbsSum`, `norm_mulVec_le_matrixAbsSum`, `dist_le_of_approx_general`, `exists_rnn_solution_on_Icc`, `exists_leaky_solution_on_Icc` **complete**; a priori bounds and `rnn_global_existence` **sorried** (539 lines)
+- `Approximation.lean`: **Complete** (0 sorries, 229 lines)
 - `Embedding.lean`: **Complete** (0 sorries, 477 lines)
-- `Theorems.lean`: **In progress**
+- `ODE.lean`: Core **complete** — `exists_rnn_solution_on_Icc`, `exists_leaky_solution_on_Icc`, `dist_le_of_approx_general`, `matrixAbsSum` all proved. Optional a priori bounds and `rnn_global_existence` (unused) remain sorried (539 lines).
+- `Theorems.lean`: **Theorem 3' fully proved** (503 lines). `#print axioms` shows only `[propext, Classical.choice, Quot.sound]` — no `sorryAx`. `theorem_4_curve_approx` remains `sorry` (explicitly skipped).
 
-### Known sorries (planned)
+### Remaining sorries (non-critical)
 
-- `rnn_global_existence` (ODE.lean): Global existence for all `t ≥ 0`. **Unused** in the
-  main proof — only finite-time existence on `[0, T]` is needed. Left as documented `sorry`.
-- `rnn_solution_a_priori_bound`, `leaky_a_priori_bound` (ODE.lean): Optional a priori
-  bounds. The RNN version was found to be false for negative `t` without a `0 ≤ t`
-  hypothesis. Not needed for the main proof.
-- `theorem_4_curve_approx` (Theorems.lean): Theorem 4 (curve approximation) from the paper.
-  **Explicitly skipped** per user request.
+- `rnn_global_existence` (ODE.lean): Global existence for all `t ≥ 0`. **Unused** in the main proof.
+- `rnn_solution_a_priori_bound`, `leaky_a_priori_bound` (ODE.lean): Optional a priori bounds. Not needed for the main proof.
+- `theorem_4_curve_approx` (Theorems.lean): Theorem 4 (curve approximation) from the paper. **Explicitly skipped** per user request.
