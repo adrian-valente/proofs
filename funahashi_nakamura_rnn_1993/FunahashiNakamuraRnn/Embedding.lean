@@ -1,6 +1,7 @@
 import Mathlib
 import FunahashiNakamuraRnn.Basic
 import FunahashiNakamuraRnn.Approximation
+import FunahashiNakamuraRnn.ODE
 
 /-!
 # Funahashi & Nakamura (1993): embedding the leaky integrator into a pure RNN (Step D2)
@@ -296,7 +297,36 @@ theorem hasDerivAt_embedState_of_leaky (τ : ℝ) (A : Matrix (Fin n) (Fin N) �
     (hx : HasDerivAt x (leakyIntegratorField τ A B θ σ (x t)) t) :
     HasDerivAt (fun s => embedState (x s) (B.mulVec (x s) + θ))
       (embeddedVectorField τ A B θ σ (embedState (x t) (B.mulVec (x t) + θ))) t := by
-  sorry
+  let v : Fin n → ℝ := leakyIntegratorField τ A B θ σ (x t)
+  have hx' : HasDerivAt x v t := hx
+  have hx_pi (i : Fin n) : HasDerivAt (fun s => x s i) (v i) t :=
+    hasDerivAt_pi.mp hx' i
+  have hBx : HasDerivAt (fun s => B.mulVec (x s)) (B.mulVec v) t := by
+    rw [hasDerivAt_pi]
+    intro j
+    simp only [Matrix.mulVec_apply]
+    exact HasDerivAt.fun_sum fun k _ => (hx_pi k).const_mul (B j k)
+  have hy : HasDerivAt (fun s => B.mulVec (x s) + θ) (B.mulVec v) t := by
+    simpa using hBx.add_const θ
+  have hy_pi (j : Fin N) :
+      HasDerivAt (fun s => (B.mulVec (x s) + θ) j) ((B.mulVec v) j) t :=
+    hasDerivAt_pi.mp hy j
+  rw [hasDerivAt_pi]
+  intro i
+  refine Fin.addCases (fun i' => ?_) (fun j' => ?_) i
+  · simpa [embedState, embeddedVectorField, rnnOutput, rnnHidden, v,
+      leakyIntegratorField, feedforwardVectorField] using hx_pi i'
+  · have h_eq : (B.mulVec v) j' =
+        embeddedVectorField τ A B θ σ (embedState (x t) (B.mulVec (x t) + θ))
+          (Fin.natAdd n j') := by
+      simp only [embeddedVectorField, embedState, rnnOutput_append, rnnHidden_append, Fin.append_right,
+        Pi.add_apply, Pi.smul_apply, smul_eq_mul, Matrix.mulVec_add, Matrix.mulVec_smul,
+        Function.comp_apply]
+      simp only [v, leakyIntegratorField, feedforwardVectorField, Matrix.mulVec_add,
+        Matrix.mulVec_smul, Matrix.mulVec_mulVec, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+        Function.comp_apply]
+      ring
+    simpa only [embedState_right, Pi.add_apply, h_eq] using hy_pi j'
 
 /-! ## Global Lipschitz bound for the embedded field -/
 
@@ -309,6 +339,139 @@ theorem lipschitzWith_embeddedVectorField (τ : ℝ) (hτ_pos : 0 < τ)
     (A : Matrix (Fin n) (Fin N) ℝ) (B : Matrix (Fin N) (Fin n) ℝ) (θ : Fin N → ℝ)
     (σ : ℝ → ℝ) (hσ : IsRnnSigmoid σ) :
     ∃ L : NNReal, LipschitzWith L (embeddedVectorField τ A B θ σ) := by
-  sorry
+  rcases IsRnnSigmoid.lipschitz hσ with ⟨Lσ, hLσ⟩
+  have h_sub (z w : Fin (n + N) → ℝ) :
+      embeddedVectorField τ A B θ σ z - embeddedVectorField τ A B θ σ w =
+        Fin.append
+          (-(τ⁻¹) • (rnnOutput z - rnnOutput w) +
+            A.mulVec ((σ ∘ rnnHidden z) - (σ ∘ rnnHidden w)))
+          (-(τ⁻¹) • (rnnHidden z - rnnHidden w) +
+            (B * A).mulVec ((σ ∘ rnnHidden z) - (σ ∘ rnnHidden w))) := by
+    ext i
+    refine Fin.addCases (fun i' => ?_) (fun j' => ?_) i
+    · simp only [embeddedVectorField, Fin.append_left, Pi.sub_apply, Pi.add_apply,
+        Pi.smul_apply, smul_eq_mul, rnnOutput, rnnHidden, Matrix.mulVec_sub,
+        Function.comp_apply]
+      ring
+    · simp only [embeddedVectorField, Fin.append_right, Pi.sub_apply, Pi.add_apply,
+        Pi.smul_apply, smul_eq_mul, rnnOutput, rnnHidden, Matrix.mulVec_sub,
+        Function.comp_apply]
+      ring
+  have norm_append_le_max (u : Fin n → ℝ) (v : Fin N → ℝ) :
+      ‖Fin.append u v‖ ≤ max ‖u‖ ‖v‖ := by
+    refine (pi_norm_le_iff_of_nonneg ((norm_nonneg u).trans (le_max_left _ _))).mpr ?_
+    intro i
+    refine Fin.addCases (fun i' => ?_) (fun j' => ?_) i
+    · simp only [Fin.append_left]
+      exact (norm_le_pi_norm u i').trans (le_max_left _ _)
+    · simp only [Fin.append_right]
+      exact (norm_le_pi_norm v j').trans (le_max_right _ _)
+  have h_output (z w : Fin (n + N) → ℝ) :
+      ‖rnnOutput z - rnnOutput w‖ ≤ ‖z - w‖ := by
+    refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).mpr ?_
+    intro i
+    simpa only [rnnOutput, Pi.sub_apply] using
+      norm_le_pi_norm (z - w) (Fin.castAdd N i)
+  have h_hidden (z w : Fin (n + N) → ℝ) :
+      ‖rnnHidden z - rnnHidden w‖ ≤ ‖z - w‖ := by
+    refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).mpr ?_
+    intro j
+    simpa only [rnnHidden, Pi.sub_apply] using
+      norm_le_pi_norm (z - w) (Fin.natAdd n j)
+  have h_sigma (y z : Fin N → ℝ) :
+      ‖(σ ∘ y) - (σ ∘ z)‖ ≤ (Lσ : ℝ) * ‖y - z‖ := by
+    refine (pi_norm_le_iff_of_nonneg
+      (mul_nonneg Lσ.coe_nonneg (norm_nonneg _))).mpr ?_
+    intro j
+    calc
+      ‖((σ ∘ y) - (σ ∘ z)) j‖ = dist (σ (y j)) (σ (z j)) := by
+        simp [Real.dist_eq, Real.norm_eq_abs, Function.comp_apply, Pi.sub_apply]
+      _ ≤ (Lσ : ℝ) * dist (y j) (z j) := hLσ.dist_le_mul _ _
+      _ = (Lσ : ℝ) * ‖(y - z) j‖ := by
+        simp [Real.dist_eq, Real.norm_eq_abs, Pi.sub_apply]
+      _ ≤ (Lσ : ℝ) * ‖y - z‖ :=
+        mul_le_mul_of_nonneg_left (norm_le_pi_norm (y - z) j) Lσ.coe_nonneg
+  have h_sigma' (z w : Fin (n + N) → ℝ) :
+      ‖(σ ∘ rnnHidden z) - (σ ∘ rnnHidden w)‖ ≤ (Lσ : ℝ) * ‖z - w‖ :=
+    (h_sigma _ _).trans
+      (mul_le_mul_of_nonneg_left (h_hidden z w) Lσ.coe_nonneg)
+  have h_c_output (z w : Fin (n + N) → ℝ) :
+      ‖-(τ⁻¹) • (rnnOutput z - rnnOutput w)‖ ≤ |τ⁻¹| * ‖z - w‖ := by
+    calc
+      ‖-(τ⁻¹) • (rnnOutput z - rnnOutput w)‖ =
+          |τ⁻¹| * ‖rnnOutput z - rnnOutput w‖ := by
+        rw [norm_smul]
+        simp [Real.norm_eq_abs]
+      _ ≤ |τ⁻¹| * ‖z - w‖ :=
+        mul_le_mul_of_nonneg_left (h_output z w) (abs_nonneg _)
+  have h_c_hidden (z w : Fin (n + N) → ℝ) :
+      ‖-(τ⁻¹) • (rnnHidden z - rnnHidden w)‖ ≤ |τ⁻¹| * ‖z - w‖ := by
+    calc
+      ‖-(τ⁻¹) • (rnnHidden z - rnnHidden w)‖ =
+          |τ⁻¹| * ‖rnnHidden z - rnnHidden w‖ := by
+        rw [norm_smul]
+        simp [Real.norm_eq_abs]
+      _ ≤ |τ⁻¹| * ‖z - w‖ :=
+        mul_le_mul_of_nonneg_left (h_hidden z w) (abs_nonneg _)
+  have h_A (z w : Fin (n + N) → ℝ) :
+      ‖A.mulVec ((σ ∘ rnnHidden z) - (σ ∘ rnnHidden w))‖ ≤
+        (matrixAbsSum A * (Lσ : ℝ)) * ‖z - w‖ := by
+    calc
+      ‖A.mulVec ((σ ∘ rnnHidden z) - (σ ∘ rnnHidden w))‖ ≤
+          matrixAbsSum A * ‖(σ ∘ rnnHidden z) - (σ ∘ rnnHidden w)‖ :=
+        norm_mulVec_le_matrixAbsSum _ _
+      _ ≤ matrixAbsSum A * ((Lσ : ℝ) * ‖z - w‖) :=
+        mul_le_mul_of_nonneg_left (h_sigma' z w) (matrixAbsSum_nonneg _)
+      _ = (matrixAbsSum A * (Lσ : ℝ)) * ‖z - w‖ := by ring
+  have h_BA (z w : Fin (n + N) → ℝ) :
+      ‖(B * A).mulVec ((σ ∘ rnnHidden z) - (σ ∘ rnnHidden w))‖ ≤
+        (matrixAbsSum (B * A) * (Lσ : ℝ)) * ‖z - w‖ := by
+    calc
+      ‖(B * A).mulVec ((σ ∘ rnnHidden z) - (σ ∘ rnnHidden w))‖ ≤
+          matrixAbsSum (B * A) * ‖(σ ∘ rnnHidden z) - (σ ∘ rnnHidden w)‖ :=
+        norm_mulVec_le_matrixAbsSum _ _
+      _ ≤ matrixAbsSum (B * A) * ((Lσ : ℝ) * ‖z - w‖) :=
+        mul_le_mul_of_nonneg_left (h_sigma' z w) (matrixAbsSum_nonneg _)
+      _ = (matrixAbsSum (B * A) * (Lσ : ℝ)) * ‖z - w‖ := by ring
+  have h_left (z w : Fin (n + N) → ℝ) :
+      ‖-(τ⁻¹) • (rnnOutput z - rnnOutput w) +
+        A.mulVec ((σ ∘ rnnHidden z) - (σ ∘ rnnHidden w))‖ ≤
+        (|τ⁻¹| + matrixAbsSum A * (Lσ : ℝ)) * ‖z - w‖ := by
+    calc
+      ‖-(τ⁻¹) • (rnnOutput z - rnnOutput w) +
+          A.mulVec ((σ ∘ rnnHidden z) - (σ ∘ rnnHidden w))‖ ≤
+          ‖-(τ⁻¹) • (rnnOutput z - rnnOutput w)‖ +
+            ‖A.mulVec ((σ ∘ rnnHidden z) - (σ ∘ rnnHidden w))‖ := norm_add_le _ _
+      _ ≤ |τ⁻¹| * ‖z - w‖ + (matrixAbsSum A * (Lσ : ℝ)) * ‖z - w‖ :=
+        add_le_add (h_c_output z w) (h_A z w)
+      _ = (|τ⁻¹| + matrixAbsSum A * (Lσ : ℝ)) * ‖z - w‖ := by ring
+  have h_right (z w : Fin (n + N) → ℝ) :
+      ‖-(τ⁻¹) • (rnnHidden z - rnnHidden w) +
+        (B * A).mulVec ((σ ∘ rnnHidden z) - (σ ∘ rnnHidden w))‖ ≤
+        (|τ⁻¹| + matrixAbsSum (B * A) * (Lσ : ℝ)) * ‖z - w‖ := by
+    calc
+      ‖-(τ⁻¹) • (rnnHidden z - rnnHidden w) +
+          (B * A).mulVec ((σ ∘ rnnHidden z) - (σ ∘ rnnHidden w))‖ ≤
+          ‖-(τ⁻¹) • (rnnHidden z - rnnHidden w)‖ +
+            ‖(B * A).mulVec ((σ ∘ rnnHidden z) - (σ ∘ rnnHidden w))‖ := norm_add_le _ _
+      _ ≤ |τ⁻¹| * ‖z - w‖ + (matrixAbsSum (B * A) * (Lσ : ℝ)) * ‖z - w‖ :=
+        add_le_add (h_c_hidden z w) (h_BA z w)
+      _ = (|τ⁻¹| + matrixAbsSum (B * A) * (Lσ : ℝ)) * ‖z - w‖ := by ring
+  let K : ℝ := |τ⁻¹| + (matrixAbsSum A + matrixAbsSum (B * A)) * (Lσ : ℝ)
+  have h_left_K : |τ⁻¹| + matrixAbsSum A * (Lσ : ℝ) ≤ K := by
+    have h := mul_nonneg (matrixAbsSum_nonneg (B * A)) Lσ.coe_nonneg
+    dsimp [K]
+    nlinarith
+  have h_right_K : |τ⁻¹| + matrixAbsSum (B * A) * (Lσ : ℝ) ≤ K := by
+    have h := mul_nonneg (matrixAbsSum_nonneg A) Lσ.coe_nonneg
+    dsimp [K]
+    nlinarith
+  refine ⟨Real.toNNReal K, LipschitzWith.of_dist_le' ?_⟩
+  intro z w
+  rw [dist_eq_norm, dist_eq_norm, h_sub]
+  refine (norm_append_le_max _ _).trans ?_
+  exact max_le
+    ((h_left z w).trans (mul_le_mul_of_nonneg_right h_left_K (norm_nonneg _)))
+    ((h_right z w).trans (mul_le_mul_of_nonneg_right h_right_K (norm_nonneg _)))
 
 end FunahashiNakamuraRnn
