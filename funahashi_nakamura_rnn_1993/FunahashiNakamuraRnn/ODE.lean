@@ -335,6 +335,7 @@ theorem exists_rnn_solution_on_Icc (τ : ℝ) (hτ_pos : 0 < τ)
       constructor <;> linarith
     exact h_within.hasDerivAt h_nhds
 
+set_option maxHeartbeats 800000 in
 /-- **Local existence for leaky integrator solutions** via Picard-Lindelöf.
 
 Same pattern as `exists_rnn_solution_on_Icc` but for the leaky integrator field.
@@ -349,13 +350,171 @@ theorem exists_leaky_solution_on_Icc {N : ℕ} (τ : ℝ) (hτ_pos : 0 < τ)
     ∃ x_bar : ℝ → Fin n → ℝ, x_bar 0 = x₀ ∧
       ∀ t ∈ Set.Icc (0 : ℝ) T,
         HasDerivAt x_bar (leakyIntegratorField τ A B θ σ (x_bar t)) t := by
-  -- TODO: Complete this proof. Follows the same pattern as exists_rnn_solution_on_Icc
-  -- but with leakyIntegratorField instead of rnnVectorField.
-  -- Key differences:
-  -- - Norm bound uses matrixAbsSum A (SA) instead of matrixAbsSum W
-  -- - Lipschitz constant is τ⁻¹ + SA * L_σ * SB where SB = matrixAbsSum B
-  -- - The field is -(τ⁻¹)•x + A.mulVec (σ ∘ (B.mulVec x + θ))
-  sorry
+  rcases hσ.lipschitz with ⟨L_σ, hL_σ⟩
+  set δ := (τ - T) / 2 with hδ_def
+  have hδ_pos : 0 < δ := by rw [hδ_def]; linarith
+  set tmin := -δ with htmin_def
+  set tmax := T + δ with htmax_def
+  set Δ := T + δ with hΔ_def
+  have hΔ_lt_τ : Δ < τ := by rw [hΔ_def, hδ_def]; linarith
+  have h0_mem : (0 : ℝ) ∈ Icc tmin tmax := by
+    rw [htmin_def, htmax_def, Set.mem_Icc]
+    constructor <;> linarith
+  let t₀ : Icc tmin tmax := ⟨0, h0_mem⟩
+  set S := matrixAbsSum A with hS_def
+  set SB := matrixAbsSum B with hSB_def
+  have hS_nonneg : 0 ≤ S := matrixAbsSum_nonneg A
+  have hSB_nonneg : 0 ≤ SB := matrixAbsSum_nonneg B
+  have h_denom_pos : 0 < 1 - Δ / τ := by
+    rw [sub_pos, div_lt_one (by positivity)]
+    exact hΔ_lt_τ
+  have h_denom_ne_zero : 1 - Δ / τ ≠ 0 := by linarith
+  set a : ℝ := (S * Δ + ‖x₀‖ + 1) / (1 - Δ / τ) with ha_def
+  have ha_pos : 0 < a := by
+    rw [ha_def]
+    exact div_pos (by positivity) h_denom_pos
+  have h_key_eq : a * (1 - Δ / τ) = S * Δ + ‖x₀‖ + 1 := by
+    rw [ha_def]
+    field_simp [h_denom_ne_zero]
+  set L : ℝ := a / τ + S with hL_def
+  have hL_nonneg : 0 ≤ L := by rw [hL_def]; positivity
+  have h_mul_max : L * Δ ≤ a - ‖x₀‖ := by
+    rw [hL_def]
+    have h_eq2 : a - ‖x₀‖ = (a / τ + S) * Δ + 1 := by
+      field_simp [hτ_pos.ne.symm] at h_key_eq ⊢
+      ring_nf at h_key_eq ⊢
+      linarith
+    linarith
+  have ha_ge_norm : ‖x₀‖ ≤ a := by
+    have h_nonneg : 0 ≤ L * Δ := mul_nonneg hL_nonneg (by rw [hΔ_def]; positivity)
+    linarith
+  let a_nn : ℝ≥0 := ⟨a, ha_pos.le⟩
+  let r_nn : ℝ≥0 := ⟨‖x₀‖, norm_nonneg _⟩
+  let L_nn : ℝ≥0 := ⟨L, hL_nonneg⟩
+  have ha_coe : (a_nn : ℝ) = a := rfl
+  have hr_coe : (r_nn : ℝ) = ‖x₀‖ := rfl
+  have hL_coe' : (L_nn : ℝ) = L := rfl
+  set K : ℝ≥0 := ⟨τ⁻¹ + S * SB * (L_σ : ℝ), by
+    have h1 : 0 ≤ τ⁻¹ := by positivity
+    have h2 : 0 ≤ S * SB * (L_σ : ℝ) :=
+      mul_nonneg (mul_nonneg hS_nonneg hSB_nonneg) (by exact mod_cast L_σ.2)
+    positivity⟩
+  have h_picard : IsPicardLindelof (fun (_ : ℝ) => leakyIntegratorField τ A B θ σ)
+      t₀ (0 : Fin n → ℝ) a_nn r_nn L_nn K := by
+    apply IsPicardLindelof.of_time_independent
+    · intro x hx
+      have hx_norm : ‖x‖ ≤ a := by
+        rw [Metric.mem_closedBall, dist_eq_norm] at hx
+        simpa [ha_coe, sub_zero] using hx
+      rw [hL_coe', hL_def]
+      unfold leakyIntegratorField feedforwardVectorField
+      refine le_trans (norm_add_le _ _) ?_
+      have h1 : ‖(-(τ⁻¹)) • x‖ ≤ a / τ := by
+        rw [norm_smul]
+        have h_norm_neg : ‖(-(τ⁻¹) : ℝ)‖ = τ⁻¹ := by
+          rw [norm_neg, Real.norm_eq_abs, abs_of_pos (by positivity)]
+        rw [h_norm_neg, div_eq_mul_inv, mul_comm a τ⁻¹]
+        gcongr
+      have h2 : ‖A.mulVec (σ ∘ (B.mulVec x + θ))‖ ≤ S := by
+        refine le_trans (norm_mulVec_le_matrixAbsSum A (σ ∘ (B.mulVec x + θ))) ?_
+        rw [hS_def]
+        have h_sigma_norm : ‖σ ∘ (B.mulVec x + θ)‖ ≤ 1 := by
+          refine (pi_norm_le_iff_of_nonneg (by norm_num)).mpr ?_
+          intro i
+          simp only [Function.comp_apply, Pi.add_apply, Real.norm_eq_abs]
+          rw [abs_le]
+          constructor
+          · linarith [hσ.zero_le (B.mulVec x i + θ i)]
+          · exact hσ.le_one (B.mulVec x i + θ i)
+        have h := mul_le_mul_of_nonneg_left h_sigma_norm (matrixAbsSum_nonneg A)
+        simpa [mul_one] using h
+      gcongr
+    · rw [lipschitzOnWith_iff_dist_le_mul]
+      intro u hu v hv
+      rw [dist_eq_norm, dist_eq_norm]
+      unfold leakyIntegratorField feedforwardVectorField
+      have h_sub : (-(τ⁻¹) • u + A.mulVec (σ ∘ (B.mulVec u + θ))) -
+          (-(τ⁻¹) • v + A.mulVec (σ ∘ (B.mulVec v + θ))) =
+          (-(τ⁻¹)) • (u - v) +
+            A.mulVec ((σ ∘ (B.mulVec u + θ)) - (σ ∘ (B.mulVec v + θ))) := by
+        simp [add_sub_add_comm, Matrix.mulVec_sub, smul_sub]
+      rw [h_sub]
+      refine le_trans (norm_add_le _ _) ?_
+      have h1 : ‖(-(τ⁻¹)) • (u - v)‖ = τ⁻¹ * ‖u - v‖ := by
+        rw [norm_smul]
+        have h_norm_neg : ‖(-(τ⁻¹) : ℝ)‖ = τ⁻¹ := by
+          rw [norm_neg, Real.norm_eq_abs, abs_of_pos (by positivity)]
+        rw [h_norm_neg]
+      have h2 : ‖A.mulVec ((σ ∘ (B.mulVec u + θ)) - (σ ∘ (B.mulVec v + θ)))‖ ≤
+          S * ‖(σ ∘ (B.mulVec u + θ)) - (σ ∘ (B.mulVec v + θ))‖ := by
+        simpa only [hS_def] using
+          norm_mulVec_le_matrixAbsSum A
+            ((σ ∘ (B.mulVec u + θ)) - (σ ∘ (B.mulVec v + θ)))
+      have h3a : ‖(σ ∘ (B.mulVec u + θ)) - (σ ∘ (B.mulVec v + θ))‖ ≤
+          (L_σ : ℝ) * ‖(B.mulVec u + θ) - (B.mulVec v + θ)‖ := by
+        refine (pi_norm_le_iff_of_nonneg (by positivity)).mpr ?_
+        intro i
+        simp only [Pi.sub_apply, Function.comp_apply, Real.norm_eq_abs]
+        have h_dist := hL_σ.dist_le_mul ((B.mulVec u + θ) i) ((B.mulVec v + θ) i)
+        rw [Real.dist_eq] at h_dist
+        have h_norm_le : |(B.mulVec u + θ) i - (B.mulVec v + θ) i| ≤
+            ‖(B.mulVec u + θ) - (B.mulVec v + θ)‖ := by
+          have h := norm_le_pi_norm ((B.mulVec u + θ) - (B.mulVec v + θ)) i
+          simp only [Pi.sub_apply] at h
+          exact h
+        apply le_trans h_dist
+        exact mul_le_mul_of_nonneg_left h_norm_le (by exact mod_cast L_σ.2)
+      have h_input_sub : (B.mulVec u + θ) - (B.mulVec v + θ) = B.mulVec (u - v) := by
+        rw [Matrix.mulVec_sub]
+        abel
+      have h4 : ‖(B.mulVec u + θ) - (B.mulVec v + θ)‖ ≤ SB * ‖u - v‖ := by
+        rw [h_input_sub, hSB_def]
+        exact norm_mulVec_le_matrixAbsSum B (u - v)
+      have h3 : ‖(σ ∘ (B.mulVec u + θ)) - (σ ∘ (B.mulVec v + θ))‖ ≤
+          (L_σ : ℝ) * (SB * ‖u - v‖) :=
+        le_trans h3a (mul_le_mul_of_nonneg_left h4 (by exact mod_cast L_σ.2))
+      rw [h1]
+      have hK_coe : (K : ℝ) = τ⁻¹ + S * SB * (L_σ : ℝ) := rfl
+      rw [hK_coe]
+      calc
+        τ⁻¹ * ‖u - v‖ +
+            ‖A.mulVec ((σ ∘ (B.mulVec u + θ)) - (σ ∘ (B.mulVec v + θ)))‖ ≤
+            τ⁻¹ * ‖u - v‖ +
+              S * ‖(σ ∘ (B.mulVec u + θ)) - (σ ∘ (B.mulVec v + θ))‖ :=
+          add_le_add (le_refl _) h2
+        _ ≤ τ⁻¹ * ‖u - v‖ + S * ((L_σ : ℝ) * (SB * ‖u - v‖)) :=
+          add_le_add (le_refl _) (mul_le_mul_of_nonneg_left h3 hS_nonneg)
+        _ = (τ⁻¹ + S * SB * (L_σ : ℝ)) * ‖u - v‖ := by ring
+    · have h_max_eq : max (tmax - t₀.val) (t₀.val - tmin) = Δ := by
+        have ht₀_val : t₀.val = (0 : ℝ) := rfl
+        rw [ht₀_val, htmax_def, htmin_def, hΔ_def]
+        have h_le : δ ≤ T + δ := by linarith
+        simp [h_le]
+      rw [h_max_eq]
+      have h_le_nn : r_nn ≤ a_nn := by
+        rw [← NNReal.coe_le_coe, hr_coe, ha_coe]
+        exact ha_ge_norm
+      simpa [NNReal.coe_sub h_le_nn, ha_coe, hr_coe, hL_coe'] using h_mul_max
+  have h_initial_mem : x₀ ∈ closedBall (0 : Fin n → ℝ) r_nn := by
+    rw [Metric.mem_closedBall, dist_eq_norm]
+    simp [r_nn, hr_coe]
+  rcases h_picard.exists_eq_forall_mem_Icc_hasDerivWithinAt h_initial_mem with
+    ⟨x_bar, hx_bar0, hx_bar_deriv⟩
+  refine ⟨x_bar, ?_, ?_⟩
+  · simpa using hx_bar0
+  · intro t ht
+    have ht_mem : t ∈ Icc tmin tmax := by
+      rw [htmin_def, htmax_def, Set.mem_Icc]
+      rcases ht with ⟨ht0, htT⟩
+      constructor <;> linarith
+    have h_within := hx_bar_deriv t ht_mem
+    have h_nhds : Icc tmin tmax ∈ nhds t := by
+      rw [mem_nhds_iff_exists_Ioo_subset]
+      refine ⟨tmin, tmax, ?_, Set.Ioo_subset_Icc_self⟩
+      rw [htmin_def, htmax_def, Set.mem_Ioo]
+      rcases ht with ⟨ht0, htT⟩
+      constructor <;> linarith
+    exact h_within.hasDerivAt h_nhds
 
 /-- **A priori bound for leaky integrator solutions**. -/
 theorem leaky_a_priori_bound {N : ℕ} {τ : ℝ} (hτ_pos : 0 < τ)
