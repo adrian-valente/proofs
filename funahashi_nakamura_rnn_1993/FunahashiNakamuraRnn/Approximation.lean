@@ -144,11 +144,86 @@ theorem exists_feedforward_approx {F : (Fin n → ℝ) → (Fin n → ℝ)} (hF 
     rcases hg_mem i with ⟨N_i, β_i, w_i, b_i, h_eq⟩
     exact ⟨N_i, β_i, w_i, b_i, h_eq⟩
   choose N_i β_i w_i b_i h_g_eq using h_expand
-  -- TODO: Combine the n networks into a single matrix form A·σ(B·x + θ).
-  -- Use the sigma type Σ i, Fin (N_i i) as hidden units, then convert to Fin N
-  -- via Fintype.equivFin. This requires constructing block-diagonal A and
-  -- stacked B, θ. Left as sorry for now — will be filled by a subagent.
-  sorry
+  -- Hidden unit index set: sigma type summing over all output components
+  let ι := Σ i : Fin n, Fin (N_i i)
+  let N := Fintype.card ι
+  let e := Fintype.equivFin ι  -- e : ι ≃ Fin N
+  -- Construct A, B, θ by decoding the hidden unit index via e.symm
+  let A : Matrix (Fin n) (Fin N) ℝ := fun i' k =>
+    match e.symm k with
+    | ⟨i, j⟩ => if i' = i then β_i i j else 0
+  let B : Matrix (Fin N) (Fin n) ℝ := fun k m =>
+    match e.symm k with
+    | ⟨i, j⟩ => w_i i j m
+  let θ : Fin N → ℝ := fun k =>
+    match e.symm k with
+    | ⟨i, j⟩ => b_i i j
+  -- Helper lemmas for evaluating A, B, θ at e ⟨i, j⟩
+  have hA_apply (i' i : Fin n) (j : Fin (N_i i)) : A i' (e ⟨i, j⟩) = if i' = i then β_i i j else 0 := by
+    dsimp [A]; rw [Equiv.symm_apply_apply]
+  have hB_apply (i : Fin n) (j : Fin (N_i i)) (m : Fin n) : B (e ⟨i, j⟩) m = w_i i j m := by
+    dsimp [B]; rw [Equiv.symm_apply_apply]
+  have hθ_apply (i : Fin n) (j : Fin (N_i i)) : θ (e ⟨i, j⟩) = b_i i j := by
+    dsimp [θ]; rw [Equiv.symm_apply_apply]
+  have hB_mulVec_apply (i : Fin n) (j : Fin (N_i i)) (x : Fin n → ℝ) :
+      (B.mulVec x) (e ⟨i, j⟩) = ∑ m : Fin n, w_i i j m * x m := by
+    calc
+      (B.mulVec x) (e ⟨i, j⟩) = ∑ m : Fin n, B (e ⟨i, j⟩) m * x m := rfl
+      _ = ∑ m : Fin n, w_i i j m * x m := by
+        refine Finset.sum_congr rfl (fun m hm => ?_)
+        rw [hB_apply i j m]
+  refine ⟨N, A, B, θ, ?_⟩
+  intro x hx
+  -- Key equality: the matrix form equals the vector of per-component networks
+  have h_eq : feedforwardVectorField A B θ σ x = fun i => g i x := by
+    ext i'
+    unfold feedforwardVectorField
+    simp only [Matrix.mulVec_apply, Function.comp_apply, Pi.add_apply]
+    -- LHS = ∑ k : Fin N, A i' k * σ ((B.mulVec x) k + θ k)
+    -- Step 1: Reindex sum from Fin N to ι using the equivalence e
+    show (∑ k : Fin N, A i' k * σ ((B.mulVec x) k + θ k)) = g i' x
+    have h_reindex : (∑ k : Fin N, A i' k * σ ((B.mulVec x) k + θ k)) =
+        (∑ p : ι, A i' (e p) * σ ((B.mulVec x) (e p) + θ (e p))) :=
+      (Equiv.sum_comp e (fun k => A i' k * σ ((B.mulVec x) k + θ k))).symm
+    rw [h_reindex]
+    -- Now: ∑ p : ι, A i' (e p) * σ ((B.mulVec x) (e p) + θ (e p))
+    -- Step 2: Split sigma type sum into double sum
+    have h_sigma_split : (∑ p : ι, A i' (e p) * σ ((B.mulVec x) (e p) + θ (e p))) =
+        (∑ i : Fin n, ∑ j : Fin (N_i i), A i' (e ⟨i, j⟩) * σ ((B.mulVec x) (e ⟨i, j⟩) + θ (e ⟨i, j⟩))) := by
+      calc
+        (∑ p : ι, A i' (e p) * σ ((B.mulVec x) (e p) + θ (e p))) =
+            (∑ p ∈ (Finset.univ : Finset (Fin n)).sigma (fun _ => Finset.univ),
+              A i' (e p) * σ ((B.mulVec x) (e p) + θ (e p))) := by simp [ι]
+        _ = (∑ i ∈ Finset.univ, ∑ j ∈ (Finset.univ : Finset (Fin (N_i i))),
+              A i' (e ⟨i, j⟩) * σ ((B.mulVec x) (e ⟨i, j⟩) + θ (e ⟨i, j⟩))) := by rw [Finset.sum_sigma]
+        _ = (∑ i : Fin n, ∑ j : Fin (N_i i),
+              A i' (e ⟨i, j⟩) * σ ((B.mulVec x) (e ⟨i, j⟩) + θ (e ⟨i, j⟩))) := by simp
+    rw [h_sigma_split]
+    -- Step 3: Simplify A, B.mulVec, θ at e ⟨i, j⟩
+    simp_rw [hA_apply, hB_mulVec_apply, hθ_apply]
+    -- Now: ∑ i, ∑ j, (if i' = i then β_i i j else 0) * σ ((∑ m, w_i i j m * x m) + b_i i j)
+    -- Step 4: The "if" eliminates all terms where i ≠ i'
+    -- Rewrite: (if i' = i then a else 0) * b = (if i' = i then a * b else 0)
+    have h_inner (i : Fin n) : (∑ j : Fin (N_i i), (if i' = i then β_i i j else 0) *
+        σ ((∑ m : Fin n, w_i i j m * x m) + b_i i j)) =
+        (if i' = i then (∑ j : Fin (N_i i), β_i i j * σ ((∑ m : Fin n, w_i i j m * x m) + b_i i j)) else 0) := by
+      by_cases hi : i' = i
+      · subst hi; simp
+      · simp [hi]
+    simp_rw [h_inner]
+    -- Now: ∑ i, (if i' = i then (...) else 0)
+    -- Step 5: Sum of if-then-else collapses to the i' term
+    simp [Finset.sum_ite_eq, Finset.mem_univ]
+    -- Now: ∑ j : Fin (N_i i'), β_i i' j * σ ((∑ m, w_i i' j m * x m) + b_i i' j)
+    -- Step 6: This is exactly sigmaNetworkAffine σ (β_i i') (w_i i') (b_i i') x = g i' x
+    rw [h_g_eq i']
+    rfl
+  -- Now the norm bound using the sup norm (pi norm)
+  rw [h_eq]
+  rw [pi_norm_lt_iff hε]
+  intro i
+  simp only [Pi.sub_apply, Real.norm_eq_abs]
+  exact hg_approx i x hx
 
 /-! ## Leaky integrator approximation -/
 
