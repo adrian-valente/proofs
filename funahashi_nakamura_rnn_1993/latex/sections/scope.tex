@@ -1,0 +1,105 @@
+\clearpage
+\section{Formalization scope and verification}
+\label{sec:scope}
+
+\subsection{Result-by-result scope}
+
+Here ``proved'' means that a Lean declaration establishes the stated result
+without \texttt{sorry} or a project-specific axiom. The table distinguishes the
+main theorem from auxiliary results and from material that is only a
+placeholder.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.16\textwidth}>{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Result} & \textbf{Status} & \textbf{Formal declaration and comment} \\
+\midrule
+Theorem $3'$, as stated in Section~\ref{sec:main-theorem} & Proved &
+\leanref{theorem_3_prime}{Theorems}{114-L497}. The hypotheses and finite-horizon
+conclusion are exactly those given in Theorem~\ref{thm:main}.\\
+\midrule
+Theorem 4 (curve approximation) & Not formalized &
+\leanref{theorem_4_curve_approx}{Theorems}{503-L504} is only a placeholder with
+conclusion \texttt{True} and a \texttt{sorry}; it is not a formal statement of
+the paper's Theorem 4.\\
+\midrule
+Finite-time RNN and leaky existence & Proved auxiliary results &
+\leanref{exists_rnn_solution_on_Icc}{ODE}{164-L336} and
+\leanref{exists_leaky_solution_on_Icc}{ODE}{346-L517}. Both assume $T<\tau$.\\
+\midrule
+Feedforward universal approximation & Sibling-project dependency &
+\hornref{theorem_2_4}{Theorems}{453-L472}, applied componentwise by
+\leanref{exists_feedforward_approx}{Approximation}{122-L227}.\\
+\midrule
+RNN and leaky a priori bounds & Not proved &
+\leanref{rnn_solution_a_priori_bound}{ODE}{138-L142} and
+\leanref{leaky_a_priori_bound}{ODE}{520-L528} contain \texttt{sorry}. They are
+not used in Theorem~\ref{thm:main}.\\
+\midrule
+Global RNN existence on $\R$ & Not proved &
+\leanref{rnn_global_existence}{ODE}{533-L537} contains \texttt{sorry}. The main
+theorem needs only finite-time existence.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Formalization choices and explicit hypotheses}
+
+The following points clarify the relationship between the mathematical argument
+and its formal presentation.
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Activation regularity.} The predicate
+  \leanref{IsRnnSigmoid}{Basic}{42-L45} makes squashing, $C^1$ regularity, and
+  bounded derivative explicit. Remark~\ref{rem:bounded-slope} explains why the
+  last condition cannot be dropped without a replacement argument.
+  \item \textbf{Supremum norm.} All vector estimates use the sup norm. The
+  matrix bound uses \leanref{matrixAbsSum}{ODE}{31-L32}, avoiding any need to
+  develop a separate operator-norm library.
+  \item \textbf{Compact enlargement and bootstrap.} The D1 proof works on a
+  closed ball $\Kprime$ containing $K$ and the target trajectory. It does not
+  assume that an arbitrary compact convex set is invariant. Membership of the
+  leaky trajectory in $\Kprime$ is proved by
+  \leanref{stays_in_closedBall_bootstrap}{Theorems}{40-L96}.
+  \item \textbf{Extended-interval existence.} The Picard--Lindel\"of proofs use
+  $[-r,T+r]$ with $r=(\tau-T)/2$ to obtain ordinary derivatives on $[0,T]$.
+  The hypothesis $T<\tau$ belongs to these formal existence theorems; it is not
+  presented here as a necessity theorem for existence.
+  \item \textbf{Constant ordering.} The D1 tolerance is chosen using $L_F$,
+  obtained from $F$ itself. The network is then constructed, $L_{\max}=L_1+1$
+  is computed, and $\tau$ is chosen last. This avoids a circular dependence
+  between network parameters, Lipschitz constants, and the required accuracy.
+  \item \textbf{Finite horizon.} The main theorem asserts the recurrent
+  differential equation on $[0,T]$, not global existence on $\R$.
+\end{itemize}
+
+\subsection{Verification at the permalink commit}
+
+At commit \texttt{d528b07e65c970d66ab11ec1638a68ce2ec0fdb4}, the documented
+\texttt{lake build} command completed successfully with 18{,}513 jobs. The
+build emits linter warnings, including unused-variable and unused-\texttt{simp}
+warnings and deprecation warnings in the sibling Hornik project; these are not
+compilation failures.
+
+A source audit found four placeholder declarations outside the main proof:
+\leanref{rnn_solution_a_priori_bound}{ODE}{138-L142},
+\leanref{leaky_a_priori_bound}{ODE}{520-L528},
+\leanref{rnn_global_existence}{ODE}{533-L537}, and
+\leanref{theorem_4_curve_approx}{Theorems}{503-L504}. None is used as an
+unproved assumption in Theorem~\ref{thm:main}.
+
+Applying \texttt{\#print axioms} to
+\leanref{theorem_3_prime}{Theorems}{114-L123} and
+\leanref{stays_in_closedBall_bootstrap}{Theorems}{40-L96} reports only
+\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound} in each
+case. In particular, the main theorem has no \texttt{sorryAx} dependency and no
+project-specific axiom.
+
+All project links in this document use repository-relative Lean paths and line
+anchors at the permalink commit. Links labeled \texttt{[Hornik]} refer to the
+sibling formalization. External Mathlib results are identified in the prose and
+linked to their project usage sites, not represented as project declarations.
+The project source and build instructions are available at
+\href{https://github.com/adrian-valente/proofs/tree/d528b07e65c970d66ab11ec1638a68ce2ec0fdb4/funahashi_nakamura_rnn_1993}{the
+project permalink}. This companion adds exposition only; it does not change the
+Lean statements or proofs.

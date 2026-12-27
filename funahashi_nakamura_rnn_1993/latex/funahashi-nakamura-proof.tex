@@ -1,0 +1,80 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{geometry}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{xstring}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!70!black,citecolor=blue!60!black,breaklinks=true]{hyperref}
+
+\geometry{margin=1in}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
+\microtypesetup{protrusion=true,expansion=false}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{notation}[theorem]{Notation}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\leancodesha}{d528b07e65c970d66ab11ec1638a68ce2ec0fdb4}
+\newcommand{\leanurl}[2]{https://github.com/adrian-valente/proofs/blob/\leancodesha/funahashi_nakamura_rnn_1993/FunahashiNakamuraRnn/#1.lean\#L#2}
+\newcommand{\hornurl}[2]{https://github.com/adrian-valente/proofs/blob/\leancodesha/hornik_approximation_1989/HornikApproximation/#1.lean\#L#2}
+\newcommand{\code}[1]{\texttt{\footnotesize\StrSubstitute{\detokenize{#1}}{\string_}{\_\allowbreak}}}
+\newcommand{\leanref}[3]{\href{\leanurl{#2}{#3}}{\code{#1}}}
+\newcommand{\hornref}[3]{{\color{gray!55!black}\footnotesize[Hornik] }\href{\hornurl{#2}{#3}}{\code{#1}}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\xbar}{\bar{x}}
+\newcommand{\hF}{\widehat{F}}
+\newcommand{\Kprime}{K'}
+\newenvironment{leanbox}{\begin{quote}\small\textbf{Lean correspondence.}}{\end{quote}}
+
+\title{Approximation of Dynamical Systems by Continuous-Time\\Recurrent Neural Networks\\[0.4em]
+\large A pedagogical proof of Theorem $3'$ with declaration-level links to the Lean formalization}
+\author{Companion to the Lean project \texttt{funahashi\_nakamura\_rnn\_1993}}
+\date{Code permalink: \texttt{d528b07}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This document gives a self-contained mathematical proof of the finite-horizon
+trajectory approximation theorem formalized as Theorem $3'$ in the
+Funahashi--Nakamura project. It explains the feedforward approximation, the
+leaky-integrator estimate, the embedding into a pure recurrent network, and the
+two Gronwall arguments. Every substantial formal ingredient is linked to its
+exact Lean source at a fixed commit. The final section distinguishes the proved
+main theorem from auxiliary declarations that remain unproved and from Theorem
+4, which is outside the formalization's scope.
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+\input{sections/introduction}
+\input{sections/foundations}
+\input{sections/approximation}
+\input{sections/ode}
+\input{sections/embedding}
+\input{sections/main-theorem}
+\input{sections/scope}
+
+\end{document}

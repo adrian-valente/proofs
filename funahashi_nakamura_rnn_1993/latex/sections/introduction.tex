@@ -1,0 +1,103 @@
+\section{Introduction}
+\label{sec:introduction}
+
+This companion concerns the paper \emph{Approximation of dynamical systems by
+continuous time recurrent neural networks} by Kazuyuki Funahashi and Yuichi
+Nakamura, \emph{Neural Networks} 6(6), 1993, 801--806,
+\href{https://doi.org/10.1016/S0893-6080(05)80125-X}{DOI
+10.1016/S0893-6080(05)80125-X}. The formalization proves a finite-horizon
+trajectory approximation result, called Theorem $3'$ in the Lean project. The
+purpose of this document is to present that result and its proof as mathematics,
+while giving precise links to the formal declarations.
+
+\subsection{The two dynamical systems}
+
+The target is a finite-dimensional dynamical system
+\begin{equation}
+  \dot x(t)=F(x(t)), \qquad x(t)\in\R^n,
+  \label{eq:target-system}
+\end{equation}
+where $F:\R^n\to\R^n$ is continuously differentiable. We are given a compact
+set $K\subset\R^n$, a time horizon $T\ge0$, and a solution $x$ of
+\eqref{eq:target-system} on $[0,T]$ whose values remain in $K$.
+
+The approximating system is a continuous-time recurrent neural network
+\begin{equation}
+  \dot u(t)=-\frac1\tau u(t)+W\sigma(u(t)),
+  \qquad u(t)\in\R^{n+N}.
+  \label{eq:rnn-system}
+\end{equation}
+Here $\tau>0$ is a time constant, $W$ is a recurrent weight matrix, and
+$\sigma$ is applied componentwise. The first $n$ coordinates are designated as
+output units; write $P:\R^{n+N}\to\R^n$ for the projection onto those
+coordinates. The approximation conclusion is
+\begin{equation}
+  \norm{P u(t)-x(t)}_\infty<\varepsilon
+  \qquad\text{for every }t\in[0,T].
+  \label{eq:approximation-conclusion}
+\end{equation}
+Thus the recurrent network may have additional hidden coordinates, but its
+output coordinates track the target trajectory uniformly on the whole finite
+time interval.
+
+\begin{remark}[Finite horizon]
+The formal theorem provides the differential equation for $u$ on $[0,T]$, not a
+global solution on all of $\R$. In Lean, the curve has type
+$\R\to(\mathrm{Fin}(n+N)\to\R)$, but the derivative hypothesis is quantified
+only over $t\in[0,T]$. This distinction is retained throughout the companion.
+\end{remark}
+
+\subsection{Notation and norm}
+
+Vectors in $\R^n$ are represented in Lean by functions
+$\mathrm{Fin}\,n\to\R$. The norm is the supremum norm
+\[
+  \norm{x}_\infty=\max_{1\le i\le n}\abs{x_i}.
+\]
+This choice makes projection onto any subset of coordinates nonexpansive and
+avoids dimension-dependent factors such as $\sqrt n$. When $x\in\R^n$ and
+$\sigma:\R\to\R$, the expression $\sigma(x)$ means the vector with components
+$\sigma(x_i)$. Matrix multiplication is written in the usual way.
+
+\subsection{Main result and proof outline}
+
+The precise formal statement is
+\leanref{theorem_3_prime}{Theorems}{114-L123}. In mathematical language, it
+says that for every $C^1$ vector field $F$, compact $K$, finite horizon $T$,
+target trajectory $x$ in $K$, tolerance $\varepsilon>0$, and suitable sigmoid
+$\sigma$, there exist a hidden dimension $N$, a weight matrix $W$, a time
+constant $\tau>0$, and a curve $u$ satisfying \eqref{eq:rnn-system} on $[0,T]$
+and the uniform estimate \eqref{eq:approximation-conclusion}.
+
+The proof has three steps.
+\begin{description}[leftmargin=2em,style=nextline]
+  \item[D1: leaky approximation.] Approximate $F$ uniformly on a compact
+  enlargement of $K$ by a single-hidden-layer feedforward network
+  $\hF(x)=A\sigma(Bx+\theta)$. The leaky integrator
+  \[
+    \dot{\xbar}=-\frac1\tau\xbar+\hF(\xbar)
+  \]
+  then tracks $x$, with error controlled by the feedforward error, the leak,
+  and a Gronwall inequality.
+  \item[D2: pure recurrent embedding.] Augment the state to
+  $z=(\xbar,B\xbar+\theta)$. A block weight matrix turns the leaky system into
+  a pure recurrent network up to a field error of size
+  $\norm{\theta}_\infty/\tau$. A second Gronwall estimate compares the embedded
+  trajectory with a genuine solution of \eqref{eq:rnn-system}.
+  \item[D3: output estimate.] Combine the two error bounds using the triangle
+  inequality and the fact that output projection does not increase the sup norm.
+\end{description}
+
+The order of the constants matters. The feedforward error is chosen using a
+Lipschitz constant of $F$ itself, and $\tau$ is chosen only after the network
+parameters $A,B,\theta$ are known. This avoids a circular dependence between
+the network's Lipschitz constant and the accuracy required of the network.
+
+\subsection{Source-link convention}
+
+Identifiers such as \leanref{theorem_3_prime}{Theorems}{114-L123} link to the
+Lean declaration at commit \texttt{d528b07} (the links contain the full hash).
+Links labeled \hornref{theorem_2_4}{Theorems}{453-L472} refer to the sibling
+Hornik formalization in the same repository. External Mathlib results are
+identified as external in the prose and linked to their project usage sites;
+they are not presented as declarations of this project.

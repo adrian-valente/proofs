@@ -1,0 +1,245 @@
+\section{The main approximation theorem}
+\label{sec:main-theorem}
+
+\subsection{A bootstrap lemma}
+
+The leaky existence theorem does not provide invariance of a compact set. The
+following elementary lemma supplies the required membership argument.
+
+\begin{lemma}[Bootstrap in a closed ball]
+\label{lem:bootstrap}
+Let $T\ge0$, $R>0$, and let $x$ be continuous on $[0,T]$. Suppose
+$\norm{x(0)}_\infty<R$ and, for every $t\in[0,T]$,
+\[
+  \bigl(\forall s\in[0,t],\ \norm{x(s)}_\infty\le R\bigr)
+  \quad\Longrightarrow\quad
+  \norm{x(t)}_\infty<R.
+\]
+Then $\norm{x(t)}_\infty<R$ for every $t\in[0,T]$.
+\end{lemma}
+
+The formal statement and proof are
+\leanref{stays_in_closedBall_bootstrap}{Theorems}{40-L96}.
+
+\begin{proof}
+Let $B=\{t\in[0,T]:R\le\norm{x(t)}_\infty\}$. If $B$ is empty, there is nothing
+to prove. Otherwise $B$ is closed and bounded below, so $t'=\inf B$ belongs to
+$B$. Since $\norm{x(0)}_\infty<R$, we have $t'>0$. Every $s<t'$ lies outside
+$B$, hence $\norm{x(s)}_\infty<R$. Continuity from the left gives
+$\norm{x(t')}_\infty\le R$, and therefore the hypothesis of the step property
+holds at $t'$. That property yields $\norm{x(t')}_\infty<R$, contradicting
+$t'\in B$. Thus $B$ is empty.
+\end{proof}
+
+\subsection{Statement of Theorem 3'}
+
+\begin{theorem}[Funahashi--Nakamura, Theorem $3'$]
+\label{thm:main}
+Let $F:\R^n\to\R^n$ be $C^1$, let $K\subset\R^n$ be compact, and let $T\ge0$.
+Suppose $x$ satisfies $\dot x(t)=F(x(t))$ for every $t\in[0,T]$ and
+$x(t)\in K$ on that interval. Let $\varepsilon>0$ and let $\sigma$ be an RNN
+sigmoid in the sense of Definition~\ref{def:rnn-sigmoid}. Then there exist
+$N\in\N$, a matrix $W\in\R^{(n+N)\times(n+N)}$, a curve
+$u:\R\to\R^{n+N}$, and $\tau>0$ such that
+\[
+  \dot u(t)=-\frac1\tau u(t)+W\sigma(u(t))
+  \qquad(0\le t\le T)
+\]
+and
+\[
+  \norm{P u(t)-x(t)}_\infty<\varepsilon
+  \qquad(0\le t\le T).
+\]
+\end{theorem}
+
+The exact formal statement is
+\leanref{theorem_3_prime}{Theorems}{114-L123}. We now follow its proof. The
+complete formal proof occupies
+\leanref{theorem_3_prime}{Theorems}{114-L497}.
+
+\subsection{Step D1: the leaky trajectory}
+
+\paragraph{Compact enlargement and constants.}
+Choose $M$ large enough that
+\[
+  \norm{y}_\infty\le M\quad(y\in K),
+  \qquad
+  \norm{x(t)}_\infty\le M\quad(t\in[0,T]).
+\]
+Such an $M$ exists by compactness of $K$ and of $[0,T]$ and continuity of the
+identity and of $x$. Set
+\[
+  \eta=\min\left\{\frac\varepsilon2,\frac12\right\},\qquad
+  R=M+1,\qquad
+  \Kprime=\{y:\norm{y}_\infty\le R\}.
+\]
+Then $K\subset\Kprime$, the target trajectory lies in $\Kprime$, and $\Kprime$
+is compact and convex. Since $F$ is $C^1$, it is Lipschitz on $\Kprime$; write
+$L_F$ for a Lipschitz constant. This uses the external Mathlib theorem
+\texttt{ContDiffOn.exists\_lipschitzOnWith}. The formal constant setup is in
+\leanref{theorem_3_prime}{Theorems}{130-L203}.
+
+Define
+\[
+  K_0=L_F+1,\qquad
+  C=\frac{e^{K_0T}-1}{K_0},\qquad
+  \delta=\frac{\eta}{4(C+1)}.
+\]
+By Theorem~\ref{thm:feedforward-approx}, choose $N,A,B,\theta$ such that
+\begin{equation}
+  \norm{\hF(y)-F(y)}_\infty<\delta
+  \qquad(y\in\Kprime).
+  \label{eq:d1-feedforward-error}
+\end{equation}
+Notice that $\delta$ depends on $F$, $K$, $T$, and $\varepsilon$, but not on the
+resulting network parameters.
+
+\paragraph{Choosing $\tau$ after the network is known.}
+Apply the embedded-field Lipschitz theorem at time constant $1$ to obtain
+$L_1$, and put
+\[
+  L_{\max}=L_1+1,\qquad
+  C_2=\frac{e^{L_{\max}T}-1}{L_{\max}}.
+\]
+As explained in Section~\ref{sec:embedding}, $L_{\max}$ is a Lipschitz constant
+for $E_\tau$ for every $\tau\ge1$. Now define
+\[
+  \tau_{D1}=\frac{4M(C+1)}{\eta},\qquad
+  \tau_{D2}=\frac{\norm{\theta}_\infty C_2}{\varepsilon/2},
+\]
+and choose
+\[
+  \tau=\max\{T+1,\ 1,\ \tau_{D1},\ \tau_{D2}+1\}.
+\]
+Thus $\tau\ge1$, $T<\tau$, $\tau\ge\tau_{D1}$, and $\tau>\tau_{D2}$. Most
+importantly, $\tau$ is chosen \emph{after} $A,B,\theta$ and $L_{\max}$ are
+known. The same $\tau$ can therefore satisfy both Gronwall constant chains.
+These definitions are part of
+\leanref{theorem_3_prime}{Theorems}{130-L203}.
+
+\paragraph{Existence and the field estimate.}
+Since $T<\tau$, Theorem~\ref{thm:rnn-existence}'s leaky analogue gives a
+solution
+\[
+  \dot{\xbar}=-\frac1\tau\xbar+\hF(\xbar),\qquad \xbar(0)=x(0),
+\]
+on $[0,T]$. Put $z(t)=\xbar(t)-x(t)$. Whenever $\xbar(t)\in\Kprime$, decompose
+the field difference as
+\begin{align*}
+  &-\frac1\tau\xbar(t)+\hF(\xbar(t))-F(x(t))\\
+  &\quad=-\frac1\tau z(t)-\frac1\tau x(t)
+    +\bigl(\hF(\xbar(t))-F(\xbar(t))\bigr)
+    +\bigl(F(\xbar(t))-F(x(t))\bigr).
+\end{align*}
+Using \eqref{eq:d1-feedforward-error}, the Lipschitz property of $F$ on
+$\Kprime$, and $\norm{x(t)}_\infty\le M$, we obtain
+\begin{equation}
+  \norm{\mathcal L_\tau(\xbar(t))-F(x(t))}_\infty
+  \le \left(\frac1\tau+L_F\right)\norm{z(t)}_\infty
+      +\frac{M}{\tau}+\delta
+  \le K_0\norm{z(t)}_\infty+\left(\delta+\frac{M}{\tau}\right),
+  \label{eq:d1-field-bound}
+\end{equation}
+where the last inequality uses $\tau\ge1$. The formal estimate is in
+\leanref{theorem_3_prime}{Theorems}{207-L317}.
+
+\paragraph{Gronwall and bootstrap.}
+On any subinterval on which $\xbar$ remains in $\Kprime$,
+Lemma~\ref{lem:gronwall-comparison} and $\xbar(0)=x(0)$ give
+\[
+  \norm{z(t)}_\infty
+  \le\mathcal G\left(0,K_0,\delta+\frac M\tau;t\right).
+\]
+The choice $\tau\ge\tau_{D1}$ implies
+\[
+  \frac M\tau\le\frac{\eta}{4(C+1)},
+  \qquad\text{so}\qquad
+  \delta+\frac M\tau\le\frac{\eta}{2(C+1)}.
+\]
+Since $\mathcal G$ is monotone in $t$ and in its additive constant, for
+$0\le t\le T$,
+\begin{align}
+  \norm{z(t)}_\infty
+  &\le\left(\delta+\frac M\tau\right)C\\
+  &\le\frac{\eta}{2(C+1)}C
+   =\frac\eta2\frac{C}{C+1}
+   <\eta\le\frac\varepsilon2.
+  \label{eq:d1-gronwall-chain}
+\end{align}
+
+This estimate also proves membership in $\Kprime$. Initially,
+$\norm{\xbar(0)}_\infty=\norm{x(0)}_\infty\le M<R$. If $\xbar$ has remained in
+the closed ball of radius $R$ up to time $t$, then
+\eqref{eq:d1-gronwall-chain} gives
+\[
+  \norm{\xbar(t)}_\infty
+  \le\norm{z(t)}_\infty+\norm{x(t)}_\infty
+  <\eta+M<R.
+\]
+Lemma~\ref{lem:bootstrap} therefore shows that $\xbar(t)\in\Kprime$ for all
+$t\in[0,T]$. The field estimate is consequently valid on the whole interval,
+and we conclude
+\begin{equation}
+  \norm{\xbar(t)-x(t)}_\infty<\frac\varepsilon2
+  \qquad(0\le t\le T).
+  \label{eq:d1-final}
+\end{equation}
+The bootstrap and final D1 estimate are formalized in
+\leanref{theorem_3_prime}{Theorems}{207-L317}.
+
+\subsection{Step D2: comparison with a pure RNN}
+
+Define the augmented trajectory and block matrix by
+\[
+  z(t)=(\xbar(t),B\xbar(t)+\theta),\qquad
+  W=\begin{pmatrix}0&A\\0&BA\end{pmatrix}.
+\]
+By \eqref{eq:hidden-derivative}, $z$ satisfies $\dot z=E_\tau(z)$. Since
+$T<\tau$, Theorem~\ref{thm:rnn-existence} gives a pure recurrent solution $u$
+on $[0,T]$ with $u(0)=z(0)$. These constructions are in
+\leanref{theorem_3_prime}{Theorems}{319-L338}.
+
+For $\tau\ge1$, $L_{\max}=L_1+1$ is a Lipschitz constant for $E_\tau$. Using
+\eqref{eq:embedded-pure-bound}, we get
+\[
+  \norm{E_\tau(z(t))-\mathcal P_\tau(u(t))}_\infty
+  \le L_{\max}\norm{z(t)-u(t)}_\infty
+     +\frac{\norm{\theta}_\infty}{\tau}.
+\]
+Lemma~\ref{lem:gronwall-comparison}, together with $z(0)=u(0)$, yields
+\begin{equation}
+  \norm{z(t)-u(t)}_\infty
+  \le\mathcal G\left(0,L_{\max},\frac{\norm{\theta}_\infty}{\tau};t\right).
+  \label{eq:d2-gronwall}
+\end{equation}
+The Lipschitz and Gronwall formalizations occupy
+\leanref{theorem_3_prime}{Theorems}{340-L451}.
+
+It remains to evaluate the constant chain. By monotonicity in $t$ and the
+formula for $\mathcal G$,
+\[
+  \mathcal G\left(0,L_{\max},\frac{\norm{\theta}_\infty}{\tau};t\right)
+  \le\frac{\norm{\theta}_\infty}{\tau}C_2
+  <\frac\varepsilon2,
+\]
+where the last inequality is exactly $\tau>\tau_{D2}$. Hence
+\begin{equation}
+  \norm{z(t)-u(t)}_\infty<\frac\varepsilon2
+  \qquad(0\le t\le T).
+  \label{eq:d2-final}
+\end{equation}
+
+\subsection{Step D3: projection and the triangle inequality}
+
+The output projection of the augmented trajectory is
+$P z(t)=\xbar(t)$. Therefore, using
+\eqref{eq:output-nonexpansive}, \eqref{eq:d1-final}, and \eqref{eq:d2-final},
+\begin{align}
+  \norm{P u(t)-x(t)}_\infty
+  &\le\norm{P u(t)-P z(t)}_\infty+\norm{\xbar(t)-x(t)}_\infty\\
+  &\le\norm{u(t)-z(t)}_\infty+\norm{\xbar(t)-x(t)}_\infty\\
+  &<\frac\varepsilon2+\frac\varepsilon2=\varepsilon.
+\end{align}
+This proves Theorem~\ref{thm:main}. The constant chain and triangle inequality
+are formalized in
+\leanref{theorem_3_prime}{Theorems}{452-L497}.

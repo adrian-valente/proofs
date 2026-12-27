@@ -41,10 +41,21 @@ The proof follows the paper's three-step argument:
 | Module | Main contents |
 |---|---|
 | `Basic.lean` | `IsRnnSigmoid` (squashing + C¹ + bounded derivative), `rnnVectorField`, `IsRnnSolution`, `rnnOutput`, `IsRnnSigmoid.lipschitz` |
-| `Approximation.lean` | `feedforwardVectorField` (`A·σ(B·x + θ)`), `leakyIntegratorField`, `exists_feedforward_approx` (Hornik), `exists_leaky_approx` |
+| `Approximation.lean` | `feedforwardVectorField` (`A·σ(B·x + θ)`), `leakyIntegratorField`, `exists_feedforward_approx` (Hornik) |
 | `ODE.lean` | `matrixAbsSum`, `norm_mulVec_le_matrixAbsSum`, Gronwall lemmas (`dist_le_of_approx_general`), `exists_rnn_solution_on_Icc`, `exists_leaky_solution_on_Icc` (Picard-Lindelöf) |
 | `Embedding.lean` | `blockWeightMatrix`, `embedState`, `embeddedVectorField`, `pureRnnVectorField`, `norm_embeddedVectorField_sub_pureRnn_le`, `lipschitzWith_embeddedVectorField` |
 | `Theorems.lean` | `theorem_3_prime` (main result, D1+D2+D3), `stays_in_closedBall_bootstrap`, `theorem_4_curve_approx` (skipped) |
+
+## LaTeX companion
+
+The [`latex/`](latex/) directory contains a self-contained mathematical proof
+with declaration-level links to the Lean source at a fixed commit. Build the PDF
+with [Tectonic](https://tectonic-typesetting.github.io/):
+
+```bash
+cd latex
+"$HOME/.local/bin/tectonic" funahashi-nakamura-proof.tex
+```
 
 ## Key formalization choices
 
@@ -98,7 +109,7 @@ All modules are imported by `FunahashiNakamuraRnn.lean`.
 - `Approximation.lean`: **Complete** (0 sorries, 229 lines)
 - `Embedding.lean`: **Complete** (0 sorries, 477 lines)
 - `ODE.lean`: Core **complete** — `exists_rnn_solution_on_Icc`, `exists_leaky_solution_on_Icc`, `dist_le_of_approx_general`, `matrixAbsSum` all proved. Optional a priori bounds and `rnn_global_existence` (unused) remain sorried (539 lines).
-- `Theorems.lean`: **Theorem 3' fully proved** (503 lines). `#print axioms` shows only `[propext, Classical.choice, Quot.sound]` — no `sorryAx`. `theorem_4_curve_approx` remains `sorry` (explicitly skipped).
+- `Theorems.lean`: **Theorem 3' fully proved** (506 lines). `#print axioms` shows only `[propext, Classical.choice, Quot.sound]` — no `sorryAx`. `theorem_4_curve_approx` remains `sorry` (explicitly skipped).
 
 ### Remaining sorries (non-critical)
 

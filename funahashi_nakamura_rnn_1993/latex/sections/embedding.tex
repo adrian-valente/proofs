@@ -1,0 +1,111 @@
+\section{Embedding the leaky system in a pure recurrent network}
+\label{sec:embedding}
+
+\subsection{The augmented state}
+
+Suppose $\xbar$ satisfies the leaky equation
+\[
+  \dot{\xbar}=-\frac1\tau\xbar+A\sigma(B\xbar+\theta).
+\]
+Introduce the preactivation vector
+\[
+  y=B\xbar+\theta\in\R^N
+\]
+and the augmented state $z=(\xbar,y)\in\R^{n+N}$. The pairing operation is
+\leanref{embedState}{Embedding}{150-L151}; the output projection $P$ selects
+$\xbar$, while the hidden projection $Q$ selects $y$ and is defined by
+\leanref{rnnHidden}{Embedding}{41-L42}.
+
+Differentiating $y$ gives
+\begin{align}
+  \dot y
+  &=B\dot{\xbar}
+   =-\frac1\tau B\xbar+BA\sigma(y)\\
+  &=-\frac1\tau(y-\theta)+BA\sigma(y)
+   =-\frac1\tau y+\frac1\tau\theta+BA\sigma(y).
+  \label{eq:hidden-derivative}
+\end{align}
+Thus the augmented trajectory is governed by the embedded field
+\begin{equation}
+  E_\tau(x,y)=
+  \begin{pmatrix}
+    -\dfrac1\tau x+A\sigma(y)\\[4pt]
+    -\dfrac1\tau y+\dfrac1\tau\theta+BA\sigma(y)
+  \end{pmatrix}.
+  \label{eq:embedded-field}
+\end{equation}
+The definition is \leanref{embeddedVectorField}{Embedding}{173-L180}, and the
+derivative computation \eqref{eq:hidden-derivative} is formalized as
+\leanref{hasDerivAt_embedState_of_leaky}{Embedding}{294-L329}.
+
+\subsection{The block weight matrix}
+
+Define
+\begin{equation}
+  W=
+  \begin{pmatrix}
+    0&A\\
+    0&BA
+  \end{pmatrix},
+  \label{eq:block-weight}
+\end{equation}
+where the zero blocks have sizes $n\times n$ and $N\times n$. The formal
+definition is \leanref{blockWeightMatrix}{Embedding}{72-L86}. For the pure
+recurrent field
+\[
+  \mathcal P_\tau(z)=-\frac1\tau z+W\sigma(z),
+\]
+see \leanref{pureRnnVectorField}{Embedding}{183-L185}, block multiplication
+gives
+\[
+  \mathcal P_\tau(x,y)=
+  \begin{pmatrix}
+    -\dfrac1\tau x+A\sigma(y)\\[4pt]
+    -\dfrac1\tau y+BA\sigma(y)
+  \end{pmatrix}.
+\]
+Comparing with \eqref{eq:embedded-field} yields the exact identity
+\begin{equation}
+  E_\tau(z)-\mathcal P_\tau(z)=\left(0,\frac1\tau\theta\right),
+  \label{eq:embedded-minus-pure}
+\end{equation}
+proved as \leanref{embeddedVectorField_sub_pureRnn}{Embedding}{234-L250}.
+Consequently, for $\tau>0$,
+\begin{equation}
+  \norm{E_\tau(z)-\mathcal P_\tau(z)}_\infty
+  =\frac{\norm{\theta}_\infty}{\tau}.
+  \label{eq:embedded-pure-bound}
+\end{equation}
+The formal inequality is
+\leanref{norm_embeddedVectorField_sub_pureRnn_le}{Embedding}{254-L288}. This
+small field mismatch is the only error introduced by replacing the embedded
+leaky system with a pure recurrent network.
+
+\subsection{A global Lipschitz bound}
+
+The embedded field is globally Lipschitz. Writing $L_\sigma$ for the Lipschitz
+constant of $\sigma$, the formal proof obtains the explicit constant
+\begin{equation}
+  K_\tau=\abs{\tau^{-1}}+
+    \bigl(S(A)+S(BA)\bigr)L_\sigma.
+  \label{eq:embedded-lipschitz-constant}
+\end{equation}
+The estimates behind \eqref{eq:embedded-lipschitz-constant} are:
+\begin{itemize}[leftmargin=1.5em]
+  \item both coordinate projections are nonexpansive in the sup norm;
+  \item componentwise application of $\sigma$ has Lipschitz constant
+  $L_\sigma$ in the sup norm;
+  \item matrix multiplication is bounded using \eqref{eq:matrix-abs-sum-bound};
+  \item the norm of a paired vector is at most the maximum of the two component
+  norms.
+\end{itemize}
+The resulting theorem is
+\leanref{lipschitzWith_embeddedVectorField}{Embedding}{338-L475}.
+
+For the main proof it is convenient to use a constant independent of $\tau$.
+The formal proof first chooses a Lipschitz constant $L_1$ for $E_1$ and sets
+$L_{\max}=L_1+1$. For $\tau\ge1$, the difference between $E_\tau$ and $E_1$ is
+just an additional leak scaled by $1-\tau^{-1}\in[0,1)$, so $L_{\max}$ is a
+Lipschitz constant for every $E_\tau$ with $\tau\ge1$. Once $A,B,\theta$ are
+fixed, $L_{\max}$ is therefore independent of $\tau$. This is the constant used
+in the second Gronwall argument in Section~\ref{sec:main-theorem}.

@@ -1,0 +1,85 @@
+\section{Activations, recurrent fields, and outputs}
+\label{sec:foundations}
+
+\subsection{RNN sigmoids}
+
+The activation hypotheses are packaged by the predicate
+\leanref{IsRnnSigmoid}{Basic}{42-L45}. A function $\sigma:\R\to\R$ is an RNN
+sigmoid when it satisfies the following three conditions.
+\begin{definition}[RNN sigmoid]
+\label{def:rnn-sigmoid}
+The activation $\sigma$ is
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item \emph{squashing}: $0\le\sigma(s)\le1$ for all $s$, $\sigma$ is
+  nondecreasing, $\sigma(s)\to1$ as $s\to+\infty$, and $\sigma(s)\to0$ as
+  $s\to-\infty$;
+  \item \emph{regular}: $\sigma$ is $C^1$;
+  \item \emph{bounded-slope}: there is $M<\infty$ such that
+  $\abs{\sigma'(s)}\le M$ for every $s\in\R$.
+\end{enumerate}
+\end{definition}
+
+The first condition is Hornik's squashing predicate, formalized in the sibling
+project as \hornref{IsSquashing}{Basic}{179-L183}. The other two conditions are
+added for the ODE arguments. In particular, the mean value theorem gives a
+global Lipschitz estimate
+\begin{equation}
+  \abs{\sigma(s)-\sigma(t)}\le M\abs{s-t}.
+  \label{eq:sigma-lipschitz}
+\end{equation}
+The formal proof packages the constant as a nonnegative real and applies
+Mathlib's derivative-bound Lipschitz theorem; see
+\leanref{IsRnnSigmoid.lipschitz}{Basic}{73-L87}.
+
+\begin{remark}[Why bounded slope is explicit]
+\label{rem:bounded-slope}
+Boundedness, monotonicity, and $C^1$ regularity alone do not imply a bounded
+derivative. For example, let
+\[
+  f(s)=\sum_{m=1}^\infty m\max\{0,1-m^3\abs{s-m}\}.
+\]
+The $m$-th triangular spike has height $m$, total area $m^{-2}$, and is
+supported near $s=m$. The sum is locally finite and continuous, and its total
+integral is $\sum_m m^{-2}=\pi^2/6$. With $c=6/\pi^2$, the function
+\[
+  \sigma(s)=c\int_{-\infty}^{s}f(r)\,\dd r
+\]
+is $C^1$, nondecreasing, has limits $0$ and $1$ at $-\infty$ and $+\infty$, and
+takes values in $[0,1]$. Nevertheless $\sigma'(m)=cm\to+\infty$. Thus the
+bounded-slope hypothesis is not redundant. It holds for the standard logistic
+and hyperbolic-tangent activations used in applications.
+\end{remark}
+
+\subsection{The recurrent vector field}
+
+For $\tau>0$, a square matrix $W$, and an activation $\sigma$, the recurrent
+field is
+\[
+  \mathcal R_{\tau,W,\sigma}(u)=-\frac1\tau u+W\sigma(u).
+\]
+Its formal definition is \leanref{rnnVectorField}{Basic}{101-L103}. Continuity
+and $C^1$ regularity follow from the corresponding properties of $\sigma$;
+see \leanref{continuous_rnnVectorField}{Basic}{106-L112} and
+\leanref{contDiff_rnnVectorField}{Basic}{115-L131}.
+
+A curve $u$ is called an RNN solution when
+$\dot u(t)=\mathcal R_{\tau,W,\sigma}(u(t))$ at every time under consideration.
+The global predicate is \leanref{IsRnnSolution}{Basic}{137-L139}. The main
+theorem uses the finite-horizon derivative statement directly rather than
+requiring this global predicate.
+
+\subsection{Output projection}
+
+For an augmented state $z\in\R^{n+m}$, the output projection is
+\[
+  (Pz)_i=z_i,\qquad 1\le i\le n.
+\]
+It is defined by \leanref{rnnOutput}{Basic}{153-L154}. Since the norm is the
+supremum norm, projection is nonexpansive:
+\begin{equation}
+  \norm{Pz}_\infty\le\norm{z}_\infty.
+  \label{eq:output-nonexpansive}
+\end{equation}
+This is \leanref{norm_rnnOutput_le}{Basic}{165-L169}. The same coordinatewise
+argument applies to the projection onto the last $m$ coordinates, called the
+hidden projection in the embedding section.

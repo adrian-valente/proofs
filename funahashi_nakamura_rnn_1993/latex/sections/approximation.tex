@@ -1,0 +1,94 @@
+\section{Feedforward approximation and the leaky integrator}
+\label{sec:approximation}
+
+\subsection{Single-hidden-layer vector fields}
+
+For matrices $A\in\R^{n\times N}$ and $B\in\R^{N\times n}$, a bias
+$\theta\in\R^N$, and an activation $\sigma$, define
+\begin{equation}
+  \hF(x)=A\sigma(Bx+\theta).
+  \label{eq:feedforward-field}
+\end{equation}
+This is a single-hidden-layer feedforward network with $n$ outputs and $N$
+hidden units. The formal definition is
+\leanref{feedforwardVectorField}{Approximation}{39-L42}. Continuity and $C^1$
+regularity are proved componentwise in
+\leanref{continuous_feedforwardVectorField}{Approximation}{45-L52} and
+\leanref{contDiff_feedforwardVectorField}{Approximation}{55-L74}.
+
+The associated leaky integrator is
+\begin{equation}
+  \mathcal L_\tau(x)=-\frac1\tau x+\hF(x),
+  \label{eq:leaky-field}
+\end{equation}
+formalized as \leanref{leakyIntegratorField}{Approximation}{84-L87}. The leak
+term becomes weaker as $\tau$ grows, while the feedforward term continues to
+approximate the target vector field.
+
+\subsection{Uniform approximation by feedforward networks}
+
+The approximation ingredient is the following theorem.
+
+\begin{theorem}[Feedforward approximation]
+\label{thm:feedforward-approx}
+Let $F:\R^n\to\R^n$ be continuous, let $K\subset\R^n$ be compact, let
+$\varepsilon>0$, and let $\sigma$ be squashing. Then there are $N$, $A$, $B$,
+and $\theta$ such that
+\[
+  \norm{\hF(x)-F(x)}_\infty<\varepsilon
+  \qquad\text{for every }x\in K.
+\]
+\end{theorem}
+
+The formal declaration is
+\leanref{exists_feedforward_approx}{Approximation}{122-L227}. It uses only the
+squashing part of the activation hypothesis; the $C^1$ and bounded-slope
+conditions are needed later for the ODE estimates.
+
+\begin{proof}[Mathematical structure of the formal proof]
+Hornik's Theorem 2.4 says that finite sums of the form
+$\sum_j\beta_j\sigma(w_j\cdot x+b_j)$ are uniformly dense in the continuous
+real-valued functions on compact subsets of $\R^n$; see
+\hornref{theorem_2_4}{Theorems}{453-L472}. Apply this theorem separately to
+each component $F_i$. For each $i$, obtain $N_i$ and parameters such that
+\[
+  g_i(x)=\sum_{j=1}^{N_i}\beta_{ij}\,
+    \sigma(w_{ij}\cdot x+b_{ij}),
+  \qquad
+  \abs{g_i(x)-F_i(x)}<\varepsilon\quad(x\in K).
+\]
+
+It remains to combine these $n$ scalar networks into one matrix-valued network.
+Index all hidden units by the disjoint union
+$\iota=\{(i,j):1\le i\le n,\ 1\le j\le N_i\}$, and put $N=\lvert\iota\rvert$.
+For the hidden unit $(i,j)$, use input weights $w_{ij}$ and bias $b_{ij}$. The
+output matrix $A$ connects that hidden unit only to output $i$, with coefficient
+$\beta_{ij}$; all other output coefficients are zero. Thus $B$ stacks the input
+weight vectors, $\theta$ stacks the biases, and $A$ is block diagonal by output
+component. Reindexing the hidden-unit sum gives
+$\hF(x)=(g_1(x),\dots,g_n(x))$. The sup norm then reduces the vector error to
+the $n$ scalar errors.
+
+The Lean proof carries out this reindexing using an equivalence between $\iota$
+and $\mathrm{Fin}\,N$, followed by a sigma-type sum split and a componentwise
+sup-norm estimate. The explicit construction is part of
+\leanref{exists_feedforward_approx}{Approximation}{122-L227}.
+\end{proof}
+
+\begin{remark}[No approximation rate]
+The theorem supplies no bound on $N$ or on the weights and no quantitative rate
+in $\varepsilon$. The main theorem likewise gives existence of an approximating
+network, not a constructive size estimate.
+\end{remark}
+
+\subsection{The role of the leaky system}
+
+Theorem~\ref{thm:feedforward-approx} approximates the vector field, not yet the
+trajectory. The leaky system
+\[
+  \dot{\xbar}=\mathcal L_\tau(\xbar),\qquad \xbar(0)=x(0),
+\]
+provides the intermediate trajectory. Section~\ref{sec:ode} supplies the
+comparison and existence tools; Section~\ref{sec:main-theorem} chooses the
+feedforward tolerance and $\tau$ so that $\xbar$ tracks $x$ to within
+$\varepsilon/2$.

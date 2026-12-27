@@ -1,0 +1,136 @@
+\section{Matrix bounds, Gronwall comparison, and existence}
+\label{sec:ode}
+
+\subsection{An explicit matrix bound}
+
+For a real matrix $W$ with $m$ rows and $n$ columns, define
+\[
+  S(W)=\sum_{i=1}^m\sum_{j=1}^n\abs{W_{ij}}.
+\]
+This is \leanref{matrixAbsSum}{ODE}{31-L32}. It is not the operator norm, but it
+is sufficient for every matrix estimate needed here. Indeed, for the sup norm
+on vectors,
+\begin{equation}
+  \norm{Wv}_\infty\le S(W)\norm{v}_\infty.
+  \label{eq:matrix-abs-sum-bound}
+\end{equation}
+The proof is the triangle inequality followed by
+$\abs{v_j}\le\norm{v}_\infty$ and a sum over all rows. The formal statement and
+proof are \leanref{norm_mulVec_le_matrixAbsSum}{ODE}{45-L79}.
+
+\subsection{The Gronwall comparison lemma}
+
+Define the Gronwall bound, with arguments in the same order as Mathlib's
+\texttt{gronwallBound}, by
+\begin{equation}
+  \mathcal G(d_0,L,a;t)=
+  \begin{cases}
+    d_0+at, & L=0,\\[2pt]
+    d_0e^{Lt}+\dfrac{a}{L}\left(e^{Lt}-1\right), & L\ne0.
+  \end{cases}
+  \label{eq:gronwall-bound}
+\end{equation}
+For $L>0$ and zero initial error this simplifies to
+$\mathcal G(0,L,a;t)=a(e^{Lt}-1)/L$.
+
+\begin{lemma}[Trajectory comparison]
+\label{lem:gronwall-comparison}
+Let $L\ge0$ and $T\ge0$. Suppose $x,y$ are differentiable on $[0,T]$, with
+$\dot x(t)=f(t,x(t))$ and $\dot y(t)=g(t,y(t))$. If
+\[
+  \norm{f(t,x(t))-g(t,y(t))}_\infty
+  \le L\norm{x(t)-y(t)}_\infty+a
+  \qquad(0\le t\le T),
+\]
+then
+\[
+  \norm{x(t)-y(t)}_\infty
+  \le\mathcal G\bigl(\norm{x(0)-y(0)}_\infty,L,a;t\bigr)
+  \qquad(0\le t\le T).
+\]
+\end{lemma}
+
+This is \leanref{dist_le_of_approx_general}{ODE}{92-L131}. The proof applies
+Mathlib's external norm Gronwall inequality to the difference curve $d=x-y$.
+The right-derivative hypothesis is obtained from the ordinary derivatives of
+$x$ and $y$. The same lemma is used twice in the main proof: first for the
+leaky approximation and then for the embedded-versus-pure recurrent
+trajectories.
+
+\subsection{Finite-time existence by Picard--Lindel\"of}
+
+Both vector fields in the proof have global Lipschitz estimates and bounded
+nonlinear terms. This gives finite-time solutions by Picard--Lindel\"of.
+
+\begin{theorem}[RNN existence]
+\label{thm:rnn-existence}
+Let $\tau>0$, $0\le T<\tau$, and let $\sigma$ be an RNN sigmoid. For every
+initial value $u_0\in\R^n$, there is a curve $u$ such that $u(0)=u_0$ and
+\[
+  \dot u(t)=-\frac1\tau u(t)+W\sigma(u(t))
+  \qquad(0\le t\le T).
+\]
+\end{theorem}
+
+The formal theorem is
+\leanref{exists_rnn_solution_on_Icc}{ODE}{164-L336}. The leaky analogue is
+\leanref{exists_leaky_solution_on_Icc}{ODE}{346-L517}: for the field
+$\mathcal L_\tau(x)=-(1/\tau)x+A\sigma(Bx+\theta)$, the same hypotheses give a
+solution $\xbar$ with $\xbar(0)=x_0$ on $[0,T]$.
+
+\begin{proof}[Extended-interval argument]
+We explain the RNN case; the leaky case has the same structure. Put
+\[
+  r=\frac{\tau-T}{2},\qquad \Delta=T+r=\frac{\tau+T}{2}.
+\]
+Since $T<\tau$, we have $r>0$ and $\Delta<\tau$. Apply Picard--Lindel\"of on
+$[-r,T+r]$ rather than directly on $[0,T]$. Every point of $[0,T]$ is then an
+interior point of the larger interval, so the resulting
+\emph{within-interval} derivative upgrades to an ordinary derivative at every
+$t\in[0,T]$, including the endpoints.
+
+Write $S=S(W)$ and let $L_\sigma$ be the global Lipschitz constant of $\sigma$.
+On the closed ball of radius $a$ centered at zero, the field satisfies
+\[
+  \norm{\mathcal R_{\tau,W,\sigma}(u)}_\infty
+  \le \frac{a}{\tau}+S=:L,
+\]
+because $\norm{\sigma(u)}_\infty\le1$. Its Lipschitz constant is
+\[
+  K=\frac1\tau+S L_\sigma.
+\]
+Choose
+\[
+  a=\frac{S\Delta+\norm{u_0}_\infty+1}{1-\Delta/\tau}.
+\]
+The denominator is positive because $\Delta<\tau$, and direct algebra gives
+$L\Delta\le a-\norm{u_0}_\infty$. This is exactly the parameter inequality
+required by the external Mathlib \texttt{IsPicardLindelof} construction. The
+formal proof applies its time-independent variant and then performs the
+interior-point upgrade described above.
+
+For the leaky field, put $S_A=S(A)$ and $S_B=S(B)$. The same radius formula is
+used with $S=S_A$, while the Lipschitz constant becomes
+\[
+  K=\frac1\tau+S_A S_B L_\sigma.
+\]
+The additional factor $S_B$ comes from
+$\norm{B u-B v}_\infty\le S_B\norm{u-v}_\infty$; the bias cancels in the
+difference.
+\end{proof}
+
+\begin{remark}[The hypothesis $T<\tau$]
+The condition $T<\tau$ is a hypothesis of these formal existence theorems. It
+ensures $\Delta<\tau$ and hence the Picard parameter inequality above. The
+theorems do not assert that finite-time existence fails without this condition.
+The main proof chooses $\tau>T+1$, so the hypothesis is satisfied.
+\end{remark}
+
+\begin{remark}[No invariant-set conclusion]
+The existence theorem for the leaky field does not claim that the solution
+remains in an arbitrary compact convex set containing the initial value. Such a
+claim would be false; for example, a singleton containing a non-equilibrium
+initial point cannot be invariant. Membership in the compact enlargement used
+for the approximation is instead proved separately by a bootstrap argument in
+Section~\ref{sec:main-theorem}.
+\end{remark}
