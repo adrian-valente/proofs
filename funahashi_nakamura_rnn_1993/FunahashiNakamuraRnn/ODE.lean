@@ -166,7 +166,174 @@ theorem exists_rnn_solution_on_Icc (τ : ℝ) (hτ_pos : 0 < τ)
     (u₀ : Fin n → ℝ) (T : ℝ) (hT : 0 ≤ T) (hτ_gt_T : T < τ) :
     ∃ u : ℝ → Fin n → ℝ, u 0 = u₀ ∧
       ∀ t ∈ Set.Icc (0 : ℝ) T, HasDerivAt u (rnnVectorField τ W σ (u t)) t := by
-  sorry
+  rcases hσ.lipschitz with ⟨L_σ, hL_σ⟩
+  set δ := (τ - T) / 2 with hδ_def
+  have hδ_pos : 0 < δ := by rw [hδ_def]; linarith
+  set tmin := -δ with htmin_def
+  set tmax := T + δ with htmax_def
+  set Δ := T + δ with hΔ_def
+  have hΔ_lt_τ : Δ < τ := by rw [hΔ_def, hδ_def]; linarith
+  have h0_mem : (0 : ℝ) ∈ Icc tmin tmax := by
+    rw [htmin_def, htmax_def, Set.mem_Icc]; constructor <;> linarith
+  let t₀ : Icc tmin tmax := ⟨0, h0_mem⟩
+  set S := matrixAbsSum W with hS_def
+  have hS_nonneg : 0 ≤ S := matrixAbsSum_nonneg W
+  have h_denom_pos : 0 < 1 - Δ / τ := by
+    rw [sub_pos, div_lt_one (by positivity)]; exact hΔ_lt_τ
+  have h_denom_ne_zero : 1 - Δ / τ ≠ 0 := by linarith
+  set a : ℝ := (S * Δ + ‖u₀‖ + 1) / (1 - Δ / τ) with ha_def
+  have ha_pos : 0 < a := by
+    rw [ha_def]; refine div_pos (by positivity) h_denom_pos
+  have h_key_eq : a * (1 - Δ / τ) = S * Δ + ‖u₀‖ + 1 := by
+    rw [ha_def]; field_simp [h_denom_ne_zero]
+  set L : ℝ := a / τ + S with hL_def
+  have hL_nonneg : 0 ≤ L := by rw [hL_def]; positivity
+  have h_mul_max : L * Δ ≤ a - ‖u₀‖ := by
+    rw [hL_def]
+    have h_eq2 : a - ‖u₀‖ = (a / τ + S) * Δ + 1 := by
+      field_simp [hτ_pos.ne.symm] at h_key_eq ⊢
+      ring_nf at h_key_eq ⊢
+      linarith
+    linarith
+  have ha_ge_norm : ‖u₀‖ ≤ a := by
+    have h_nonneg : 0 ≤ L * Δ := mul_nonneg hL_nonneg (by
+      rw [hΔ_def]; positivity)
+    linarith
+  let a_nn : ℝ≥0 := ⟨a, ha_pos.le⟩
+  let r_nn : ℝ≥0 := ⟨‖u₀‖, norm_nonneg _⟩
+  let L_nn : ℝ≥0 := ⟨L, hL_nonneg⟩
+  -- Coercion lemmas for the let bindings
+  have ha_coe : (a_nn : ℝ) = a := rfl
+  have hr_coe : (r_nn : ℝ) = ‖u₀‖ := rfl
+  have hL_coe' : (L_nn : ℝ) = L := rfl
+  set K : ℝ≥0 := ⟨τ⁻¹ + S * (L_σ : ℝ), by
+    have h1 : 0 ≤ τ⁻¹ := by positivity
+    have h2 : 0 ≤ S * (L_σ : ℝ) := mul_nonneg hS_nonneg (by exact mod_cast L_σ.2)
+    positivity⟩
+  have h_picard : IsPicardLindelof (fun (_ : ℝ) => rnnVectorField τ W σ) t₀ (0 : Fin n → ℝ)
+      a_nn r_nn L_nn K := by
+    apply IsPicardLindelof.of_time_independent
+    · -- hb: ∀ x ∈ closedBall (0 : Fin n → ℝ) a_nn, ‖rnnVectorField τ W σ x‖ ≤ L_nn
+      intro x hx
+      have hx_norm : ‖x‖ ≤ a := by
+        rw [Metric.mem_closedBall, dist_eq_norm] at hx
+        -- hx : ‖x - 0‖ ≤ (a_nn : ℝ)
+        -- Use the coercion lemma
+        simpa [ha_coe, sub_zero] using hx
+      -- Goal: ‖rnnVectorField τ W σ x‖ ≤ (L_nn : ℝ)
+      rw [hL_coe']
+      -- Goal: ‖rnnVectorField τ W σ x‖ ≤ L = a/τ + S
+      rw [hL_def]
+      unfold rnnVectorField
+      refine le_trans (norm_add_le _ _) ?_
+      have h1 : ‖(-(τ⁻¹)) • x‖ ≤ a / τ := by
+        rw [norm_smul]
+        have h_norm_neg : ‖(-(τ⁻¹) : ℝ)‖ = τ⁻¹ := by
+          rw [norm_neg, Real.norm_eq_abs, abs_of_pos (by positivity)]
+        rw [h_norm_neg]
+        rw [div_eq_mul_inv, mul_comm a τ⁻¹]
+        gcongr
+      have h2 : ‖W.mulVec (σ ∘ x)‖ ≤ S := by
+        refine le_trans (norm_mulVec_le_matrixAbsSum W (σ ∘ x)) ?_
+        rw [hS_def]
+        have h_sigma_norm : ‖σ ∘ x‖ ≤ 1 := by
+          refine (pi_norm_le_iff_of_nonneg (by norm_num)).mpr ?_
+          intro i
+          simp [Function.comp_apply]
+          have h_lo := hσ.zero_le (x i)
+          have h_hi := hσ.le_one (x i)
+          rw [abs_le]
+          constructor
+          · linarith
+          · exact h_hi
+        have := mul_le_mul_of_nonneg_left h_sigma_norm (matrixAbsSum_nonneg W)
+        simpa [mul_one] using this
+      gcongr
+    · -- hl: LipschitzOnWith K (rnnVectorField τ W σ) (closedBall (0 : Fin n → ℝ) a_nn)
+      rw [lipschitzOnWith_iff_dist_le_mul]
+      intro u hu v hv
+      have hu_norm : ‖u‖ ≤ a := by
+        rw [Metric.mem_closedBall, dist_eq_norm] at hu
+        simpa [ha_coe, sub_zero] using hu
+      have hv_norm : ‖v‖ ≤ a := by
+        rw [Metric.mem_closedBall, dist_eq_norm] at hv
+        simpa [ha_coe, sub_zero] using hv
+      rw [dist_eq_norm, dist_eq_norm]
+      unfold rnnVectorField
+      have h_sub : (-(τ⁻¹) • u + W.mulVec (σ ∘ u)) - (-(τ⁻¹) • v + W.mulVec (σ ∘ v)) =
+          (-(τ⁻¹)) • (u - v) + W.mulVec ((σ ∘ u) - (σ ∘ v)) := by
+        simp [sub_smul, add_sub_add_comm, Matrix.mulVec_sub, Pi.sub_apply, smul_sub]
+      rw [h_sub]
+      refine le_trans (norm_add_le _ _) ?_
+      have h1 : ‖(-(τ⁻¹)) • (u - v)‖ = τ⁻¹ * ‖u - v‖ := by
+        rw [norm_smul]
+        have h_norm_neg : ‖(-(τ⁻¹) : ℝ)‖ = τ⁻¹ := by
+          rw [norm_neg, Real.norm_eq_abs, abs_of_pos (by positivity)]
+        rw [h_norm_neg]
+      have h2 : ‖W.mulVec ((σ ∘ u) - (σ ∘ v))‖ ≤ S * ‖(σ ∘ u) - (σ ∘ v)‖ :=
+        norm_mulVec_le_matrixAbsSum W ((σ ∘ u) - (σ ∘ v))
+      have h3 : ‖(σ ∘ u) - (σ ∘ v)‖ ≤ (L_σ : ℝ) * ‖u - v‖ := by
+        refine (pi_norm_le_iff_of_nonneg (by positivity)).mpr ?_
+        intro i
+        simp [Function.comp_apply, Pi.sub_apply]
+        have h_dist := hL_σ.dist_le_mul (u i) (v i)
+        rw [Real.dist_eq] at h_dist
+        have h_norm_le : |u i - v i| ≤ ‖u - v‖ := by
+          have := norm_le_pi_norm (u - v) i
+          simp [Pi.sub_apply] at this
+          exact this
+        have hLσ_nonneg : 0 ≤ (L_σ : ℝ) := by exact mod_cast L_σ.2
+        have h_abs : |σ (u i) - σ (v i)| ≤ (L_σ : ℝ) * |u i - v i| := h_dist
+        -- Combine: |σ(u i) - σ(v i)| ≤ L_σ * |u i - v i| ≤ L_σ * ‖u - v‖
+        apply le_trans h_abs
+        gcongr
+      rw [h1]
+      have hK_coe : (K : ℝ) = τ⁻¹ + S * (L_σ : ℝ) := rfl
+      rw [hK_coe]
+      ring_nf
+      gcongr
+      have hS_nonneg' : 0 ≤ S := hS_nonneg
+      nlinarith
+    · -- hm: L_nn * max (tmax - t₀) (t₀ - tmin) ≤ a_nn - r_nn
+      have h_max_eq : max (tmax - t₀.val) (t₀.val - tmin) = Δ := by
+        -- t₀.val = 0 by definition
+        have ht₀_val : t₀.val = (0 : ℝ) := rfl
+        rw [ht₀_val, htmax_def, htmin_def, hΔ_def]
+        -- Goal: max (T + δ - 0) (0 - (-δ)) = T + δ
+        -- = max (T + δ) δ = T + δ (since T ≥ 0, δ > 0)
+        have h_le : δ ≤ T + δ := by linarith
+        simp [h_le]
+      rw [h_max_eq]
+      -- Goal: L_nn * Δ ≤ a_nn - r_nn
+      -- L_nn * Δ is ℝ (via SMul), a_nn - r_nn is NNReal (coerced to ℝ)
+      -- Use the coercion lemmas
+      have h_le_nn : r_nn ≤ a_nn := by
+        rw [← NNReal.coe_le_coe, hr_coe, ha_coe]
+        exact ha_ge_norm
+      -- Now the goal is definitionally: (L_nn : ℝ) * Δ ≤ ((a_nn - r_nn : ℝ≥0) : ℝ)
+      -- Using NNReal.coe_sub h_le_nn, the RHS becomes (a_nn : ℝ) - (r_nn : ℝ) = a - ‖u₀‖
+      -- And (L_nn : ℝ) = L
+      -- So the goal becomes: L * Δ ≤ a - ‖u₀‖, which is h_mul_max
+      simpa [NNReal.coe_sub h_le_nn, ha_coe, hr_coe, hL_coe'] using h_mul_max
+  have h_initial_mem : u₀ ∈ closedBall (0 : Fin n → ℝ) r_nn := by
+    rw [Metric.mem_closedBall, dist_eq_norm]
+    simp [r_nn, hr_coe]
+  rcases h_picard.exists_eq_forall_mem_Icc_hasDerivWithinAt h_initial_mem with ⟨u, hu0, hu_deriv⟩
+  refine ⟨u, ?_, ?_⟩
+  · simpa using hu0
+  · intro t ht
+    have ht_mem : t ∈ Icc tmin tmax := by
+      rw [htmin_def, htmax_def, Set.mem_Icc]
+      rcases ht with ⟨ht0, htT⟩
+      constructor <;> linarith
+    have h_within := hu_deriv t ht_mem
+    have h_nhds : Icc tmin tmax ∈ nhds t := by
+      rw [mem_nhds_iff_exists_Ioo_subset]
+      refine ⟨tmin, tmax, ?_, Set.Ioo_subset_Icc_self⟩
+      rw [htmin_def, htmax_def, Set.mem_Ioo]
+      rcases ht with ⟨ht0, htT⟩
+      constructor <;> linarith
+    exact h_within.hasDerivAt h_nhds
 
 /-- **Local existence for leaky integrator solutions** via Picard-Lindelöf.
 
@@ -182,6 +349,12 @@ theorem exists_leaky_solution_on_Icc {N : ℕ} (τ : ℝ) (hτ_pos : 0 < τ)
     ∃ x_bar : ℝ → Fin n → ℝ, x_bar 0 = x₀ ∧
       ∀ t ∈ Set.Icc (0 : ℝ) T,
         HasDerivAt x_bar (leakyIntegratorField τ A B θ σ (x_bar t)) t := by
+  -- TODO: Complete this proof. Follows the same pattern as exists_rnn_solution_on_Icc
+  -- but with leakyIntegratorField instead of rnnVectorField.
+  -- Key differences:
+  -- - Norm bound uses matrixAbsSum A (SA) instead of matrixAbsSum W
+  -- - Lipschitz constant is τ⁻¹ + SA * L_σ * SB where SB = matrixAbsSum B
+  -- - The field is -(τ⁻¹)•x + A.mulVec (σ ∘ (B.mulVec x + θ))
   sorry
 
 /-- **A priori bound for leaky integrator solutions**. -/
