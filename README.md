@@ -61,6 +61,16 @@ Theorems 2.3–2.4 (extending to squashing activations and Σ networks) are part
 pending the approximation lemmas A.2–A.5. See the
 [project README](hornik_approximation_1989/README.md) for the module map and proof status.
 
+[`funahashi_nakamura_rnn_1993/`](funahashi_nakamura_rnn_1993/) — Lean 4 + Mathlib formalization of
+**"Approximation of dynamical systems by continuous time recurrent neural networks"** by
+Kazuyuki Funahashi & Yuichi Nakamura (*Neural Networks* 6(6), 1993; pp. 801–806).
+It proves **Theorem 3'**: any finite-time trajectory of a C¹ dynamical system on a compact set
+can be uniformly approximated by output units of a continuous-time RNN `du/dt = -(1/τ)u + W·σ(u)`.
+The proof uses Hornik's universal approximation (Step D1), a block weight matrix embedding
+into a pure RNN (Step D2), and Gronwall inequalities. Builds on the sibling
+`hornik_approximation_1989/` project. See the
+[project README](funahashi_nakamura_rnn_1993/README.md) for the module map and proof status.
+
 ## Skills
 
 - [`lean-latex-companion`](skills/lean-latex-companion/SKILL.md) — create a
