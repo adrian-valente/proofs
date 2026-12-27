@@ -94,16 +94,18 @@ All modules are imported by `FunahashiNakamuraRnn.lean`.
 
 ## Proof status
 
-- `Basic.lean`: **Complete** (0 sorries)
-- `Approximation.lean`: Definitions and continuity/C¹ proofs **complete**;
-  `exists_feedforward_approx` and `exists_leaky_approx` **in progress**
-- `ODE.lean`: **In progress**
-- `Embedding.lean`: **In progress**
-- `Theorems.lean`: **Not yet started**
+- `Basic.lean`: **Complete** (0 sorries, 171 lines)
+- `Approximation.lean`: `exists_feedforward_approx` **complete**; `exists_leaky_approx` **in progress** (248 lines)
+- `ODE.lean`: `matrixAbsSum`, `norm_mulVec_le_matrixAbsSum`, `dist_le_of_approx_general`, `exists_rnn_solution_on_Icc`, `exists_leaky_solution_on_Icc` **complete**; a priori bounds and `rnn_global_existence` **sorried** (539 lines)
+- `Embedding.lean`: **Complete** (0 sorries, 477 lines)
+- `Theorems.lean`: **In progress**
 
 ### Known sorries (planned)
 
 - `rnn_global_existence` (ODE.lean): Global existence for all `t ≥ 0`. **Unused** in the
   main proof — only finite-time existence on `[0, T]` is needed. Left as documented `sorry`.
+- `rnn_solution_a_priori_bound`, `leaky_a_priori_bound` (ODE.lean): Optional a priori
+  bounds. The RNN version was found to be false for negative `t` without a `0 ≤ t`
+  hypothesis. Not needed for the main proof.
 - `theorem_4_curve_approx` (Theorems.lean): Theorem 4 (curve approximation) from the paper.
   **Explicitly skipped** per user request.
