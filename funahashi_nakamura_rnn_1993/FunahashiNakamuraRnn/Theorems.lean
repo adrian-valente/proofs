@@ -53,7 +53,47 @@ theorem stays_in_closedBall_bootstrap {T R : ℝ} (hT : 0 ≤ T) (hR : 0 < R)
   -- The technically involved step is the continuity-from-the-left argument:
   -- showing that ‖x s‖ ≤ R for all s < t' implies ‖x t'‖ ≤ R.
   -- This requires either le_of_tendsto with the left-hand limit, or a sequential argument.
-  sorry
+  let B : Set ℝ := Icc (0 : ℝ) T ∩ (fun t => ‖x t‖) ⁻¹' Ici R
+  have hB_closed : IsClosed B := by
+    exact hx_cont.norm.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Ici
+  intro t ht
+  by_contra h_not
+  have ht_bad : R ≤ ‖x t‖ := le_of_not_gt h_not
+  have hB_nonempty : B.Nonempty := ⟨t, ht, ht_bad⟩
+  have hB_bdd : BddBelow B := ⟨0, fun _ hs => hs.1.1⟩
+  let t' := sInf B
+  have ht'_mem : t' ∈ B := hB_closed.csInf_mem hB_nonempty hB_bdd
+  have ht'_Icc : t' ∈ Icc (0 : ℝ) T := ht'_mem.1
+  have ht'_bad : R ≤ ‖x t'‖ := ht'_mem.2
+  have ht'_pos : 0 < t' := by
+    by_contra h
+    have ht'_eq : t' = 0 := le_antisymm (le_of_not_gt h) ht'_Icc.1
+    rw [ht'_eq] at ht'_bad
+    exact (not_le_of_gt h_initial) ht'_bad
+  have h_good : ∀ s ∈ Icc (0 : ℝ) T, s < t' → ‖x s‖ < R := by
+    intro s hs hst
+    by_contra h
+    have hsB : s ∈ B := ⟨hs, le_of_not_gt h⟩
+    exact (not_le_of_gt hst) (csInf_le hB_bdd hsB)
+  have h_cont_left : ContinuousWithinAt x (Iio t') t' := by
+    have h := (hx_cont.continuousWithinAt ht'_Icc).mono
+      (inter_subset_left (s := Icc (0 : ℝ) T) (t := Iio t'))
+    unfold ContinuousWithinAt at h ⊢
+    rwa [nhdsWithin_inter_of_mem
+      (Icc_mem_nhdsLT_of_mem (show t' ∈ Ioc (0 : ℝ) T from ⟨ht'_pos, ht'_Icc.2⟩))] at h
+  letI : (𝓝[<] t').NeBot := nhdsLT_neBot_of_exists_lt ⟨0, ht'_pos⟩
+  have h_tendsto : Tendsto (fun s => ‖x s‖) (𝓝[<] t') (𝓝 ‖x t'‖) := h_cont_left.norm
+  have h_eventually : ∀ᶠ s in 𝓝[<] t', ‖x s‖ ≤ R := by
+    filter_upwards [Icc_mem_nhdsLT_of_mem
+      (show t' ∈ Ioc (0 : ℝ) T from ⟨ht'_pos, ht'_Icc.2⟩), self_mem_nhdsWithin] with s hs hst
+    exact (h_good s hs hst).le
+  have h_norm_le : ‖x t'‖ ≤ R := le_of_tendsto h_tendsto h_eventually
+  have h_all_le : ∀ s ∈ Icc (0 : ℝ) t', ‖x s‖ ≤ R := by
+    intro s hs
+    rcases eq_or_lt_of_le hs.2 with rfl | hst
+    · exact h_norm_le
+    · exact (h_good s ⟨hs.1, hst.le.trans ht'_Icc.2⟩ hst).le
+  exact (not_lt_of_ge ht'_bad) (h_step t' ht'_Icc h_all_le)
 
 /-! ## Theorem 3' (main result) -/
 
