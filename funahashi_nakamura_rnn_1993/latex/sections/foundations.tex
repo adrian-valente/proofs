@@ -34,22 +34,37 @@ Mathlib's derivative-bound Lipschitz theorem; see
 \begin{remark}[Why bounded slope is explicit]
 \label{rem:bounded-slope}
 Boundedness, monotonicity, and $C^1$ regularity alone do not imply a bounded
-derivative. For example, let
+derivative. Throughout this example, $s\in\R$ denotes a real input, whereas
+$m\in\N=\{1,2,\ldots\}$ denotes an integer spike index. Define
 \[
-  f(s)=\sum_{m=1}^\infty m\max\{0,1-m^3\abs{s-m}\}.
+  f(s)=\sum_{m=1}^\infty m\max\{0,1-m^3\abs{s-m}\}
+  \qquad(s\in\R).
 \]
-The $m$-th triangular spike has height $m$, total area $m^{-2}$, and is
-supported near $s=m$. The sum is locally finite and continuous, and its total
-integral is $\sum_m m^{-2}=\pi^2/6$. With $c=6/\pi^2$, the function
+For each fixed integer $m\ge1$, the $m$-th triangular spike is centered at the
+integer point $s=m$, has height $m$, and has total area $m^{-2}$. The sum is
+locally finite and continuous, and its total integral is
+$\sum_{m=1}^\infty m^{-2}=\pi^2/6$. With $c=6/\pi^2$, define
 \[
-  \sigma(s)=c\int_{-\infty}^{s}f(r)\,\dd r
+  \sigma(s)=c\int_{-\infty}^{s}f(r)\,\dd r.
 \]
-is $C^1$, nondecreasing, has limits $0$ and $1$ at $-\infty$ and $+\infty$, and
-takes values in $[0,1]$. Nevertheless $\sigma'(m)=cm\to+\infty$. Thus the
-bounded-slope hypothesis is not redundant. Figure~\ref{fig:bounded-slope}
-shows the first three spikes and the corresponding bounded integral. The
-bounded-slope condition holds for the standard logistic and hyperbolic-tangent
-activations used in applications.
+Then $\sigma$ is $C^1$, nondecreasing, has limits $0$ and $1$ at $-\infty$ and
+$+\infty$, and takes values in $[0,1]$. Differentiating the integral gives,
+for every real $s$,
+\[
+  \sigma'(s)=c f(s).
+\]
+At an integer center $s=m$, the $m$-th spike has value $m$ and every other
+spike vanishes: for distinct integers $k$ and $m$, $k^3\abs{m-k}\ge1$.
+Consequently,
+\[
+  \sigma'(m)=cm\qquad\text{for }m=1,2,3,\ldots,
+\]
+so $\sigma'(m)\to+\infty$ as the integer $m\to\infty$. Thus
+$\sup_{s\in\R}\abs{\sigma'(s)}=\infty$, even though $\sigma'(s)$ is finite at
+each fixed real $s$. The bounded-slope hypothesis is therefore not redundant.
+Figure~\ref{fig:bounded-slope} shows the first three spikes and the
+corresponding bounded integral. The bounded-slope condition holds for the
+standard logistic and hyperbolic-tangent activations used in applications.
 \end{remark}
 
 \input{figures/bounded-slope}

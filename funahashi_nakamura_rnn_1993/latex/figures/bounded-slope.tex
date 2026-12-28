@@ -33,10 +33,11 @@
 \node[anchor=east] at (3.55,0.94) {later spikes};
 \end{tikzpicture}
 \caption{The first three spikes of $f=\sigma'/c$ and their normalized integral
-$\sigma(s)=c\int_{-\infty}^{s}f(r)\,\dd r$, where $c=6/\pi^2$. The peak heights
-grow like $m$, but the widths shrink like $m^{-3}$. Consequently, each spike
-has area $m^{-2}$ and contributes only $c/m^2$ to the rise of $\sigma$. Later
-spikes continue this pattern: $\sigma(s)\to1$, while $\sigma'(m)=cm$ grows
-without bound.}
+$\sigma(s)=c\int_{-\infty}^{s}f(r)\,\dd r$, where $c=6/\pi^2$. The real input
+is $s$, while $m=1,2,\ldots$ indexes the integer spike centers. Peak heights
+grow like $m$, but widths shrink like $m^{-3}$; hence each spike has area
+$m^{-2}$ and contributes only $c/m^2$ to the rise of $\sigma$. Later spikes
+continue this pattern: $\sigma(s)\to1$ as $s\to+\infty$, whereas
+$\sigma'(m)=cm\to+\infty$ along the integers $m=1,2,\ldots$.}
 \label{fig:bounded-slope}
 \end{figure}
