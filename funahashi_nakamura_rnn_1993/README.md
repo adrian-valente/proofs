@@ -57,6 +57,10 @@ cd latex
 "$HOME/.local/bin/tectonic" funahashi-nakamura-proof.tex
 ```
 
+The bounded-slope figure is checked in as TikZ. Its coordinates can be
+regenerated from the exact spike formulas with
+`python3 figures/render_bounded_slope.py`; this is not needed for a normal build.
+
 ## Key formalization choices
 
 - **Vectors** are `Fin n → ℝ` with the **sup norm (L∞)**, matching the Cybenko and Hornik
