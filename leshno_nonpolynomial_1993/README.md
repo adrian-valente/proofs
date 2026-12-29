@@ -38,6 +38,16 @@ space `C₀^∞`, and distribution theory).  This formalization covers:
 * **The threshold counterexample of Section 5, completely** — without the
   threshold parameter, `span {sin(w·x)}` consists of odd functions and cannot
   approximate `cos` (`Threshold.threshold_counterexample_sin`).
+* **ReLU, unconditionally in one dimension** — `ReLU.lean` proves
+  `step_relu_dense`: `Σ₁(relu)` is dense in `C(ℝ)` with *no* extra hypotheses,
+  by a direct construction that bypasses mollification entirely: affine
+  functions lie in `Σ₁(relu)` (`x = relu(x) − relu(−x)`, constants via zero
+  weights), the piecewise-linear interpolant through nodes `(tⱼ, vⱼ)` has the
+  exact ReLU-basis representation `v₀ + s₀(x−t₀) + Σᵢ (sᵢ−sᵢ₋₁)·relu(x−tᵢ)`
+  (`plInterp_mem_networkSpan1_relu`), and uniform continuity makes fine
+  interpolants `ε`-close to any continuous `g`.  Also `not_isPolynomial_relu`
+  and `theorem_relu_multivariate` (ℝⁿ version via Step 2, conditional on
+  `hridge` as before).
 
 Assembled main results (`Theorems.lean`):
 
@@ -80,6 +90,9 @@ weight sets).
   error bounded via uniform continuity of `σ` and `φ` on compact sets.
 * `LeshnoNonpolynomial/Threshold.lean` — the Section 5 counterexample:
   threshold-free `sin` networks are odd, hence not universal.
+* `LeshnoNonpolynomial/ReLU.lean` — ReLU universal approximation in `C(ℝ)`,
+  unconditional, via the exact piecewise-linear representation in the ReLU
+  basis; plus `theorem_relu_multivariate` (ℝⁿ, conditional on `hridge`).
 * `LeshnoNonpolynomial/Theorems.lean` — assembled main results.
 
 ## Building

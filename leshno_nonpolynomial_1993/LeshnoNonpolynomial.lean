@@ -8,3 +8,4 @@ public import LeshnoNonpolynomial.Reduction
 public import LeshnoNonpolynomial.Convolution
 public import LeshnoNonpolynomial.Threshold
 public import LeshnoNonpolynomial.Theorems
+public import LeshnoNonpolynomial.ReLU
