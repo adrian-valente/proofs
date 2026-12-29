@@ -26,6 +26,12 @@ Takes a deliberately different route from Cybenko, using the **Stone–Weierstra
 
 Proves that for compact groups, convolutional layers are equivariant and, under explicit reachability hypotheses, that equivariance conversely implies convolutionality. Develops finite-group Fourier convolution theorems and quotient-convolution descent, and constructs a two-layer counterexample showing that end-to-end activation equivariance alone does not imply convolutionality. See the [project README](kondor_trivedi_gcnn_2018/README.md) for the file-by-file proof map.
 
+## Leshno, Lin, Pinkus & Schocken (1993) — Universal approximation iff nonpolynomial activation
+
+*"Multilayer Feedforward Networks With a Nonpolynomial Activation Function Can Approximate Any Function"* — *Neural Networks* 6(6), 1993, pp. 861–867 · [DOI 10.1016/S0893-6080(05)80131-5](https://doi.org/10.1016/S0893-6080(05)80131-5) · [`leshno_nonpolynomial_1993/`](leshno_nonpolynomial_1993/)
+
+Proves the if-and-only-if characterization: single-hidden-layer networks with activation `σ` are universal approximators exactly when `σ` is not a polynomial. Formalizes Step 1 (necessity, via finite-dimensionality of bounded-degree polynomial spaces), Step 3 (sufficiency for smooth `σ`, via difference quotients and Weierstrass), Step 2 (reduction from `ℝ^n` to `ℝ`, with ridge-function density as an explicit hypothesis), Step 4 for continuous `σ` (convolution Riemann sums), and the Section 5 threshold counterexample (`sin` without threshold cannot approximate `cos`). Steps 5–7 (Baire category and distribution theory) remain future work. See the [project README](leshno_nonpolynomial_1993/README.md) for the file-by-file proof map.
+
 ## Valente, Ostojic & Pillow (2022) — Latent LDS and low-rank RNNs
 
 *"Probing the Relationship Between Latent Linear Dynamical Systems and Low-Rank Recurrent Neural Network Models"* — *Neural Computation* 34, 2022 · [arXiv:2110.09804](https://arxiv.org/abs/2110.09804) · [`valente_lds_rnn_2022/`](valente_lds_rnn_2022/)
